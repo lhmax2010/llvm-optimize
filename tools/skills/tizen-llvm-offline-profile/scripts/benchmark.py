@@ -111,7 +111,7 @@ def cores(text, allowed):
 
 def read_sysfs(path):
     try:
-        return path.read_text().strip()
+        return path.read_text(errors="replace").strip()
     except OSError:
         return None
 
@@ -235,8 +235,11 @@ def run(config, output, cpus, rounds, timeout):
     inputs = config["inputs"]
     variants = config["variants"]
     tools = config["tools"]
-    if len(variants) < 2 or "V0" not in variants:
-        raise ValueError("Provide V0 and at least one candidate")
+    baseline = config.get("baseline", "V0")
+    if len(variants) < 2 or baseline not in variants:
+        raise ValueError("Provide the reference variant and at least one candidate")
+    if not {"timeout", "taskset"} <= tools.keys():
+        raise ValueError("Provide timeout and taskset executables")
     validate_inputs(inputs, config["training"])
     alias = output/"current-root"
     layouts = []
@@ -274,12 +277,12 @@ def run(config, output, cpus, rounds, timeout):
                     compiler = use_variant(variants[name],alias)
                     repeat_anomalous(compiler,inputs,batch,work,output/phase/name,tools,timeout)
         row["comparisons"] = []
-        ref = row["variants"]["V0"]["measurements"]
+        ref = row["variants"][baseline]["measurements"]
         for name, batch in row["variants"].items():
             valid &= all(item["status"]=="PASS" for item in batch["measurements"])
             for rep in batch["repeats"]:
                 valid &= rep["objects"]["status"]=="IDENTICAL"
-            if name=="V0":
+            if name==baseline:
                 continue
             for a, b in zip(ref, batch["measurements"]):
                 status = compare_objects(a.get("object"),b.get("object"),tools.get("objcopy"))

@@ -55,7 +55,7 @@ class BenchmarkTests(unittest.TestCase):
                        "bytes":6,"sha256":benchmark.digest(source),"flags":["-O2"],
                        "language":"c","size_band":"small"}
             variants={}
-            for v in ("V0","V1"):
+            for v in ("V1D","V3D"):
                 root=p/v
                 root.mkdir()
                 (root/"lib").mkdir()
@@ -67,18 +67,18 @@ class BenchmarkTests(unittest.TestCase):
                 variants[v]={"root":str(root),"clang":str(compiler),"loader":str(loader),
                              "library_path":[str(root/"lib")],"sha256":benchmark.digest(compiler),
                              "loader_sha256":benchmark.digest(loader)}
-            config={"variants":variants,"inputs":[input_row],
+            config={"variants":variants,"inputs":[input_row],"baseline":"V1D",
                     "training":[{"id":"train","source":"train.c","package":"pkg","sha256":"other"}],
                     "tools":{k:shutil.which(k) for k in ("taskset","timeout")}}
             out=p/"run"
             self.assertTrue(benchmark.run(config,out,[min(os.sched_getaffinity(0))],2,5))
             rows=[json.loads((out/f"round-{i:02d}.json").read_text()) for i in (1,2)]
-            self.assertEqual(rows[1]["order"],["V1","V0"])
+            self.assertEqual(rows[1]["order"],["V3D","V1D"])
             for row in rows:
                 self.assertEqual(row["comparisons"][0]["status"],"IDENTICAL")
-            stats=benchmark_statistics.summarize(rows,[input_row],[("V1","V0")])
-            self.assertEqual(stats["pairs"]["V1/V0"]["groups"]["all"]["valid_round_pairs"],2)
-            self.assertNotEqual(stats["max_rss_bytes"]["V1"],0)
+            stats=benchmark_statistics.summarize(rows,[input_row],[("V3D","V1D")])
+            self.assertEqual(stats["pairs"]["V3D/V1D"]["groups"]["all"]["valid_round_pairs"],2)
+            self.assertNotEqual(stats["max_rss_bytes"]["V3D"],0)
             self.assertEqual(benchmark_statistics.top_inputs(rows,config,1)["inputs"],[input_row])
 
     def test_tu_pairing_weights_tus_equally(self):

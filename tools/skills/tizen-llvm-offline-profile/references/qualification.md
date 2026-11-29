@@ -13,7 +13,7 @@ Use the same source and build settings for all feasible variants. Label every ar
 | V2 | PGO only |
 | V3 | PGO plus BOLT |
 
-A project-specific comparison can use a subset if V0 remains available as an object identity reference. Identify any locally generated compiler separately from a package compiler and establish their identities independently.
+A project-specific comparison can use a subset and name its object identity reference in the configuration. Identify any locally generated compiler separately from a package compiler and establish their identities independently.
 
 ## Controlled run
 
@@ -23,7 +23,7 @@ Run one warmup per variant with the full inputs and exclude it from timing summa
 
 The primary measure is user plus system CPU time. For each pair, divide candidate time by reference time within the same round and translation unit, take each unit's median ratio across rounds, and use the geometric mean across units. Form the 95% bootstrap interval by resampling units and report the two-sided Wilcoxon signed-rank p value with zero differences excluded and tied ranks averaged. Report coverage plus size and language groups. Also report per-variant median and IQR of CPU totals and batch wall time, and maximum RSS. Ratios below one favor the numerator.
 
-Compare every original object with V0 byte for byte. Unverified, failed or different objects fail qualification. A secondary comparison after removing `.GCC.command.line` is diagnostic evidence and leaves the failure in place.
+Compare every original object with the reference variant byte for byte. Unverified, failed or different objects fail qualification. A secondary comparison after removing `.GCC.command.line` is diagnostic evidence and leaves the failure in place.
 
 ## Run the scripts
 
@@ -34,9 +34,10 @@ Save one JSON configuration with these fields. Use absolute paths for input file
 | tools | Absolute executable paths under keys `taskset`, `timeout`, and optionally `objcopy` |
 | variants | Map from labels such as V0 to objects containing `root`, `clang`, `loader`, `library_path` (array), `sha256`, `loader_sha256` |
 | inputs | Array of `id`, `package`, `source`, `path`, `bytes`, `sha256`, `language` (c or c++), `size_band`, `flags` (including -O2) |
+| baseline | Optional reference variant, default V0 |
 | training | Array of `id`, `package`, `source`, and `sha256` for training units |
 
-Use accounting at microsecond precision. Each run writes a manifest, warmup receipt, formal round receipts and an object-qualification verdict. The analysis writes Markdown, JSON and an optional single-core configuration ranked by V0.
+Use accounting at microsecond precision. Each run writes a manifest, warmup receipt, formal round receipts and an object-qualification verdict. The analysis writes Markdown, JSON and an optional single-core configuration ranked by the reference variant.
 
 ~~~sh
 python3 -B /path/to/skill/scripts/benchmark.py \

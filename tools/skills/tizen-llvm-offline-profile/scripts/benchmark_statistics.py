@@ -132,16 +132,18 @@ def top_inputs(rounds, manifest, count):
     input_rows = manifest["inputs"]
     if not 0<count<=len(input_rows):
         raise ValueError("Subset count must fit the measured corpus")
+    reference = manifest.get("baseline", "V0")
     medians = {}
     for entry in input_rows:
         ident=entry["id"]
-        samples=[item["cpu_usec"] for row in rounds for item in row["variants"]["V0"]["measurements"]
+        samples=[item["cpu_usec"] for row in rounds for item in row["variants"][reference]["measurements"]
                  if item["tu"]==ident and item["status"]=="PASS"]
         if len(samples)!=len(rounds):
-            raise ValueError(f"Incomplete V0 timing for {ident}")
+            raise ValueError(f"Incomplete reference timing for {ident}")
         medians[ident]=statistics.median(samples)
     ranking=sorted(input_rows,key=lambda entry:(-medians[entry["id"]], entry["id"]))
     result={key:manifest[key] for key in ("tools","variants","training")}
+    result["baseline"] = reference
     return {**result,"inputs":ranking[:count]}
 
 
