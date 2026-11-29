@@ -6,9 +6,9 @@
 | 步骤 | 结果 |
 |---|---|
 | S | PASS，四个授权分支删除并核对。本地保留四个提交。保留目标分支与历史分支见下方。 |
-| 0 | 普通用户清理 10448 项、241,430,528 B，23 个保留 RPM SHA256 全部核对。/home 可用 80,721,776,640 B。 |
+| 0 | 普通用户清理 10448 项、241,430,528 B，23 个保留 RPM SHA256 全部核对。/home 可用 80,721,395,712 B。 |
 | R | PASS，基线 `de305f2c4de2721c7aeb5a677cd0ee32c3be505c`。一处 %install 冲突机械合并，保留 PGO 状态导出和完整的 DESTDIR 实现。三架构展开与两个 8/8 参数矩阵通过。 |
-| A · G4-D | STOP，磁盘差 191,432,681,055 B，且已安装的 82 构建入口需要提权。未开始构建，T/D 匹配比例无可测分母。 |
+| A · G4-D | STOP，磁盘差 191,433,061,983 B，且已安装的 82 构建入口需要提权。未开始构建，T/D 匹配比例无可测分母。 |
 | B · D 插桩和训练 | SKIPPED，A 未取得复用判定。 |
 | C · G5–G8-D | SKIPPED，缺少 G4-D 产物。G7-D 无 R 或 S/N。 |
 | D · QB 候选 | SKIPPED，D 成对文件未生成。远端目标仍为 `a752ddf8e826ab70bffe2354619a7f9977513764`。 |
@@ -23,7 +23,7 @@
 - 根属主残留 10 项。可审阅 [sudo 脚本](../../tools/bolt/results/task172/sudo-clean.py) 与 [精确清单](../../tools/bolt/results/task172/sudo-residuals.json)，本机配套路径为 `/home/linhao/Toolchain/development/llvm-optimize/archive/task172/sudo-clean.py`。脚本 SHA256 `66cafbd1c1664095d5d4363917ee7c29bfedeaee8acd5d8200a0024f0ec92f82`。此轮未执行。
 - 后续完整构建需要达到 272,154,457,695 B 可用空间，并使用已授权的构建环境。目标验证分支仍是旧头，D/T 的 QB 触发等待新候选。
 
-两工作区的全量目录扫描仍在进行。表中是已完成子树的前 15 项，不用部分合计推断其他占用。
+W 可读占用 711,793,278,976 B，B 可读占用 11,397,398,528 B。/home 已用 1,787,086,942,208 B，根系统在独立设备，/home 可归属的系统目录分配 16,384 B。差额 **1,063,896,248,320 B** 为其他未遍历及不可归属占用估算，含目录权限造成的项目计量缺口与文件系统元数据。
 
 ### 目录盘点前 15 项
 
@@ -31,19 +31,19 @@
 |---|---:|
 | `W/temp/night-20261103` | 57,041,887,232 |
 | `W/.git` | 56,796,712,960 |
-| `W/.git/objects` | 56,789,495,808 |
 | `W/temp/rebase-359934-20261111-r6` | 55,112,548,352 |
-| `W/.git/objects/pack` | 54,012,297,216 |
 | `W/temp/night-20261105` | 50,434,371,584 |
-| `W/temp/night-20261105/toolchain` | 47,795,748,864 |
 | `W/archive/task144` | 34,677,039,104 |
-| `W/temp/night-20261103/toolchain` | 33,698,086,912 |
 | `W/temp/arm-archive-tls-thumb-20261010` | 32,754,786,304 |
 | `W/archive/task149-run` | 32,201,748,480 |
 | `W/temp/keep-baselines` | 31,051,993,088 |
-| `W/archive/task144/b1-audit` | 26,862,866,432 |
 | `W/archive/task160` | 23,396,020,224 |
-| `W/archive/task160/run` | 23,031,746,560 |
+| `W/temp/runpath-fix-20261026` | 18,177,810,432 |
+| `W/temp/bolt-v4-20261013` | 17,341,120,512 |
+| `W/temp/fifth-review-20261111` | 17,186,467,840 |
+| `W/archive/task153` | 16,857,944,064 |
+| `W/archive/task148` | 13,275,926,528 |
+| `B/tools` | 11,181,993,984 |
 <!-- task172-summary-end -->
 
 ## S · Gerrit 分支
@@ -115,3 +115,7 @@ Gerrit 最新 `tizen_base` 为 `de305f2c4de2721c7aeb5a677cd0ee32c3be505c`，等�
 若首次完整构建达到准入，MemoryMax 计划取 MemAvailable 减 2 GiB 后按页取整并封顶 24 GiB。完整构建采用 6/6/1、4/4/1、2/2/1 对应 20 GiB、14 GiB、10 GiB 下限。BOLT 插桩固定一个线程，按首选或回退档的历史实测线再核对。当前观测只用于规划。
 
 [磁盘清单](../../tools/bolt/results/task172/0-disk-inventory.tsv) · [磁盘统计](../../tools/bolt/results/task172/0-disk-summary.json) · [现有 T 日志与匹配口径](../../tools/bolt/results/task172/A-T-historical-profile-diagnostics.json) · [目标分支](../../tools/bolt/results/task172/G-target-ref.tsv) · [磁盘监测](../../tools/bolt/results/task172/G-disk-admission.jsonl)
+
+两处历史夜间构建根仍保留，因为既有报告直接引用其中的原始 RPM、DWARF 和工具。额外发现的文件夹与已保留产物的依赖未逐文件解除，均未列为可删项。 [补充盘点](../../tools/bolt/results/task172/0-other-large-trees.tsv)
+
+同版本本地缓存 RPM 的文件清单显示，libgomp 提供 `/usr/lib64/libgomp.so.1 → libgomp.so.1.0.0` 及其目标文件。缓存的 llvm 中有 `/usr/bin/llvm-ar` 与 `/usr/bin/llvm-config`，libllvm 中有 `/usr/lib64/libLLVM.so → libLLVM.so.22.1` 与其目标。两份 QB 日志本身没有附构建依赖 RPM 的文件清单或 SHA，缓存包只作为同 EVR 的内容旁证。 [指令和原文](../../tools/bolt/results/task172/R-local-compare-rpms.json)
