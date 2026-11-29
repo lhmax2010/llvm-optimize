@@ -1,0 +1,23 @@
+$ /usr/bin/sed -n 2048p /usr/bin/depanneur
+rc=0
+    push @args, "sudo /usr/bin/build";
+
+$ /usr/bin/sed -n '59,60p;1318p' /usr/bin/build
+rc=0
+ABUILD_UID=399
+ABUILD_GID=399
+    BUILD_USER=abuild
+
+$ /usr/bin/unshare --user --map-root-user --mount /usr/bin/id
+rc=1
+unshare: write failed /proc/self/uid_map: Operation not permitted
+
+$ /usr/bin/bwrap --unshare-user --uid 0 --gid 0 --unshare-pid --ro-bind /usr /usr --ro-bind /etc /etc --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc -- /usr/bin/cat /proc/self/uid_map /proc/self/gid_map
+rc=0
+         0       1000          1
+         0       1000          1
+
+$ /usr/bin/bwrap --unshare-user --uid 0 --gid 0 --unshare-pid --ro-bind /usr /usr --ro-bind /etc /etc --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc -- /usr/bin/setpriv --reuid 399 --regid 399 --clear-groups /usr/bin/id
+rc=127
+setpriv: setresuid failed: Invalid argument
+

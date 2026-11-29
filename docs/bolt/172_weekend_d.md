@@ -1,5 +1,51 @@
 # 172 · 周末配方变基与资格复核
 
+<!-- task172-summary-start -->
+## 汇总
+
+| 步骤 | 结果 |
+|---|---|
+| S | PASS，四个授权分支删除并核对。本地保留四个提交。保留目标分支与历史分支见下方。 |
+| 0 | 普通用户清理 10448 项、241,430,528 B，23 个保留 RPM SHA256 全部核对。/home 可用 80,721,776,640 B。 |
+| R | PASS，基线 `de305f2c4de2721c7aeb5a677cd0ee32c3be505c`。一处 %install 冲突机械合并，保留 PGO 状态导出和完整的 DESTDIR 实现。三架构展开与两个 8/8 参数矩阵通过。 |
+| A · G4-D | STOP，磁盘差 191,432,681,055 B，且已安装的 82 构建入口需要提权。未开始构建，T/D 匹配比例无可测分母。 |
+| B · D 插桩和训练 | SKIPPED，A 未取得复用判定。 |
+| C · G5–G8-D | SKIPPED，缺少 G4-D 产物。G7-D 无 R 或 S/N。 |
+| D · QB 候选 | SKIPPED，D 成对文件未生成。远端目标仍为 `a752ddf8e826ab70bffe2354619a7f9977513764`。 |
+| T · 合入后复核 | SKIPPED，D 未发布且磁盘不足。旧 T profile 的新基线匹配仍待实测。 |
+| E · 基准测试 | SKIPPED，缺少 D 和重基线 T 的待测产物。 |
+| H · 173 技能 | PASS，69/69 单测，30 个文件禁用词零命中。 [技能更新](173_skill_refresh.md) |
+| G · 资源复测 | `llvm-opt-task172-disk-admission.service` 每 10 分钟采样，到 2026-11-30 07:00 PST 汇总。采样本身不构建。 |
+
+### 需要用户处理的事项
+
+- CPU 调节器本轮未修改。当前读取为 `performance`。周一可按此前设置恢复为 `powersave`。
+- 根属主残留 10 项。可审阅 [sudo 脚本](../../tools/bolt/results/task172/sudo-clean.py) 与 [精确清单](../../tools/bolt/results/task172/sudo-residuals.json)，本机配套路径为 `/home/linhao/Toolchain/development/llvm-optimize/archive/task172/sudo-clean.py`。脚本 SHA256 `66cafbd1c1664095d5d4363917ee7c29bfedeaee8acd5d8200a0024f0ec92f82`。此轮未执行。
+- 后续完整构建需要达到 272,154,457,695 B 可用空间，并使用已授权的构建环境。目标验证分支仍是旧头，D/T 的 QB 触发等待新候选。
+
+两工作区的全量目录扫描仍在进行。表中是已完成子树的前 15 项，不用部分合计推断其他占用。
+
+### 目录盘点前 15 项
+
+| 路径 | du 分配字节 |
+|---|---:|
+| `W/temp/night-20261103` | 57,041,887,232 |
+| `W/.git` | 56,796,712,960 |
+| `W/.git/objects` | 56,789,495,808 |
+| `W/temp/rebase-359934-20261111-r6` | 55,112,548,352 |
+| `W/.git/objects/pack` | 54,012,297,216 |
+| `W/temp/night-20261105` | 50,434,371,584 |
+| `W/temp/night-20261105/toolchain` | 47,795,748,864 |
+| `W/archive/task144` | 34,677,039,104 |
+| `W/temp/night-20261103/toolchain` | 33,698,086,912 |
+| `W/temp/arm-archive-tls-thumb-20261010` | 32,754,786,304 |
+| `W/archive/task149-run` | 32,201,748,480 |
+| `W/temp/keep-baselines` | 31,051,993,088 |
+| `W/archive/task144/b1-audit` | 26,862,866,432 |
+| `W/archive/task160` | 23,396,020,224 |
+| `W/archive/task160/run` | 23,031,746,560 |
+<!-- task172-summary-end -->
+
 ## S · Gerrit 分支
 
 | 分支 | 删除前提交 | 本地留存 | 结果 |
@@ -46,3 +92,26 @@ Gerrit 最新 `tizen_base` 为 `de305f2c4de2721c7aeb5a677cd0ee32c3be505c`，等�
 基线、R 和集成提交的 x86_64、aarch64、armv7l 展开全部通过。R 与集成提交各自 8/8 参数检查通过，技能 64/64 单测通过。静态 argv 可以验证 D 的 project 参数，尚待 D 产物才能验证双项目 manifest 的实际映射。
 
 [变基收据](../../tools/bolt/results/task172/rebase-replay.jsonl) · [冲突原文](../../tools/bolt/results/task172/conflict-14afe1db411f.diff) · [R 的 spec diff](../../tools/bolt/results/task172/R-base-to-recipe-spec.diff) · [技能测试](../../tools/bolt/results/task172/R-skill-tests.log)
+
+## 构建准入与未执行原因
+
+用户给出的峰值 P 为 222,650,722,030 B。完整包构建阈值是 ceil(P × 1.15) + 15 GiB，即 272,154,457,695 B。构建项目内部保持原配置，周末无额外磁盘预留。其余独立核对使用静态证据，不启动构建或 benchmark。
+
+82 入口的 GBS 后端实际构造 `sudo /usr/bin/build`（/usr/bin/depanneur:2048）。直接非特权 UID 映射返回 `unshare: write failed /proc/self/uid_map: Operation not permitted`。单 UID 的 bwrap 命名空间可建立，内层 root 只映射本机 UID 1000，运行该构建入口默认的 abuild UID 399 时报 `setpriv: setresuid failed: Invalid argument`。用户规则禁止宿主提权。 [探测原文](../../tools/bolt/results/task172/G-gbs-runtime-probe.txt)任务单元只采样磁盘与内存。此限制独立于磁盘条件。
+
+历史 T 的本机 G4 构建约 133 分钟。保留的两个本机 G4 日志及对应通过的 QB 日志均未输出可计数的 PGO mismatch 警告，分母缺失，不能写成 0%。准备使用的 T profdata 为 52,530,416 B，SHA256 `39171c4a5fcb6166ac86d6d47ad16c7890527a73e66c26f035fb910288f496aa`。
+依据既有阶段测量，若资源和构建方式满足，G4 后的 G5 需预留完整 BOLT 工具编译及重链时间，G6 约 6 分钟、G7 约 3 分钟、G8 约 1 分钟。D 自采样条件触发时另需一次插桩构建、训练及 G4-D 重建。当前未给出实际开工时间。
+
+预检 S 的第一次本地历史全量复制在 120 秒超时，改用已验证的本地对象引用和两个精确远端分支的浅获取后完成。分词预检最初报 spec/helper 目录不一致，后以同一 Git 提交提取到同一目录并更换输出目录，最终通过。R 的唯一冲突原文已附。涉及另一项目的远端分支不在保留候选表。旧混合链接分支只读登记，归属依据为本项目 `docs/STATUS.md` 的创建记录和既有验证报告。
+
+
+| 重阶段 | 本轮计划磁盘线 | 历史耗时参照 |
+|---|---:|---|
+| A G4-D、B 可能的第二次 G4-D、T G4-T | 272,154,457,695 B | T 约 133 分钟每次 |
+| B 如需 D 插桩、训练、合并 | 272,154,457,695 B（启动重链的总线） | T 分别 61 分 47 秒、4 分钟、13 秒 |
+| C/T G5 | 272,154,457,695 B | 历史 BOLT 工具编译 418 秒，完整重链另计 |
+| C/T G6–G8 | 272,154,457,695 B（启动重链的总线） | T 分别 370、155、50 秒 |
+
+若首次完整构建达到准入，MemoryMax 计划取 MemAvailable 减 2 GiB 后按页取整并封顶 24 GiB。完整构建采用 6/6/1、4/4/1、2/2/1 对应 20 GiB、14 GiB、10 GiB 下限。BOLT 插桩固定一个线程，按首选或回退档的历史实测线再核对。当前观测只用于规划。
+
+[磁盘清单](../../tools/bolt/results/task172/0-disk-inventory.tsv) · [磁盘统计](../../tools/bolt/results/task172/0-disk-summary.json) · [现有 T 日志与匹配口径](../../tools/bolt/results/task172/A-T-historical-profile-diagnostics.json) · [目标分支](../../tools/bolt/results/task172/G-target-ref.tsv) · [磁盘监测](../../tools/bolt/results/task172/G-disk-admission.jsonl)

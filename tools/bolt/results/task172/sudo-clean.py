@@ -19,6 +19,9 @@ ROOTS = (
     WORK / "archive/task150/preview-1" / ROOT_REL,
     WORK / "archive/task150/preview-2" / ROOT_REL,
     WORK / "archive/task151/G4" / ROOT_REL,
+    WORK / "archive/task148/N2" / ROOT_REL,
+    WORK / "archive/task148/G4" / ROOT_REL,
+    WORK / "archive/task148/resume/N2" / ROOT_REL,
     WORK / "archive/task149-run/G4" / ROOT_REL,
     WORK / "archive/task149-run/resume/G4" / ROOT_REL,
     WORK / "archive/task149-run/resume/N2" / ROOT_REL,
@@ -183,4 +186,4 @@ def root_cleanup(expected_digest):
 
 
 if __name__ == "__main__":
-    root_cleanup('652f05c455843f01627d68674b7de96244630120d784eb4f27a9f499bfad7f28')
+    root_cleanup('404dbf27cb20f7592e1abfdd1d4e687616240304cfdf12ec4e9213b866d5db5d')
