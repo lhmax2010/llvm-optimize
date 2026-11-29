@@ -1,0 +1,114 @@
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index c46b127744158a867c64dc03bb4962ef2f874278..39f3cdc914220027ab6ad4f3ffd44bb3406cab0f 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -1,6 +1,7 @@
+ # Quickbuild sandbox: x86_64 BOLT is on by default; other architectures unchanged.
+ %bcond_without llvm_speedup
+ %bcond_without hybrid_link
++%bcond_with clang_pgo
+ %ifarch x86_64
+ %bcond_without clang_bolt
+ %else
+@@ -8,6 +9,7 @@
+ %endif
+ %global llvm_hybrid_enabled 0
+ %global llvm_bolt_enabled 0
++%global llvm_pgo_enabled 0
+ %if %{with llvm_speedup}
+ %if %{with hybrid_link}
+ %global llvm_hybrid_enabled 1
+@@ -15,6 +17,18 @@
+ %if %{with clang_bolt}
+ %global llvm_bolt_enabled 1
+ %endif
++%ifarch x86_64
++%if %{with clang_pgo}
++%global llvm_pgo_enabled 1
++%define llvm_pgo_sources Source1202: clang-pgo.profdata.xz \
++Source1203: clang-pgo.fdata.xz \
++Source1204: llvm-profiles.manifest
++%global llvm_pgo_post_enabled --enabled
++%if %{llvm_bolt_enabled}
++%define llvm_pgo_bolt_source --bolt-profile "%{SOURCE1203}"
++%endif
++%endif
++%endif
+ %endif
+ 
+ # Capture the project toolchain before this spec selects a bootstrap compiler.
+@@ -73,7 +87,7 @@ Source1004: mlgo_x86_model.tar.gz
+ Source1005: llvm-static-archives-native.py
+ Source1200: clang-bolt-v2.fdata.xz
+ Source1201: clang-bolt-helper.py
+-
++%{?llvm_pgo_sources}
+ %ifarch x86_64
+ BuildRequires: util-linux
+ %endif
+@@ -395,9 +409,21 @@ MLGO_REQUIRED_RUNTIME_OBJECTS="xla_compiled_cpu_function.cc.o cpu_function_runti
+ 
+ mkdir -p build
+ cd build
++%if %{llvm_pgo_enabled}
++%if %{llvm_release_build}
++%global llvm_pgo_project D
++%else
++%global llvm_pgo_project T
++%endif
++python3 -B %{SOURCE1201} pgo-prepare "%{SOURCE1204}" %{llvm_pgo_project} "$PWD/pgo-profiles" "%{SOURCE1202}" %{?llvm_pgo_bolt_source} || exit 1
++%endif
+ cmake \
+     -G Ninja \
+     -DTIZEN=1 \
++%if %{llvm_pgo_enabled}
++    -DLLVM_PROFDATA_FILE="$PWD/pgo-profiles/clang.profdata" \
++    -DTIZEN_PGO_EXCLUDE_RUNTIMES=ON \
++%endif
+ %ifarch x86_64
+     -DCMAKE_C_COMPILER=clang \
+     -DCMAKE_CXX_COMPILER=clang++ \
+@@ -499,6 +525,10 @@ cmake \
+     -DLLVM_RAEVICT_MODEL_PATH=none \
+ %endif
+     ../llvm
++%if %{llvm_pgo_enabled}
++test -f build.ninja || exit 1
++python3 -B %{SOURCE1201} pgo-check-ninja "$PWD" || exit 1
++%endif
+ 
+ %if 0%{mlgo_verify_configure_only}
+   # ---- configure-only probe: guard against §0 traps; check sentinels, GBS exit code non-0 is expected ----
+@@ -610,6 +640,9 @@ echo TIZEN_HYBRID_LINK_OK
+ 
+ %install
+ cd build
++%if %{llvm_pgo_enabled}
++export TIZEN_PGO_STATE="$PWD/pgo-profiles/state.json"
++%endif
+ # Use DESTDIR with the normal install prefix: OpenMP creates the
+ # libgomp/libiomp5 symlinks under $DESTDIR plus its configured
+ # library directory (%{_libdir} for this build).
+@@ -777,9 +810,9 @@ python3 %{SOURCE1005} --root "%{buildroot}" \
+     --disassembler "%{_builddir}/%{buildsubdir}/build/bin/llvm-dis" \
+     --nm "%{_builddir}/%{buildsubdir}/build/bin/llvm-nm" \
+ %if %{llvm_bolt_enabled}
+-    --jobs 4 --address-space-bytes 4294967296 || bolt_status_exit $?
++    --jobs 4 --address-space-bytes 4294967296 --retry-address-space-bytes 8589934592 || bolt_status_exit $?
+ %else
+-    --jobs 4 --address-space-bytes 4294967296 || exit 1
++    --jobs 4 --address-space-bytes 4294967296 --retry-address-space-bytes 8589934592 || exit 1
+ %endif
+ %endif
+ 
+@@ -1052,5 +1085,10 @@ echo "plugin load /usr/share/dotnet.tizen/netcoreapp/SOS/libsosplugin.so" > /roo
+     python3 -B %{SOURCE1201} post "%{buildroot}" "%{_builddir}/%{buildsubdir}/build/clang-bolt/install-state.json" "%{_builddir}/%{buildsubdir}/build/clang-bolt/ordinary-clang-22" "%{_builddir}/%{buildsubdir}/build/clang-bolt/post-gate" --resource-dir "%{buildroot}%{_libdir}/clang/%{llvm_version}" --debugfiles-list "%{_builddir}/%{buildsubdir}/debugfiles.list" || bolt_status_exit $? \
+     echo BOLT_POST_GATE_PASS \
+     bolt_optional python3 -B %{SOURCE1201} disk-report post
++%else
++%global __pgo_original_spec_install_post %{__spec_install_post}
++%define __spec_install_post \
++    %{__pgo_original_spec_install_post} \
++    python3 -B %{SOURCE1201} pgo-post "%{buildroot}" "%{_builddir}/%{buildsubdir}/build" %{?llvm_pgo_post_enabled} || exit 1
+ %endif
+ %endif

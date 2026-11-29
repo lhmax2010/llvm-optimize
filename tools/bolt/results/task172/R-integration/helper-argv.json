@@ -1,0 +1,2486 @@
+{
+  "status": "PASS",
+  "spec_sha256": "d02f28e1f9c580829b8e21affa03274371f2dfc01d6baee4df6a008a91a8169b",
+  "helper_sha256": "6b477dcd3d46b0f3adcae38c4f4e3438a0fcfce37fe3313bd6de84cbe6e4102a",
+  "rpm_version": "RPM version 4.14.1",
+  "matrix": {
+    "T-pgo1-bolt1": {
+      "calls": [
+        {
+          "line": 384,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-prepare \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest\" T \"$PWD/pgo-profiles\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz\" --bolt-profile \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz\" || exit 1",
+          "argv": [
+            "pgo-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "T",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "--bolt-profile",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz"
+          ],
+          "parsed": {
+            "cmd": "pgo-prepare",
+            "manifest": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "project": "T",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "bolt_profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz"
+          }
+        },
+        {
+          "line": 442,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-check-ninja \"$PWD\" || exit 1",
+          "argv": [
+            "pgo-check-ninja",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          ],
+          "parsed": {
+            "cmd": "pgo-check-ninja",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          }
+        },
+        {
+          "line": 500,
+          "template_line": null,
+          "invocation": "  python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$1\" \"$2\" || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "fixture.log"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "fixture.log",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 521,
+          "template_line": null,
+          "invocation": "    printf '%s\\n' \"$bolt_output\" | python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$bolt_stage\" /dev/stdin || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "/dev/stdin"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "/dev/stdin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 552,
+          "template_line": 539,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "manifest-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "--",
+            "cp",
+            "install_manifest.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "manifest-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "install_manifest.txt",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+            ]
+          }
+        },
+        {
+          "line": 553,
+          "template_line": 539,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "ordinary-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "--",
+            "cp",
+            "-p",
+            "bin/clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "ordinary-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "-p",
+              "bin/clang-22",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+            ]
+          }
+        },
+        {
+          "line": 556,
+          "template_line": 539,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "configure",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "--",
+            "cmake",
+            "-S",
+            "../llvm",
+            "-B",
+            ".",
+            "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+            "-DBOLT_BUILD_TOOLS=OFF",
+            "-DBOLT_ENABLE_RUNTIME=OFF",
+            "-DBOLT_INCLUDE_TESTS=OFF",
+            "-DBOLT_TARGETS_TO_BUILD=X86"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "configure",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cmake",
+              "-S",
+              "../llvm",
+              "-B",
+              ".",
+              "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+              "-DBOLT_BUILD_TOOLS=OFF",
+              "-DBOLT_ENABLE_RUNTIME=OFF",
+              "-DBOLT_INCLUDE_TESTS=OFF",
+              "-DBOLT_TARGETS_TO_BUILD=X86"
+            ]
+          }
+        },
+        {
+          "line": 561,
+          "template_line": 539,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-begin",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_BEGIN"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-begin",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_BEGIN"
+            ]
+          }
+        },
+        {
+          "line": 564,
+          "template_line": 539,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-end",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_END"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-end",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_END"
+            ]
+          }
+        },
+        {
+          "line": 541,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report begin",
+          "argv": [
+            "disk-report",
+            "begin"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "begin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 543,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py preflight || bolt_status_exit $?",
+          "argv": [
+            "preflight"
+          ],
+          "parsed": {
+            "cmd": "preflight"
+          }
+        },
+        {
+          "line": 544,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py certified || bolt_status_exit $?",
+          "argv": [
+            "certified"
+          ],
+          "parsed": {
+            "cmd": "certified"
+          }
+        },
+        {
+          "line": 550,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py installed-baseline \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/installed-baseline.json\" || bolt_status_exit $?",
+          "argv": [
+            "installed-baseline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          ],
+          "parsed": {
+            "cmd": "installed-baseline",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          }
+        },
+        {
+          "line": 551,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py snapshot \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "snapshot",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          ],
+          "parsed": {
+            "cmd": "snapshot",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          }
+        },
+        {
+          "line": 554,
+          "template_line": null,
+          "invocation": "bolt_checked link-command \"$BOLT_WORK/link-command.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step link-command \"$BOLT_WORK/link-command.log\" --output \"$BOLT_WORK/link.original\" -- ninja -t commands -s bin/clang-22",
+          "argv": [
+            "run-step",
+            "link-command",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+            "--",
+            "ninja",
+            "-t",
+            "commands",
+            "-s",
+            "bin/clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "link-command",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+              "--",
+              "ninja",
+              "-t",
+              "commands",
+              "-s",
+              "bin/clang-22"
+            ]
+          }
+        },
+        {
+          "line": 563,
+          "template_line": null,
+          "invocation": "bolt_checked tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" --output \"$BOLT_WORK/tool-dry-run.txt\" -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -n llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-dry-run",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-n",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-dry-run",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-n",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 565,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-plan \"$BOLT_WORK/tool-dry-run.txt\" > \"$BOLT_WORK/tool-plan.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-plan",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          ],
+          "parsed": {
+            "cmd": "tool-plan",
+            "input": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          }
+        },
+        {
+          "line": 567,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-prepare \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          ],
+          "parsed": {
+            "cmd": "tool-prepare",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          }
+        },
+        {
+          "line": 569,
+          "template_line": null,
+          "invocation": "bolt_checked tool-build \"$BOLT_WORK/tool-build.txt\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-build \"$BOLT_WORK/tool-build.txt\" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -j 6 llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-build",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "--success-marker",
+            "BOLT_NINJA_EXIT_0",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-j",
+            "6",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-build",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--success-marker",
+              "BOLT_NINJA_EXIT_0",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-j",
+              "6",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 570,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-verify \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-build.txt\"   \"$BOLT_WORK/tool-before.json\" \"$BOLT_WORK/tool-build-verification.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-verify",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          ],
+          "parsed": {
+            "cmd": "tool-verify",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "result": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          }
+        },
+        {
+          "line": 573,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report tool-built",
+          "argv": [
+            "disk-report",
+            "tool-built"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "tool-built",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 574,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pipeline \"$PWD\" \"$BOLT_WORK\" \"$PWD/bin/llvm-bolt\" --debug-symbols || bolt_status_exit $?",
+          "argv": [
+            "pipeline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "--debug-symbols"
+          ],
+          "parsed": {
+            "cmd": "pipeline",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "tool": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "cache_dir": null,
+            "debug_symbols": true
+          }
+        },
+        {
+          "line": 576,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report pipeline",
+          "argv": [
+            "disk-report",
+            "pipeline"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "pipeline",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 579,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py compare-root \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\"   \"$BOLT_WORK/install-after-pipeline.json\" || bolt_status_exit $?",
+          "argv": [
+            "compare-root",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          ],
+          "parsed": {
+            "cmd": "compare-root",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "baseline": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "after": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          }
+        },
+        {
+          "line": 584,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py cache-release \"$PWD\" \"$BOLT_WORK\"",
+          "argv": [
+            "cache-release",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          ],
+          "parsed": {
+            "cmd": "cache-release",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          }
+        },
+        {
+          "line": 635,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py install \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/clang.candidate\"   \"$BOLT_WORK/install-state.json\" \"$BOLT_WORK/identity.json\" || bolt_status_exit $?",
+          "argv": [
+            "install",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          ],
+          "parsed": {
+            "cmd": "install",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "candidate": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "identity": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          }
+        },
+        {
+          "line": 908,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate\" --resource-dir \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22\" --debugfiles-list \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list\" || bolt_status_exit $? ",
+          "argv": [
+            "post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "--resource-dir",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "--debugfiles-list",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          ],
+          "parsed": {
+            "cmd": "post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "ordinary": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "resource_dir": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "debugfiles_list": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          }
+        },
+        {
+          "line": 910,
+          "template_line": null,
+          "invocation": "    bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report post",
+          "argv": [
+            "disk-report",
+            "post"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "post",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        }
+      ],
+      "errors": []
+    },
+    "T-pgo1-bolt0": {
+      "calls": [
+        {
+          "line": 384,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-prepare \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest\" T \"$PWD/pgo-profiles\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz\"  || exit 1",
+          "argv": [
+            "pgo-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "T",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz"
+          ],
+          "parsed": {
+            "cmd": "pgo-prepare",
+            "manifest": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "project": "T",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "bolt_profile": null
+          }
+        },
+        {
+          "line": 442,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-check-ninja \"$PWD\" || exit 1",
+          "argv": [
+            "pgo-check-ninja",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          ],
+          "parsed": {
+            "cmd": "pgo-check-ninja",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          }
+        },
+        {
+          "line": 805,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build\" --enabled || exit 1",
+          "argv": [
+            "pgo-post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "--enabled"
+          ],
+          "parsed": {
+            "cmd": "pgo-post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "enabled": true
+          }
+        }
+      ],
+      "errors": []
+    },
+    "T-pgo0-bolt1": {
+      "calls": [
+        {
+          "line": 494,
+          "template_line": null,
+          "invocation": "  python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$1\" \"$2\" || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "fixture.log"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "fixture.log",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 515,
+          "template_line": null,
+          "invocation": "    printf '%s\\n' \"$bolt_output\" | python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$bolt_stage\" /dev/stdin || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "/dev/stdin"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "/dev/stdin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 546,
+          "template_line": 533,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "manifest-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "--",
+            "cp",
+            "install_manifest.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "manifest-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "install_manifest.txt",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+            ]
+          }
+        },
+        {
+          "line": 547,
+          "template_line": 533,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "ordinary-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "--",
+            "cp",
+            "-p",
+            "bin/clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "ordinary-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "-p",
+              "bin/clang-22",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+            ]
+          }
+        },
+        {
+          "line": 550,
+          "template_line": 533,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "configure",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "--",
+            "cmake",
+            "-S",
+            "../llvm",
+            "-B",
+            ".",
+            "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+            "-DBOLT_BUILD_TOOLS=OFF",
+            "-DBOLT_ENABLE_RUNTIME=OFF",
+            "-DBOLT_INCLUDE_TESTS=OFF",
+            "-DBOLT_TARGETS_TO_BUILD=X86"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "configure",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cmake",
+              "-S",
+              "../llvm",
+              "-B",
+              ".",
+              "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+              "-DBOLT_BUILD_TOOLS=OFF",
+              "-DBOLT_ENABLE_RUNTIME=OFF",
+              "-DBOLT_INCLUDE_TESTS=OFF",
+              "-DBOLT_TARGETS_TO_BUILD=X86"
+            ]
+          }
+        },
+        {
+          "line": 555,
+          "template_line": 533,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-begin",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_BEGIN"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-begin",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_BEGIN"
+            ]
+          }
+        },
+        {
+          "line": 558,
+          "template_line": 533,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-end",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_END"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-end",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_END"
+            ]
+          }
+        },
+        {
+          "line": 535,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report begin",
+          "argv": [
+            "disk-report",
+            "begin"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "begin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 537,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py preflight || bolt_status_exit $?",
+          "argv": [
+            "preflight"
+          ],
+          "parsed": {
+            "cmd": "preflight"
+          }
+        },
+        {
+          "line": 538,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py certified || bolt_status_exit $?",
+          "argv": [
+            "certified"
+          ],
+          "parsed": {
+            "cmd": "certified"
+          }
+        },
+        {
+          "line": 544,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py installed-baseline \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/installed-baseline.json\" || bolt_status_exit $?",
+          "argv": [
+            "installed-baseline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          ],
+          "parsed": {
+            "cmd": "installed-baseline",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          }
+        },
+        {
+          "line": 545,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py snapshot \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "snapshot",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          ],
+          "parsed": {
+            "cmd": "snapshot",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          }
+        },
+        {
+          "line": 548,
+          "template_line": null,
+          "invocation": "bolt_checked link-command \"$BOLT_WORK/link-command.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step link-command \"$BOLT_WORK/link-command.log\" --output \"$BOLT_WORK/link.original\" -- ninja -t commands -s bin/clang-22",
+          "argv": [
+            "run-step",
+            "link-command",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+            "--",
+            "ninja",
+            "-t",
+            "commands",
+            "-s",
+            "bin/clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "link-command",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+              "--",
+              "ninja",
+              "-t",
+              "commands",
+              "-s",
+              "bin/clang-22"
+            ]
+          }
+        },
+        {
+          "line": 549,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py unpack /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz \"$BOLT_WORK/profile.fdata\" || bolt_status_exit $?",
+          "argv": [
+            "unpack",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/profile.fdata"
+          ],
+          "parsed": {
+            "cmd": "unpack",
+            "source": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/profile.fdata"
+          }
+        },
+        {
+          "line": 557,
+          "template_line": null,
+          "invocation": "bolt_checked tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" --output \"$BOLT_WORK/tool-dry-run.txt\" -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -n llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-dry-run",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-n",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-dry-run",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-n",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 559,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-plan \"$BOLT_WORK/tool-dry-run.txt\" > \"$BOLT_WORK/tool-plan.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-plan",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          ],
+          "parsed": {
+            "cmd": "tool-plan",
+            "input": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          }
+        },
+        {
+          "line": 561,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-prepare \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          ],
+          "parsed": {
+            "cmd": "tool-prepare",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          }
+        },
+        {
+          "line": 563,
+          "template_line": null,
+          "invocation": "bolt_checked tool-build \"$BOLT_WORK/tool-build.txt\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-build \"$BOLT_WORK/tool-build.txt\" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -j 6 llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-build",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "--success-marker",
+            "BOLT_NINJA_EXIT_0",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-j",
+            "6",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-build",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--success-marker",
+              "BOLT_NINJA_EXIT_0",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-j",
+              "6",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 564,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-verify \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-build.txt\"   \"$BOLT_WORK/tool-before.json\" \"$BOLT_WORK/tool-build-verification.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-verify",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          ],
+          "parsed": {
+            "cmd": "tool-verify",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "result": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          }
+        },
+        {
+          "line": 567,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report tool-built",
+          "argv": [
+            "disk-report",
+            "tool-built"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "tool-built",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 568,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pipeline \"$PWD\" \"$BOLT_WORK\" \"$PWD/bin/llvm-bolt\" --debug-symbols || bolt_status_exit $?",
+          "argv": [
+            "pipeline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "--debug-symbols"
+          ],
+          "parsed": {
+            "cmd": "pipeline",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "tool": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "cache_dir": null,
+            "debug_symbols": true
+          }
+        },
+        {
+          "line": 570,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report pipeline",
+          "argv": [
+            "disk-report",
+            "pipeline"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "pipeline",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 573,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py compare-root \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\"   \"$BOLT_WORK/install-after-pipeline.json\" || bolt_status_exit $?",
+          "argv": [
+            "compare-root",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          ],
+          "parsed": {
+            "cmd": "compare-root",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "baseline": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "after": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          }
+        },
+        {
+          "line": 578,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py cache-release \"$PWD\" \"$BOLT_WORK\"",
+          "argv": [
+            "cache-release",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          ],
+          "parsed": {
+            "cmd": "cache-release",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          }
+        },
+        {
+          "line": 629,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py install \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/clang.candidate\"   \"$BOLT_WORK/install-state.json\" \"$BOLT_WORK/identity.json\" || bolt_status_exit $?",
+          "argv": [
+            "install",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          ],
+          "parsed": {
+            "cmd": "install",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "candidate": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "identity": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          }
+        },
+        {
+          "line": 902,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate\" --resource-dir \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22\" --debugfiles-list \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list\" || bolt_status_exit $? ",
+          "argv": [
+            "post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "--resource-dir",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "--debugfiles-list",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          ],
+          "parsed": {
+            "cmd": "post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "ordinary": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "resource_dir": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "debugfiles_list": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          }
+        },
+        {
+          "line": 904,
+          "template_line": null,
+          "invocation": "    bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report post",
+          "argv": [
+            "disk-report",
+            "post"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "post",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        }
+      ],
+      "errors": []
+    },
+    "T-pgo0-bolt0": {
+      "calls": [
+        {
+          "line": 799,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build\"  || exit 1",
+          "argv": [
+            "pgo-post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build"
+          ],
+          "parsed": {
+            "cmd": "pgo-post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "enabled": false
+          }
+        }
+      ],
+      "errors": []
+    },
+    "D-pgo1-bolt1": {
+      "calls": [
+        {
+          "line": 389,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-prepare \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest\" D \"$PWD/pgo-profiles\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz\" --bolt-profile \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz\" || exit 1",
+          "argv": [
+            "pgo-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "D",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "--bolt-profile",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz"
+          ],
+          "parsed": {
+            "cmd": "pgo-prepare",
+            "manifest": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "project": "D",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "bolt_profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.fdata.xz"
+          }
+        },
+        {
+          "line": 446,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-check-ninja \"$PWD\" || exit 1",
+          "argv": [
+            "pgo-check-ninja",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          ],
+          "parsed": {
+            "cmd": "pgo-check-ninja",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          }
+        },
+        {
+          "line": 504,
+          "template_line": null,
+          "invocation": "  python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$1\" \"$2\" || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "fixture.log"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "fixture.log",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 525,
+          "template_line": null,
+          "invocation": "    printf '%s\\n' \"$bolt_output\" | python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$bolt_stage\" /dev/stdin || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "/dev/stdin"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "/dev/stdin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 556,
+          "template_line": 543,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "manifest-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "--",
+            "cp",
+            "install_manifest.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "manifest-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "install_manifest.txt",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+            ]
+          }
+        },
+        {
+          "line": 557,
+          "template_line": 543,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "ordinary-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "--",
+            "cp",
+            "-p",
+            "bin/clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "ordinary-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "-p",
+              "bin/clang-22",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+            ]
+          }
+        },
+        {
+          "line": 560,
+          "template_line": 543,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "configure",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "--",
+            "cmake",
+            "-S",
+            "../llvm",
+            "-B",
+            ".",
+            "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+            "-DBOLT_BUILD_TOOLS=OFF",
+            "-DBOLT_ENABLE_RUNTIME=OFF",
+            "-DBOLT_INCLUDE_TESTS=OFF",
+            "-DBOLT_TARGETS_TO_BUILD=X86"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "configure",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cmake",
+              "-S",
+              "../llvm",
+              "-B",
+              ".",
+              "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+              "-DBOLT_BUILD_TOOLS=OFF",
+              "-DBOLT_ENABLE_RUNTIME=OFF",
+              "-DBOLT_INCLUDE_TESTS=OFF",
+              "-DBOLT_TARGETS_TO_BUILD=X86"
+            ]
+          }
+        },
+        {
+          "line": 565,
+          "template_line": 543,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-begin",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_BEGIN"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-begin",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_BEGIN"
+            ]
+          }
+        },
+        {
+          "line": 568,
+          "template_line": 543,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-end",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_END"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-end",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_END"
+            ]
+          }
+        },
+        {
+          "line": 545,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report begin",
+          "argv": [
+            "disk-report",
+            "begin"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "begin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 547,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py preflight || bolt_status_exit $?",
+          "argv": [
+            "preflight"
+          ],
+          "parsed": {
+            "cmd": "preflight"
+          }
+        },
+        {
+          "line": 548,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py certified || bolt_status_exit $?",
+          "argv": [
+            "certified"
+          ],
+          "parsed": {
+            "cmd": "certified"
+          }
+        },
+        {
+          "line": 554,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py installed-baseline \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/installed-baseline.json\" || bolt_status_exit $?",
+          "argv": [
+            "installed-baseline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          ],
+          "parsed": {
+            "cmd": "installed-baseline",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          }
+        },
+        {
+          "line": 555,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py snapshot \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "snapshot",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          ],
+          "parsed": {
+            "cmd": "snapshot",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          }
+        },
+        {
+          "line": 558,
+          "template_line": null,
+          "invocation": "bolt_checked link-command \"$BOLT_WORK/link-command.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step link-command \"$BOLT_WORK/link-command.log\" --output \"$BOLT_WORK/link.original\" -- ninja -t commands -s bin/clang-22",
+          "argv": [
+            "run-step",
+            "link-command",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+            "--",
+            "ninja",
+            "-t",
+            "commands",
+            "-s",
+            "bin/clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "link-command",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+              "--",
+              "ninja",
+              "-t",
+              "commands",
+              "-s",
+              "bin/clang-22"
+            ]
+          }
+        },
+        {
+          "line": 567,
+          "template_line": null,
+          "invocation": "bolt_checked tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" --output \"$BOLT_WORK/tool-dry-run.txt\" -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -n llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-dry-run",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-n",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-dry-run",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-n",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 569,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-plan \"$BOLT_WORK/tool-dry-run.txt\" > \"$BOLT_WORK/tool-plan.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-plan",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          ],
+          "parsed": {
+            "cmd": "tool-plan",
+            "input": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          }
+        },
+        {
+          "line": 571,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-prepare \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          ],
+          "parsed": {
+            "cmd": "tool-prepare",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          }
+        },
+        {
+          "line": 573,
+          "template_line": null,
+          "invocation": "bolt_checked tool-build \"$BOLT_WORK/tool-build.txt\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-build \"$BOLT_WORK/tool-build.txt\" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -j 6 llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-build",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "--success-marker",
+            "BOLT_NINJA_EXIT_0",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-j",
+            "6",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-build",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--success-marker",
+              "BOLT_NINJA_EXIT_0",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-j",
+              "6",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 574,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-verify \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-build.txt\"   \"$BOLT_WORK/tool-before.json\" \"$BOLT_WORK/tool-build-verification.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-verify",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          ],
+          "parsed": {
+            "cmd": "tool-verify",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "result": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          }
+        },
+        {
+          "line": 577,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report tool-built",
+          "argv": [
+            "disk-report",
+            "tool-built"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "tool-built",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 578,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pipeline \"$PWD\" \"$BOLT_WORK\" \"$PWD/bin/llvm-bolt\" || bolt_status_exit $?",
+          "argv": [
+            "pipeline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "pipeline",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "tool": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "cache_dir": null,
+            "debug_symbols": false
+          }
+        },
+        {
+          "line": 580,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report pipeline",
+          "argv": [
+            "disk-report",
+            "pipeline"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "pipeline",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 583,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py compare-root \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\"   \"$BOLT_WORK/install-after-pipeline.json\" || bolt_status_exit $?",
+          "argv": [
+            "compare-root",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          ],
+          "parsed": {
+            "cmd": "compare-root",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "baseline": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "after": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          }
+        },
+        {
+          "line": 588,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py cache-release \"$PWD\" \"$BOLT_WORK\"",
+          "argv": [
+            "cache-release",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          ],
+          "parsed": {
+            "cmd": "cache-release",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          }
+        },
+        {
+          "line": 634,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py install \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/clang.candidate\"   \"$BOLT_WORK/install-state.json\" \"$BOLT_WORK/identity.json\" || bolt_status_exit $?",
+          "argv": [
+            "install",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          ],
+          "parsed": {
+            "cmd": "install",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "candidate": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "identity": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          }
+        },
+        {
+          "line": 907,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate\" --resource-dir \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22\" --debugfiles-list \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list\" || bolt_status_exit $? ",
+          "argv": [
+            "post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "--resource-dir",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "--debugfiles-list",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          ],
+          "parsed": {
+            "cmd": "post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "ordinary": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "resource_dir": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "debugfiles_list": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          }
+        },
+        {
+          "line": 909,
+          "template_line": null,
+          "invocation": "    bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report post",
+          "argv": [
+            "disk-report",
+            "post"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "post",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        }
+      ],
+      "errors": []
+    },
+    "D-pgo1-bolt0": {
+      "calls": [
+        {
+          "line": 389,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-prepare \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest\" D \"$PWD/pgo-profiles\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz\"  || exit 1",
+          "argv": [
+            "pgo-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "D",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz"
+          ],
+          "parsed": {
+            "cmd": "pgo-prepare",
+            "manifest": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/llvm-profiles.manifest",
+            "project": "D",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/pgo-profiles",
+            "profile": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/T-clang.profdata.xz",
+            "bolt_profile": null
+          }
+        },
+        {
+          "line": 446,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-check-ninja \"$PWD\" || exit 1",
+          "argv": [
+            "pgo-check-ninja",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          ],
+          "parsed": {
+            "cmd": "pgo-check-ninja",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture"
+          }
+        },
+        {
+          "line": 804,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build\" --enabled || exit 1",
+          "argv": [
+            "pgo-post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "--enabled"
+          ],
+          "parsed": {
+            "cmd": "pgo-post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "enabled": true
+          }
+        }
+      ],
+      "errors": []
+    },
+    "D-pgo0-bolt1": {
+      "calls": [
+        {
+          "line": 498,
+          "template_line": null,
+          "invocation": "  python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$1\" \"$2\" || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "fixture.log"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "fixture.log",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 519,
+          "template_line": null,
+          "invocation": "    printf '%s\\n' \"$bolt_output\" | python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-diagnose \"$bolt_stage\" /dev/stdin || bolt_status_exit $?",
+          "argv": [
+            "disk-diagnose",
+            "fixture-stage",
+            "/dev/stdin"
+          ],
+          "parsed": {
+            "cmd": "disk-diagnose",
+            "step": "fixture-stage",
+            "log": "/dev/stdin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 550,
+          "template_line": 537,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "manifest-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "--",
+            "cp",
+            "install_manifest.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "manifest-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/manifest-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "install_manifest.txt",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-manifest-before.txt"
+            ]
+          }
+        },
+        {
+          "line": 551,
+          "template_line": 537,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "ordinary-copy",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "--",
+            "cp",
+            "-p",
+            "bin/clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "ordinary-copy",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-copy.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cp",
+              "-p",
+              "bin/clang-22",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/ordinary-clang-22"
+            ]
+          }
+        },
+        {
+          "line": 554,
+          "template_line": 537,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "configure",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "--",
+            "cmake",
+            "-S",
+            "../llvm",
+            "-B",
+            ".",
+            "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+            "-DBOLT_BUILD_TOOLS=OFF",
+            "-DBOLT_ENABLE_RUNTIME=OFF",
+            "-DBOLT_INCLUDE_TESTS=OFF",
+            "-DBOLT_TARGETS_TO_BUILD=X86"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "configure",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/configure.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "cmake",
+              "-S",
+              "../llvm",
+              "-B",
+              ".",
+              "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
+              "-DBOLT_BUILD_TOOLS=OFF",
+              "-DBOLT_ENABLE_RUNTIME=OFF",
+              "-DBOLT_INCLUDE_TESTS=OFF",
+              "-DBOLT_TARGETS_TO_BUILD=X86"
+            ]
+          }
+        },
+        {
+          "line": 559,
+          "template_line": 537,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-begin",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_BEGIN"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-begin",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-begin.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_BEGIN"
+            ]
+          }
+        },
+        {
+          "line": 562,
+          "template_line": 537,
+          "invocation": "  bolt_checked \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step \"$bolt_stage\" \"$BOLT_WORK/$bolt_stage.log\" -- \"$@\"",
+          "argv": [
+            "run-step",
+            "dry-run-end",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "--",
+            "/bin/echo",
+            "BOLT_TOOL_DRY_RUN_END"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "dry-run-end",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/dry-run-end.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "/bin/echo",
+              "BOLT_TOOL_DRY_RUN_END"
+            ]
+          }
+        },
+        {
+          "line": 539,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report begin",
+          "argv": [
+            "disk-report",
+            "begin"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "begin",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 541,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py preflight || bolt_status_exit $?",
+          "argv": [
+            "preflight"
+          ],
+          "parsed": {
+            "cmd": "preflight"
+          }
+        },
+        {
+          "line": 542,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py certified || bolt_status_exit $?",
+          "argv": [
+            "certified"
+          ],
+          "parsed": {
+            "cmd": "certified"
+          }
+        },
+        {
+          "line": 548,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py installed-baseline \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/installed-baseline.json\" || bolt_status_exit $?",
+          "argv": [
+            "installed-baseline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          ],
+          "parsed": {
+            "cmd": "installed-baseline",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/installed-baseline.json"
+          }
+        },
+        {
+          "line": 549,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py snapshot \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "snapshot",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          ],
+          "parsed": {
+            "cmd": "snapshot",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json"
+          }
+        },
+        {
+          "line": 552,
+          "template_line": null,
+          "invocation": "bolt_checked link-command \"$BOLT_WORK/link-command.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step link-command \"$BOLT_WORK/link-command.log\" --output \"$BOLT_WORK/link.original\" -- ninja -t commands -s bin/clang-22",
+          "argv": [
+            "run-step",
+            "link-command",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+            "--",
+            "ninja",
+            "-t",
+            "commands",
+            "-s",
+            "bin/clang-22"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "link-command",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link-command.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/link.original",
+              "--",
+              "ninja",
+              "-t",
+              "commands",
+              "-s",
+              "bin/clang-22"
+            ]
+          }
+        },
+        {
+          "line": 553,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py unpack /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz \"$BOLT_WORK/profile.fdata\" || bolt_status_exit $?",
+          "argv": [
+            "unpack",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/profile.fdata"
+          ],
+          "parsed": {
+            "cmd": "unpack",
+            "source": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-v2.fdata.xz",
+            "output": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/profile.fdata"
+          }
+        },
+        {
+          "line": 561,
+          "template_line": null,
+          "invocation": "bolt_checked tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-dry-run \"$BOLT_WORK/tool-dry-run.log\" --output \"$BOLT_WORK/tool-dry-run.txt\" -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -n llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-dry-run",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "--output",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-n",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-dry-run",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.log",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--output",
+              "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-n",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 563,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-plan \"$BOLT_WORK/tool-dry-run.txt\" > \"$BOLT_WORK/tool-plan.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-plan",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          ],
+          "parsed": {
+            "cmd": "tool-plan",
+            "input": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-dry-run.txt"
+          }
+        },
+        {
+          "line": 565,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-prepare \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-before.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-prepare",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          ],
+          "parsed": {
+            "cmd": "tool-prepare",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json"
+          }
+        },
+        {
+          "line": 567,
+          "template_line": null,
+          "invocation": "bolt_checked tool-build \"$BOLT_WORK/tool-build.txt\" python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py run-step tool-build \"$BOLT_WORK/tool-build.txt\" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%f/%t] ' ninja -j 6 llvm-bolt",
+          "argv": [
+            "run-step",
+            "tool-build",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "--success-marker",
+            "BOLT_NINJA_EXIT_0",
+            "--",
+            "env",
+            "LC_ALL=C",
+            "NINJA_STATUS=[%f/%t] ",
+            "ninja",
+            "-j",
+            "6",
+            "llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "run-step",
+            "step": "tool-build",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "output": null,
+            "success_marker": null,
+            "argv": [
+              "--success-marker",
+              "BOLT_NINJA_EXIT_0",
+              "--",
+              "env",
+              "LC_ALL=C",
+              "NINJA_STATUS=[%f/%t] ",
+              "ninja",
+              "-j",
+              "6",
+              "llvm-bolt"
+            ]
+          }
+        },
+        {
+          "line": 568,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py tool-verify \"$PWD\" \"$BOLT_WORK/tool-plan.json\" \"$BOLT_WORK/tool-build.txt\"   \"$BOLT_WORK/tool-before.json\" \"$BOLT_WORK/tool-build-verification.json\" || bolt_status_exit $?",
+          "argv": [
+            "tool-verify",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          ],
+          "parsed": {
+            "cmd": "tool-verify",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "plan": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-plan.json",
+            "log": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build.txt",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-before.json",
+            "result": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/tool-build-verification.json"
+          }
+        },
+        {
+          "line": 571,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report tool-built",
+          "argv": [
+            "disk-report",
+            "tool-built"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "tool-built",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 572,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pipeline \"$PWD\" \"$BOLT_WORK\" \"$PWD/bin/llvm-bolt\" || bolt_status_exit $?",
+          "argv": [
+            "pipeline",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt"
+          ],
+          "parsed": {
+            "cmd": "pipeline",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt",
+            "tool": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/bin/llvm-bolt",
+            "cache_dir": null,
+            "debug_symbols": false
+          }
+        },
+        {
+          "line": 574,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report pipeline",
+          "argv": [
+            "disk-report",
+            "pipeline"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "pipeline",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        },
+        {
+          "line": 577,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py compare-root \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/install-before.json\"   \"$BOLT_WORK/install-after-pipeline.json\" || bolt_status_exit $?",
+          "argv": [
+            "compare-root",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          ],
+          "parsed": {
+            "cmd": "compare-root",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "baseline": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-before.json",
+            "after": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-after-pipeline.json"
+          }
+        },
+        {
+          "line": 582,
+          "template_line": null,
+          "invocation": "bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py cache-release \"$PWD\" \"$BOLT_WORK\"",
+          "argv": [
+            "cache-release",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          ],
+          "parsed": {
+            "cmd": "cache-release",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt"
+          }
+        },
+        {
+          "line": 628,
+          "template_line": null,
+          "invocation": "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py install \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"$BOLT_WORK/clang.candidate\"   \"$BOLT_WORK/install-state.json\" \"$BOLT_WORK/identity.json\" || bolt_status_exit $?",
+          "argv": [
+            "install",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          ],
+          "parsed": {
+            "cmd": "install",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "candidate": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/clang.candidate",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/install-state.json",
+            "identity": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/build-fixture/clang-bolt/identity.json"
+          }
+        },
+        {
+          "line": 901,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate\" --resource-dir \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22\" --debugfiles-list \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list\" || bolt_status_exit $? ",
+          "argv": [
+            "post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "--resource-dir",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "--debugfiles-list",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          ],
+          "parsed": {
+            "cmd": "post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "state": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/install-state.json",
+            "ordinary": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/ordinary-clang-22",
+            "work": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build/clang-bolt/post-gate",
+            "resource_dir": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64/usr/lib64/clang/22",
+            "debugfiles_list": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/debugfiles.list"
+          }
+        },
+        {
+          "line": 903,
+          "template_line": null,
+          "invocation": "    bolt_optional python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py disk-report post",
+          "argv": [
+            "disk-report",
+            "post"
+          ],
+          "parsed": {
+            "cmd": "disk-report",
+            "stage": "post",
+            "build": null,
+            "work": null,
+            "root": null
+          }
+        }
+      ],
+      "errors": []
+    },
+    "D-pgo0-bolt0": {
+      "calls": [
+        {
+          "line": 798,
+          "template_line": null,
+          "invocation": "    python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration/clang-bolt-helper.py pgo-post \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build\"  || exit 1",
+          "argv": [
+            "pgo-post",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build"
+          ],
+          "parsed": {
+            "cmd": "pgo-post",
+            "root": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILDROOT/llvm-22.1.8-1.x86_64",
+            "build": "/home/linhao/Toolchain/development/llvm-optimize/archive/task172/R-static/integration-argv/rpmdir/BUILD/llvm-22.1.8/build",
+            "enabled": false
+          }
+        }
+      ],
+      "errors": []
+    }
+  }
+}
