@@ -9,6 +9,19 @@ Generate the IR profile and its paired BOLT profile on an authorized offline bui
 
 Regenerate after an LLVM version update, a change to source, recipe, toolchain inputs or ordered flags that affects Clang, or a failed build-time profile check. Qualify Toolchain (T) and Base-Dev (D) identities separately. A BOLT profile belongs to the exact relocated, debug-stripped binary on which it was trained. Verify identity before investigating match quality.
 
+## Refresh after an LLVM update
+
+1. **Choose the refresh scope.** Start from the existing manifest, compiler identity and pinned build inputs. Record version, source, recipe, toolchain and flag changes or the failed gate. Reuse assets only after the corresponding project checks pass.
+2. **Rebase and inspect.** Apply the profile recipe and integration series on the current release baseline. Inspect every overlap, preserve independent packaging fixes, and record the new commit and tree. Stop for an unresolved behavioral choice or failed static comparison.
+3. **Preflight.** Measure disk and available memory using [resource-budget.md](references/resource-budget.md), validate the staged profile and training identities, and run the helper argv switch matrix and three-architecture spec expansion. Fix input, resource or argument failures before starting the heavy build.
+4. **Generate and qualify T.** Run all eight stages with T's project inputs and keep the per-stage receipts. Recheck previously shipped fdata against the new T BOLT input using stage 7. Retrain if it fails. Preserve the normal Ninja, runtime and BOLT gate settings.
+5. **Generate and qualify D.** Measure D's IR diagnostic ratio against T to decide reuse, then generate D's own BOLT fdata. Keep the selection and gate evidence with each project's assets. See [per-project.md](references/per-project.md).
+6. **Integrate for package verification.** Add both project mappings, checked compressed assets and the UNQUALIFIED manifest in the integration commit. In a separate test-only commit enable the intended mode and allow UNQUALIFIED while still enforcing identity and mapping checks. Require the exact helper argv matrix before submitting the package-verification candidate.
+7. **Audit QB.** Record the candidate identity and results of both project builds. Require the expected Ninja and BOLT gate output and check shipped payloads and archives for runtime instrumentation. Preserve first failures with their final exit context and return to the stage that owns the failing invariant.
+8. **Qualify performance and objects.** Use the package artifacts and held-out inputs in [qualification.md](references/qualification.md). Retain the per-unit and per-round measurements. Any unresolved original object difference blocks acceptance.
+9. **Mark assets READY.** After the required QB, payload audit, and benchmark checks pass for all rows, change the status in a separate commit. Re-run production manifest validation and the intended project/mode selections.
+10. **Prepare the release upload.** Supply the reviewed integration and readiness commits and evidence with the normal defaults. Use the authorized release review process. Keep the package-verification commit out of the release series.
+
 ## Prepare an input set
 
 - Use a Linux host with Python 3.11+, Git, GBS, a pinned Tizen repository snapshot with its build configuration, and isolated writable offline roots. Stage the RPM dependencies, model assets, matching sysroots and toolchain before disconnecting. Review historical measurements and per-stage admission in [resource-budget.md](references/resource-budget.md).
@@ -54,6 +67,10 @@ Use an isolated user service if systemd is available. Set MemoryMax to the appro
 
 ## Investigate common failures
 
+- A missing space before an optional macro can join a quoted profile Source with `--bolt-profile`. Run the shell-expansion and argparse matrix for all eight project/mode combinations on the exact candidate.
+- The Ninja gate classifies compiler resource outputs such as `clang_rt.crtbegin` and `clang_rt.crtend` as runtime edges. Their commands carry no profile-use flags. An LLVM compile edge carries exactly one expected flag, and an otherwise valid link edge can carry the same expected flag twice.
+- For archive member allocation failures, inspect `ARCHIVE_MEMBER_RETRY` and the retry receipt on both package and local builds. Correlate the member and address limit. Check cgroup OOM evidence independently and keep a repeated failure fatal.
+- If packaging evidence exposes a baseline mismatch, update the baseline before retesting. For example, OpenMP alias installation uses the configured library directory under DESTDIR. Compare the nested install rule, recipe and final failing line across logs.
 - LLVM Profile Warning about exhausted value counters indicates incomplete recording of some values for that process. Separate build-time instrumented tools from training runs. Record the first warning and count, then check whether the affected process contributed a merged profraw. Do not infer BOLT staleness or an IR match rate from these warnings.
 - When -use-old-text reports that the old text range is too small, preserve the warning, input/output identities and actual layout. Follow the package's layout and size gates. Changes to the release options require separate qualification.
 - If Ninja still carries PGO options in runtime subprojects, inspect their actual compile edges and remove the inherited options in the local subproject scope before retrying. ldd cannot inspect archive members and must not substitute for ELF inspection.

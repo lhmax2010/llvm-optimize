@@ -46,3 +46,26 @@ For a heavy stage, set the service MemoryMax to the smaller of MemAvailable minu
 The instrumented compiler stage uses two jobs when admitted below 10 GiB. BOLT instrumentation retains its one-thread setting even if its cgroup limit increases. At 19 GiB MemAvailable, a heavy stage has a 15 GiB cgroup limit. The compiler build, package build and BOLT tools can be planned at four jobs. The instrumentation stage needs at least 22 GiB MemAvailable before disk admission. Admission sets a ceiling, and a lower cap has not been validated by a full run.
 
 Use the existing disk admission budgets and the 15 GiB disk and 3 GiB memory running stop lines. Retain the actual observations and enforced settings in the summary. Keep old checkpoints and their configuration bytes together when resuming. A dynamic-admission configuration archived with the former 6 GiB watchdog value is accepted without editing its checkpoint identity and runs with the current 3 GiB limit.
+
+## Full package disk budget and handoff
+
+A measured full package attempt reached 164,904,394,752 B of BUILD data and 55,836,639,232 B of BUILDROOT data. Planning with 1,909,688,048 B for retained RPMs gives P = 222,650,722,030 B. Require ceil(1.15 x P) + 15 GiB free on the build filesystem before that class of build, plus any space explicitly reserved by the host owner. Without additional reservation the integer threshold is 272,154,457,695 B. Check the actual filesystem rather than summing free space on unrelated mounts.
+
+After a stage, inventory and hash all downstream inputs and shipping artifacts before pruning its temporary files. Keep the PGO build root in place through the tools and relink stage so the recorded Ninja graph and objects keep their paths. Clean it after the relink executable, its runtime, BOLT tools, required libraries and receipts are recoverable. Check device, mounts and open files before removal. If a running watchdog stops a stage, preserve its error and retained outputs, independently verify safe cleanup, then apply normal admission again to independent stages.
+
+For BOLT instrumentation prefer at least 22 GiB MemAvailable, reserving 4 GiB and capping the child at 24 GiB. An explicitly planned fallback can start at 19.5 GiB MemAvailable with a 3.5 GiB reserve and at least 16 GiB MemoryMax. Disable cgroup swap, use `--thread-count=1`, and run training sequentially. Retain memory.events and memory.stat if the fallback reports an OOM kill. Keep the failed verdict and skip dependent stages.
+
+## Observed T stages on the earlier baseline
+
+| Stage | Elapsed seconds | cgroup peak bytes | Scope |
+|---|---:|---:|---|
+| Instrumented build | 3707.223 | 8672698368 | Compiler produced before the cleanup error |
+| IR training | 239.723 | 1778184192 | 23 inputs |
+| IR merge | 13.129 | 2189705216 | Verified merged profile |
+| PGO package build | 7963.344 | 23250112512 | RPMs retained before an in-place handoff was implemented |
+| BOLT tools and relink | 32.873 | 3860570112 | Recovery reused verified outputs, so this is recovery cost only |
+| BOLT instrumentation, training, and merge | 370.086 | 16909234176 | Preferred memory tier with 23 inputs |
+| BOLT match | 155.387 | 8742191104 | Verified full stage |
+| Compression and manifest | 50.021 | 141516800 | Verified full stage |
+
+The baseline refresh has no new D or T heavy-stage measurements. Its disk and build-permission checks prevented the full builds from starting.
