@@ -119,3 +119,7 @@ Gerrit 最新 `tizen_base` 为 `de305f2c4de2721c7aeb5a677cd0ee32c3be505c`，等�
 两处历史夜间构建根仍保留，因为既有报告直接引用其中的原始 RPM、DWARF 和工具。额外发现的文件夹与已保留产物的依赖未逐文件解除，均未列为可删项。 [补充盘点](../../tools/bolt/results/task172/0-other-large-trees.tsv)
 
 同版本本地缓存 RPM 的文件清单显示，libgomp 提供 `/usr/lib64/libgomp.so.1 → libgomp.so.1.0.0` 及其目标文件。缓存的 llvm 中有 `/usr/bin/llvm-ar` 与 `/usr/bin/llvm-config`，libllvm 中有 `/usr/lib64/libLLVM.so → libLLVM.so.22.1` 与其目标。两份 QB 日志本身没有附构建依赖 RPM 的文件清单或 SHA，缓存包只作为同 EVR 的内容旁证。 [指令和原文](../../tools/bolt/results/task172/R-local-compare-rpms.json)
+
+## 周末截止复测
+
+2026-11-30T07:00:00.003238-08:00，/home 可用 122,524,131,328 B，MemAvailable 26,275,364,864 B，磁盘差额 149,630,326,367 B。监测每 10 分钟采样，最高、最低可用值与时间均见 JSONL。82 号构建入口仍需宿主提权，本轮未启动构建。 [全部采样](../../tools/bolt/results/task172/G-disk-admission.jsonl)
