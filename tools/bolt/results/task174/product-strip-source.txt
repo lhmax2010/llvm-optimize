@@ -1,0 +1,150 @@
+
+### lines 376–385
+376:     return profile
+377: 
+378: 
+379: OPTIONS = ['-reorder-blocks=ext-tsp', '-reorder-functions=cdsort', '-split-functions',
+380:            '-split-all-cold', '-split-eh', '-dyno-stats', '--thread-count=1', '-stale-threshold=5', '-use-old-text']
+381: TRIPLES = ['armv7l-tizen-linux-gnueabi', 'aarch64-tizen-linux-gnu', 'x86_64-tizen-linux-gnu']
+382: TINY = ('unsigned bolt_probe(unsigned x, unsigned y) { return (x * 33u) ^ (y + (x >> 3)); }\n'
+383:         'int bolt_branch(int x) { return x < 0 ? -x : x * 7 + 1; }\n')
+384: 
+385: class GateError(RuntimeError):
+
+### lines 912–951
+912:     require(100 * s <= 5 * n, 'profile S/N actual=%s expected=<=0.05; remedy: verify input identity, then retrain the profile or disable BOLT; never raise the threshold' % (s/n))
+913:     return {'N': n, 'M': m, 'S': s, 'U': u, 'Q': q,
+914:             'R': (s + u) / (n + u), 'S_over_N': s / n}
+915: 
+916: class ELF:
+917:     """ELF64 little-endian reader. No whole-file loads; semantic symbol/relocation records."""
+918:     def __init__(self, path, sections_only=False):
+919:         self.path = Path(path); self.f = self.path.open('rb')
+920:         if os.fstat(self.f.fileno()).st_size < 64:
+921:             self.f.close(); raise GateError('truncated ELF header')
+922:         self.mm = mmap.mmap(self.f.fileno(), 0, access=mmap.ACCESS_READ)
+923:         try:
+924:             require(self.mm[:6] == b'\x7fELF\x02\x01', 'expected ELF64 little endian')
+925:             h = self.unpack('<16sHHIQQQIHHHHHH', 0)
+926:             require(h[0][6] == 1 and h[3] == 1 and h[8] == 64, 'invalid ELF header version/size')
+927:             require(h[1] in (2, 3), 'expected executable or shared ELF type')
+928:             self.elf_type = h[1]; self.machine = h[2]; self.entry = h[4]
+929:             phoff, shoff, phentsize, phnum, shentsize, shnum, stridx = h[5], h[6], h[9], h[10], h[11], h[12], h[13]
+930:             require(shentsize == 64 and shnum > 0 and stridx < shnum, 'unsupported section numbering')
+931:             self.sections = [self.unpack('<IIQQQQIIQQ', shoff + i * 64) for i in range(shnum)]
+932:             for section in self.sections:
+933:                 if section[1] != 8:
+934:                     self.range(section[4], section[5])
+935:             names = self.sections[stridx]
+936:             require(names[1] == 3, 'section name table is not STRTAB')
+937:             self.names = [self.string(names[4], names[5], s[0]) for s in self.sections]
+938:             self.by_name = dict(zip(self.names, self.sections))
+939:             require(len(self.by_name) == len(self.names), 'duplicate section name')
+940:             self.loads = []; self.phdrs = []
+941:             for i in range(0 if sections_only else phnum):
+942:                 require(phentsize == 56, 'unsupported program header')
+943:                 p = self.unpack('<IIQQQQQQ', phoff + i * phentsize)
+944:                 self.phdrs.append(p)
+945:                 if p[0] == 1:
+946:                     require(p[5] <= p[6], 'LOAD filesz exceeds memsz')
+947:                     self.range(p[2], p[5])
+948:                     self.loads.append(p)
+949:         except Exception:
+950:             self.close(); raise
+951:     def close(self):
+
+### lines 1154–1184
+1154: def strip_layout(path):
+1155:     """Freeze ELF/program headers and LOAD bytes, except section-table locators."""
+1156:     elf = ELF(path)
+1157:     try:
+1158:         # These fields only locate/describe the nonloaded section table. Removing
+1159:         # nonloaded sections during strip changes them, not execution or symbol
+1160:         # addresses: e_shoff [40,48), e_shnum [60,62), e_shstrndx [62,64).
+1161:         ignored = ((40, 48), (60, 62), (62, 64))
+1162: 
+1163:         def normalized_sha256(start, size):
+1164:             end = start+size; cursor = start; digest = hashlib.sha256()
+1165:             for low, high in ignored:
+1166:                 low, high = max(start, low), min(end, high)
+1167:                 if low < high:
+1168:                     digest.update(elf.mm[cursor:low])
+1169:                     digest.update(b'\0'*(high-low)); cursor = high
+1170:             digest.update(elf.mm[cursor:end])
+1171:             return digest.hexdigest()
+1172: 
+1173:         return {'elf_header_sha256': normalized_sha256(0, 64),
+1174:                 'program_headers': elf.phdrs,
+1175:                 'loads': [{'header': p, 'sha256': normalized_sha256(p[2], p[5])}
+1176:                           for p in elf.loads]}
+1177:     finally:
+1178:         elf.close()
+1179: 
+1180: 
+1181: def verify_strip_layout(before, after):
+1182:     original, stripped = strip_layout(before), strip_layout(after)
+1183:     require(original == stripped, 'strip-all changed program headers or LOAD content')
+1184:     return {'preserved': True, 'layout': original}
+
+### lines 2204–2221
+2204:     baseline = work/'installed-baseline.json'
+2205:     require(baseline.is_file(), 'installed-baseline missing: '+str(baseline))
+2206:     edge = (work/'link.original').read_text()
+2207:     reference = work/'reference-relocs-clang-22'
+2208:     require(not reference.exists(), 'relink output must be new')
+2209:     script = work/'reference-relocs.sh'
+2210:     atomic_text(script,replay_script(edge,reference,work/'reference-relocs.d',cache))
+2211:     call(['/bin/sh',str(script)],work/'reference-relocs.log',cwd=build,timeout=1800)
+2212:     call([str(build/'bin/llvm-strip'),'--strip-debug',str(reference)],work/'reference-strip.log',timeout=600)
+2213:     result = rewrite(str(bolt),str(work/'profile.fdata'),str(reference),str(work/'clang.bolt'),work/'rewrite')
+2214:     tiny_gate(str(work/'ordinary-clang-22'),str(work/'clang.bolt'),work/'prestrip-gate',str(build/'lib64/clang/22'))
+2215:     real_prestrip = real_gate(work/'ordinary-clang-22',work/'clang.bolt',build,work/'prestrip-real',build/'lib64/clang/22')
+2216:     debug_info = separate_debug_symbols(build, work) if debug_symbols else None
+2217:     identity = strip_all(str(build/'bin/llvm-strip'),work/'clang.bolt',work/'clang.candidate',work/'identity.json')
+2218:     identity['strip_layout'] = verify_strip_layout(work/'clang.bolt', work/'clang.candidate')
+2219:     identity = adjust_rpath(work/'clang.candidate',baseline,work,identity)
+2220:     if debug_info is not None:
+2221:         identity = add_debuglink(build,work,identity,debug_info)
+
+### lines 2267–2307
+2267: def validate_identity(identity, candidate):
+2268:     if 'rpath_adjusted_sha256' in identity:
+2269:         require(identity.get('debuglink_sha256', identity['rpath_adjusted_sha256']) == identity['after_sha256'], 'RPATH/debuglink identity SHA inconsistent')
+2270:         require(digest(identity['installed_baseline_path']) == identity['installed_baseline_sha256'],
+2271:                 'installed-baseline SHA changed')
+2272:     require(identity.get('bolt_note_before') is True, 'unproven pre-strip BOLT identity')
+2273:     require(identity.get('before_sha256') == digest(identity['before_path']), 'pre-strip SHA changed')
+2274:     before = ELF(identity['before_path'])
+2275:     try:
+2276:         before.audit()
+2277:     finally:
+2278:         before.close()
+2279:     require(digest(candidate) == identity.get('after_sha256'), 'stripped candidate SHA mismatch')
+2280:     if 'debug_file' in identity:
+2281:         verify_debug_identity(identity, candidate)
+2282:     final = ELF(candidate)
+2283:     try:
+2284:         require(('.gnu_debuglink' in final.names) == ('debug_file' in identity), 'unproven debuglink identity')
+2285:         final.audit(final=True)
+2286:     finally:
+2287:         final.close()
+2288: 
+2289: def strip_all(tool, before, after, result):
+2290:     before, after = Path(before).absolute(), Path(after).absolute()
+2291:     require(not after.exists() and before != after, 'strip-all output must be new')
+2292:     e = ELF(before)
+2293:     try:
+2294:         audit = e.audit()
+2295:     finally:
+2296:         e.close()
+2297:     before_sha = digest(before)
+2298:     shutil.copy2(before, after)
+2299:     call([str(tool), '--strip-all', str(after)], Path(result).with_suffix('.strip.log'), timeout=600)
+2300:     identity = {'before_path': str(before), 'before_sha256': before_sha, 'bolt_note_before': True,
+2301:                 'bolt_sections_before': audit['bolt_sections'], 'after_path': str(after),
+2302:                 'after_sha256': digest(after), 'strip_tool_sha256': digest(tool)}
+2303:     validate_identity(identity, after)
+2304:     save(result, identity)
+2305:     print(json.dumps({'BOLT_STRIP_IDENTITY': identity}), flush=True)
+2306:     return identity
+2307: 

@@ -1,0 +1,88 @@
+{
+  "sudo_list_exit": 0,
+  "historical_149_argv": [
+    "/usr/bin/gbs",
+    "-c",
+    "/home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/gbs.conf",
+    "build",
+    "-A",
+    "x86_64",
+    "-B",
+    "/home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/gbs-driver",
+    "-c",
+    "7b05a13744d1cf81a5e9cff22a27eb037bf1b6a8",
+    "--threads=4",
+    "--define",
+    "jobs 4",
+    "--define",
+    "_smp_mflags -j4",
+    "--define",
+    "_costomized_smp_mflags -j4",
+    "--define",
+    "mlgo_build_jobs 4",
+    "--define",
+    "_without_llvm_speedup 1",
+    "--define",
+    "_buildshell /var/tmp/llvm-stage-jobs/build-shell",
+    "--baselibs",
+    "--style=tar",
+    "--spec",
+    "llvm.spec",
+    "/home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/source"
+  ],
+  "historical_154_unit": [
+    "/usr/bin/systemd-run",
+    "--user",
+    "--wait",
+    "--pipe",
+    "--unit=llvm-opt-task154-full-build-1.service",
+    "--expand-environment=no",
+    "-p",
+    "MemoryMax=18274127872",
+    "-p",
+    "MemorySwapMax=0",
+    "-p",
+    "CPUQuota=400%",
+    "-p",
+    "Nice=19",
+    "-p",
+    "IOSchedulingClass=idle",
+    "-p",
+    "OOMPolicy=stop",
+    "-p",
+    "KillMode=control-group",
+    "-p",
+    "TimeoutStopSec=120",
+    "-p",
+    "WorkingDirectory=/home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1",
+    "-p",
+    "ExecStopPost=/usr/bin/python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task151/orchestration/capture_stop.py /home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1/stop-cgroup.json",
+    "/usr/bin/python3",
+    "-B",
+    "/home/linhao/Toolchain/development/llvm-optimize/archive/task154/build.py",
+    "/home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1",
+    "4"
+  ],
+  "historical_154_build": 0,
+  "workspace_172": "$ /usr/bin/sed -n 2048p /usr/bin/depanneur\nrc=0\n    push @args, \"sudo /usr/bin/build\";\n\n$ /usr/bin/sed -n '59,60p;1318p' /usr/bin/build\nrc=0\nABUILD_UID=399\nABUILD_GID=399\n    BUILD_USER=abuild\n\n$ /usr/bin/unshare --user --map-root-user --mount /usr/bin/id\nrc=1\nunshare: write failed /proc/self/uid_map: Operation not permitted\n\n$ /usr/bin/bwrap --unshare-user --uid 0 --gid 0 --unshare-pid --ro-bind /usr /usr --ro-bind /etc /etc --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc -- /usr/bin/cat /proc/self/uid_map /proc/self/gid_map\nrc=0\n         0       1000          1\n         0       1000          1\n\n$ /usr/bin/bwrap --unshare-user --uid 0 --gid 0 --unshare-pid --ro-bind /usr /usr --ro-bind /etc /etc --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc -- /usr/bin/setpriv --reuid 399 --regid 399 --clear-groups /usr/bin/id\nrc=127\nsetpriv: setresuid failed: Invalid argument\n\n",
+  "log_149": [
+    {
+      "line": 6,
+      "text": "[    0s] linhao-linux started \"build llvm.spec\" at Tue Nov 24 14:44:51 UTC 2026."
+    },
+    {
+      "line": 10,
+      "text": "[    0s] init_buildsystem --configdir /usr/lib/build/configs --cachedir /home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/gbs-driver/local/cache --define jobs 4 --define _smp_mflags -j4 --define _costomized_smp_mflags -j4 --define mlgo_build_jobs 4 --define _without_llvm_speedup 1 --define _buildshell /var/tmp/llvm-stage-jobs/build-shell --repository /home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/gbs-driver/local/repos/tizen_base_toolchain_standard/x86_64/RPMS --repository http://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261030.061318/repos/standard/packages/ --repository http://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261030.061318/repos/standard/debug/ /home/linhao/Toolchain/development/llvm-optimize/archive/task149-run/resume/N2/gbs-driver/local/sources/tizen_base_toolchain_standard/llvm-22.1.8-1/llvm.spec build ..."
+    }
+  ],
+  "log_154": [
+    {
+      "line": 6,
+      "text": "[    0s] linhao-linux started \"build llvm.spec\" at Wed Nov 25 16:38:37 UTC 2026."
+    },
+    {
+      "line": 10,
+      "text": "[    1s] init_buildsystem --configdir /usr/lib/build/configs --cachedir /home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1/gbs-driver/local/cache --define jobs 4 --define _smp_mflags -j4 --define _costomized_smp_mflags -j4 --define mlgo_build_jobs 4 --define _buildshell /var/tmp/llvm-stage-jobs/build-shell --repository /home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1/gbs-driver/local/repos/tizen_base_toolchain_standard/x86_64/RPMS --repository http://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261030.061318/repos/standard/packages/ --repository http://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261030.061318/repos/standard/debug/ /home/linhao/Toolchain/development/llvm-optimize/archive/task154/attempt-1/gbs-driver/local/sources/tizen_base_toolchain_standard/llvm-22.1.8-1/llvm.spec build ..."
+    }
+  ]
+}

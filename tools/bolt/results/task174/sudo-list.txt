@@ -1,0 +1,21 @@
+Matching Defaults entries for linhao on linhao-linux:
+    env_reset, mail_badpass,
+    secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin\:/snap/bin,
+    use_pty, env_keep+=http_proxy, env_keep+=no_proxy, env_keep+=https_proxy,
+    env_keep+=HTTP_PROXY, env_keep+=HTTPS_PROXY, env_keep+=BUILD_DIR, !use_pty
+
+User linhao may run the following commands on linhao-linux:
+    (ALL : ALL) ALL
+    (ALL) NOPASSWD: /bin/mount -o bind /*/* */scratch.*
+    (ALL) NOPASSWD: /bin/umount -l */scratch.*
+    (ALL) NOPASSWD: /bin/umount -l -f */scratch.*
+    (ALL) NOPASSWD: /bin/mkdir -p */scratch.*
+    (ALL) NOPASSWD: /usr/bin/build
+    (ALL) NOPASSWD: /bin/cp *.conf */scratch.*/*.conf
+    (ALL) NOPASSWD: /bin/rm -f */.build.log
+    (ALL) NOPASSWD: /bin/mv */.build.log */log.txt
+    (ALL) NOPASSWD: /bin/echo -n
+    (ALL) NOPASSWD: /usr/sbin/chroot */scratch.*
+    (ALL) NOPASSWD: /usr/bin/chroot */scratch.*
+    (ALL) NOPASSWD: /usr/bin/ln */*.rpm */local/repos/*
+    (ALL) NOPASSWD: /bin/ln */*.rpm */local/repos/*
