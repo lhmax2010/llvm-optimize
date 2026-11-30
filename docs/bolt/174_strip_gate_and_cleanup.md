@@ -53,7 +53,7 @@ df 起点和终点使用 /home 同一文件系统，期间有并发磁盘变化�
 Filesystem         1B-blocks          Used   Available Use% Mounted on
 /dev/sda1      1967844950016 1768684609536 99123728384  95% /home
 Filesystem         1B-blocks          Used    Available Use% Mounted on
-/dev/sda1      1967844950016 1759372591104 108435746816  95% /home
+/dev/sda1      1967844950016 1756362498048 111445839872  95% /home
 ~~~
 
 | 层 | 文件系统起始可用 B | 结束可用 B | 差值 B |
@@ -62,8 +62,11 @@ Filesystem         1B-blocks          Used    Available Use% Mounted on
 | 2 | 99,444,809,728 | 108,435,800,064 | 8,990,990,336 |
 | 3 | 108,435,775,488 | 108,435,767,296 | -8,192 |
 | 4 | 108,435,750,912 | 108,435,750,912 | 0 |
+| 3 硬链接补核 | 108,434,944,000 | 111,445,856,256 | 3,010,912,256 |
 
 第 1 层构建残留已确认删除的已分配空间估计 3,380,834,304 B。另删除 2 个核实私有副本的 T 项目 clang 下载包，共 135,062,206 B。第 2 层完成 3 个验证后归档删除，另释放旧 B1 ELF 副本 16 个、5,905,396,768 B。B1 RPM 保留。第 3 层删除 23 个逐个核对 SHA256 的本机 G4 RPM，名义大小 2,597,404,474 B。第 4 层 SKIPPED，not every local branch tip is verified as pushed under its branch ref。
+
+库目录内的 23 个文件原有两个硬链接，首次删名后磁盘块仍在。随后逐项用设备、inode 和 SHA256 核实 G4 构建根内的对应文件名，已删 23 项，其最后一条硬链接分配块合计 2,597,466,112 B。第 4 层在两次第 3 层测量之间只读核对分支，未执行 GC。 [硬链接补核原文](../../tools/bolt/results/task174/C-layer3-aliases.json)
 
 第 1 层只处理 T 的两个已记录 clang 下载包，先核对 RPM SHA256，再重读包内 clang-22 并与私有根核对。未匹配的项目或包保留。Base-Dev 包为 D 预留。
 
