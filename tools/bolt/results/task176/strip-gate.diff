@@ -1,0 +1,134 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 047d4f0c4b895d3bab6bcb23bbc82359a6a33675..f80f2a521f25399774a62b4d24c7009d74c9d7eb 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -1150,37 +1150,103 @@ def rpath_layout(path, allowed_ranges=None):
+         elf.close()
+ 
+ 
++def mapped_file_range(elf, offset, address, size):
++    return any(offset >= p[2] and address-p[3] == offset-p[2] and
++               offset-p[2]+size <= p[5] for p in elf.loads)
++
++
+ def strip_layout(path):
+-    """Freeze ELF/program headers and LOAD bytes, except section-table locators."""
++    """Capture the loaded ELF image and validate the file-to-memory mapping."""
+     elf = ELF(path)
+     try:
+-        # These fields only locate/describe the nonloaded section table. Removing
+-        # nonloaded sections during strip changes them, not execution or symbol
+-        # addresses: e_shoff [40,48), e_shnum [60,62), e_shstrndx [62,64).
+-        ignored = ((40, 48), (60, 62), (62, 64))
+-
+-        def normalized_sha256(start, size):
++        phoff = elf.unpack('<Q', 32)[0]
++        table_size = len(elf.phdrs)*56
++        tables = [p for p in elf.phdrs if p[0] == 6]
++        require(len(tables) == 1, 'expected one PT_PHDR')
++        table = tables[0]
++        require(phoff >= 64 and table[2] == phoff and table[5] == table[6] == table_size,
++                'PT_PHDR disagrees with e_phoff or program header table size')
++        require(mapped_file_range(elf, phoff, table[3], table_size),
++                'PT_PHDR is not mapped by a LOAD')
++
++        file_end = 0
++        for offset, size in sorted((p[2], p[5]) for p in elf.loads if p[5]):
++            require(offset >= file_end, 'LOAD file ranges overlap')
++            file_end = offset+size
++        for index, p in enumerate(elf.phdrs):
++            elf.range(p[2], p[5])
++            if p[0] == 1 and p[7] > 1:
++                require(p[7] & (p[7]-1) == 0 and p[2] % p[7] == p[3] % p[7],
++                        'LOAD segment %d violates offset/address alignment' % index)
++            if p[0] in (2, 3, 4, 6, 7, 0x6474e550, 0x6474e552, 0x6474e553) and p[5]:
++                require(mapped_file_range(elf, p[2], p[3], p[5]),
++                        'program header %d is not mapped by a LOAD at its virtual address' % index)
++
++        # The ELF header and program header table may themselves be mapped.
++        # Compare their semantic fields separately. Mask only the file locators
++        # in those validated structures when comparing the mapped bytes.
++        header_loads = [(i, p[3]) for i, p in enumerate(elf.phdrs)
++                        if p[0] == 1 and p[2] == 0 and p[5] >= 64]
++        require(len(header_loads) == 1, 'ELF header is not fully mapped by a LOAD')
++        ignored = [(32, 48), (58, 64)]
++        ignored.extend((phoff+i*56+8, phoff+i*56+16) for i in range(len(elf.phdrs)))
++
++        def region_sha256(start, size, mask=()):
+             end = start+size; cursor = start; digest = hashlib.sha256()
+-            for low, high in ignored:
+-                low, high = max(start, low), min(end, high)
+-                if low < high:
+-                    digest.update(elf.mm[cursor:low])
+-                    digest.update(b'\0'*(high-low)); cursor = high
+-            digest.update(elf.mm[cursor:end])
++            with memoryview(elf.mm) as image:
++                for low, high in mask:
++                    low, high = max(start, low), min(end, high)
++                    if low < high:
++                        digest.update(image[cursor:low])
++                        digest.update(b'\0'*(high-low)); cursor = high
++                digest.update(image[cursor:end])
+             return digest.hexdigest()
+ 
+-        return {'elf_header_sha256': normalized_sha256(0, 64),
++        allocated = {}
++        for name, sec in elf.by_name.items():
++            if sec[2] & 2:
++                if sec[1] != 8 and sec[5]:
++                    require(mapped_file_range(elf, sec[4], sec[3], sec[5]),
++                            'allocated section is not mapped by a LOAD: '+name)
++                allocated[name] = {'attributes': (*sec[1:4], sec[5], *sec[8:10]),
++                                   'sha256': None if sec[1] == 8 else region_sha256(sec[4], sec[5])}
++        return {'entry': elf.entry, 'elf_header_sha256': region_sha256(0, 64, ignored[:2]),
++                'elf_header_mapping': header_loads[0],
+                 'program_headers': elf.phdrs,
+-                'loads': [{'header': p, 'sha256': normalized_sha256(p[2], p[5])}
+-                          for p in elf.loads]}
++                'loads': {i: region_sha256(p[2], p[5], ignored)
++                          for i, p in enumerate(elf.phdrs) if p[0] == 1},
++                'allocated_sections': allocated}
+     finally:
+         elf.close()
+ 
+ 
+ def verify_strip_layout(before, after):
+     original, stripped = strip_layout(before), strip_layout(after)
+-    require(original == stripped, 'strip-all changed program headers or LOAD content')
+-    return {'preserved': True, 'layout': original}
++    require(original['entry'] == stripped['entry'], 'strip-all changed the ELF entry address')
++    for key in ('elf_header_sha256', 'elf_header_mapping'):
++        require(original[key] == stripped[key], 'strip-all changed ELF header: '+key)
++    old, new = original['program_headers'], stripped['program_headers']
++    require(len(old) == len(new), 'strip-all changed the program header count')
++    segments = []
++    for index, (p, q) in enumerate(zip(old, new)):
++        require((*p[:2], *p[3:]) == (*q[:2], *q[3:]),
++                'strip-all changed program header %d attributes' % index)
++        if p[2] != q[2] and p[0] != 1:
++            require(p[5] and any(
++                a[0] == b[0] == 1 and p[2]-a[2] == q[2]-b[2] == p[3]-a[3] and
++                0 <= p[2]-a[2] <= a[5]-p[5] for a, b in zip(old, new)),
++                'strip-all moved program header %d outside its mapped LOAD' % index)
++        segments.append({'index': index, 'type': hex(p[0]),
++                         'status': 'identical' if p[2] == q[2] else 'file-offset-moved',
++                         'before_offset': hex(p[2]), 'after_offset': hex(q[2])})
++    for index, sha256 in original['loads'].items():
++        require(sha256 == stripped['loads'][index],
++                'strip-all changed LOAD %d content' % index)
++    left, right = original['allocated_sections'], stripped['allocated_sections']
++    require(left.keys() == right.keys(), 'strip-all changed the allocated section set')
++    for name in left:
++        require(left[name] == right[name], 'strip-all changed allocated section: '+name)
++    return {'preserved': True, 'segments': segments, 'allocated_sections': len(left)}
+ 
+ 
+ def cmake_literal(value):
+@@ -2215,6 +2281,7 @@ def pipeline(build, work, bolt, cache=None, debug_symbols=False):
+     debug_info = separate_debug_symbols(build, work) if debug_symbols else None
+     identity = strip_all(str(build/'bin/llvm-strip'),work/'clang.bolt',work/'clang.candidate',work/'identity.json')
+     identity['strip_layout'] = verify_strip_layout(work/'clang.bolt', work/'clang.candidate')
++    print(json.dumps({'BOLT_STRIP_LAYOUT_PASS': identity['strip_layout']}), flush=True)
+     identity = adjust_rpath(work/'clang.candidate',baseline,work,identity)
+     if debug_info is not None:
+         identity = add_debuglink(build,work,identity,debug_info)

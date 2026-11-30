@@ -1,0 +1,48 @@
+test_bad_allocated_section_offset (__main__.StripLayout.test_bad_allocated_section_offset) ... REJECTED: allocated section is not mapped by a LOAD: .text
+ok
+test_entry (__main__.StripLayout.test_entry) ... REJECTED: strip-all changed the ELF entry address
+ok
+test_executable_byte (__main__.StripLayout.test_executable_byte) ... REJECTED: strip-all changed LOAD 2 content
+ok
+test_misaligned_load (__main__.StripLayout.test_misaligned_load) ... REJECTED: LOAD segment 2 violates offset/address alignment
+ok
+test_move (__main__.StripLayout.test_move) ... ok
+test_overlapping_loads (__main__.StripLayout.test_overlapping_loads) ... REJECTED: LOAD file ranges overlap
+ok
+test_phdr_offset (__main__.StripLayout.test_phdr_offset) ... REJECTED: PT_PHDR disagrees with e_phoff or program header table size
+ok
+test_relro_range (__main__.StripLayout.test_relro_range) ... FAIL
+test_segment_permissions (__main__.StripLayout.test_segment_permissions) ... FAIL
+
+======================================================================
+FAIL: test_relro_range (__main__.StripLayout.test_relro_range)
+----------------------------------------------------------------------
+release_bolt_helper.GateError: strip-all changed LOAD 1 content
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/test_strip_layout.py", line 71, in test_relro_range
+    self.reject(data, "changed program header 3 attributes")
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/test_strip_layout.py", line 49, in reject
+    with self.assertRaisesRegex(helper.GateError, expected) as result:
+AssertionError: "changed program header 3 attributes" does not match "strip-all changed LOAD 1 content"
+
+======================================================================
+FAIL: test_segment_permissions (__main__.StripLayout.test_segment_permissions)
+----------------------------------------------------------------------
+release_bolt_helper.GateError: strip-all changed LOAD 1 content
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/test_strip_layout.py", line 66, in test_segment_permissions
+    self.reject(data, "changed program header 2 attributes")
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/test_strip_layout.py", line 49, in reject
+    with self.assertRaisesRegex(helper.GateError, expected) as result:
+AssertionError: "changed program header 2 attributes" does not match "strip-all changed LOAD 1 content"
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+FAILED (failures=2)

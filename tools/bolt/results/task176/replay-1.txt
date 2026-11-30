@@ -1,0 +1,20 @@
+SESSION_KILL_MODE=pidfd
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/clang-bolt-helper.py", line 768, in call
+    rc = peek_child_exit(process, timeout)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/clang-bolt-helper.py", line 714, in peek_child_exit
+    raise subprocess.TimeoutExpired(str(process.pid), timeout)
+subprocess.TimeoutExpired: Command '160451' timed out after 20 seconds
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/replay.py", line 68, in <module>
+    helper.call([str(path) if name in llvm_tools else name, "--version"], RUN / (name + "-version.txt"), timeout=20)
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/replay.py", line 45, in routed_call
+    return native_call(actual, log, cwd=cwd, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task176/clang-bolt-helper.py", line 830, in call
+    raise failure from error
+release_bolt_helper.GateError: TIMEOUT: Command '160451' timed out after 20 seconds (see /home/linhao/Toolchain/development/llvm-optimize/archive/task176/replay-1/eu-strip-version.txt)

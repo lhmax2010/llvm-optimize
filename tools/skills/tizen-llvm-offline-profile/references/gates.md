@@ -58,3 +58,31 @@ forwarded argument words for each step.
 Require all eight cases and bind the receipt's spec and helper SHA-256 to the
 candidate before publication. An argument check for D verifies the project
 operand. Qualification of the D profile mapping remains a separate check.
+
+
+## Post-rewrite packaging replay
+
+Before publishing a BOLT-enabled QB verification candidate, run the exact
+candidate helper on the qualified, unstripped BOLT output. Use its matching
+ordinary compiler, installed baseline and build tools in the packaging
+environment. Keep the ordinary installation untouched and put replay output
+in a fresh work directory. The runner performs debug separation, the product
+strip and load-equivalence check, RPATH adjustment, debuglink and CRC checks,
+security checks, the small and real object checks, and the buildroot comparison.
+Pass `--release` only when the intended packaging mode omits BOLT debuginfo.
+
+~~~sh
+/usr/bin/python3 -B /path/to/skill/scripts/replay_bolt_packaging.py \
+  --helper /path/to/packaging/clang-bolt-helper.py \
+  --rewritten /path/to/clang-bolt-qualified \
+  --ordinary /path/to/build/bin/clang-22 \
+  --installed-root /path/to/ordinary-install \
+  --build /path/to/source/build --work /path/to/new-replay-directory
+~~~
+
+Keep `packaging-replay.json` with the profile receipt. Check the per-segment
+offset report. A LOAD may move in the file while its virtual mapping,
+permissions and loaded contents stay the same. The fixed ELF structure and
+allocated sections are checked, including the mapping of the program header
+table. Only validated file locators are excluded from the LOAD byte checks.
+Both BOLT modes use the same helper and layout gate.
