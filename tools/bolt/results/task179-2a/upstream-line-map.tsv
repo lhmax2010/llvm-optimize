@@ -1,0 +1,489 @@
+origin	file	direction	original_line	original_text	classification	other_lines	nearest_other_text
+43b75fb	BUGS	-	1	Bug in Linux kernel, in fs/binfmt_elf.c:	retained baseline, rewritten block or superseded (see report)		
+43b75fb	BUGS	-	2		retained baseline, rewritten block or superseded (see report)		
+43b75fb	BUGS	-	3	  NEW_AUX_ENT( 3, AT_PHDR, load_addr + exec->e_phoff);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	BUGS	-	4		retained baseline, rewritten block or superseded (see report)		
+43b75fb	BUGS	-	5	This is wrong since the actual virtual address of the program headers	retained baseline, rewritten block or superseded (see report)		
+43b75fb	BUGS	-	6	may be somewhere else.	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	558	    /* Add a segment that maps the new program/section headers and	context rewrite (nearest line)	778	    /* Add a segment that maps the replaced sections into memory. */
+43b75fb	src/patchelf.cc	-	559	       PT_INTERP segment into memory.  Otherwise glibc will choke. */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	558	    /* Add another PT_LOAD segment loading the data we've split above. */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	639	bool ElfFile<ElfFileParamNames>::haveReplacedSection(const SectionName & sectionName) const	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	638	bool ElfFile<ElfFileParamNames>::hasReplacedSection(const SectionName & sectionName) const	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	643	template<ElfFileParams>	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	644	bool ElfFile<ElfFileParamNames>::canReplaceSection(const SectionName & sectionName) const	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	645	{	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	646	    auto shdr = findSectionHeader(sectionName);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	647		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	648	"    return sectionName == "".interp"" || rdi(shdr.sh_type) != SHT_PROGBITS;"	context rewrite (nearest line)	769	        if (offset < phtOffset || rdi(shdr.sh_type) == SHT_NOBITS)
+43b75fb	src/patchelf.cc	+	649	}	context rewrite (nearest line)	981	        }
+43b75fb	src/patchelf.cc	+	650		identical text	752,762,982	
+43b75fb	src/patchelf.cc	-	826	    /* Because we're adding a new section header, we're necessarily increasing	identical text	736	
+43b75fb	src/patchelf.cc	-	827	       the size of the program header table.  This can cause the first section	identical text	737	
+43b75fb	src/patchelf.cc	-	828	       to overlap the program header table in memory; we need to shift the first	identical text	738	
+43b75fb	src/patchelf.cc	-	829	       few segments to someplace else. */	identical text	739	
+43b75fb	src/patchelf.cc	-	830	    /* Some sections may already be replaced so account for that */	identical text	740	
+43b75fb	src/patchelf.cc	+	833	    /* Compute the total space needed for the replaced sections, pessimistically	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	834	       assuming we're going to need one more to account for new PT_LOAD covering	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	835	       relocated PHDR */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	836	    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr) + sizeof(Elf_Ehdr), sectionAlignment);	context rewrite (nearest line)	740	    const Elf_Off phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr),
+43b75fb	src/patchelf.cc	+	837	    off_t shtSize = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize), sectionAlignment);	context rewrite (nearest line)	796	    const Elf_Off shtSize = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize),
+43b75fb	src/patchelf.cc	+	838		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	839	    /* Check if we can keep PHT at the beginning of the file.	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	840		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	841	       We'd like to do that, because it preverves compatibility with older	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	842	       kernels¹ - but if the PHT has grown too much, we have no other option but	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	843	       to move it at the end of the file.	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	844		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	845	       ¹ older kernels had a bug that prevented them from loading ELFs with	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	846	         PHDRs not located at the beginning of the file; it was fixed over	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	847	         0da1d5002745cdc721bc018b582a8a9704d56c42 (2022-03-02) */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	848	    bool relocatePht = false;	context rewrite (nearest line)	761	    bool relocatePht = !phtAddress;
+43b75fb	src/patchelf.cc	-	832	    Elf_Addr pht_size = sizeof(Elf_Ehdr) + (phdrs.size() + num_notes + 1)*sizeof(Elf_Phdr);	identical text	742	
+43b75fb	src/patchelf.cc	-	833	    while( i < rdi(hdr()->e_shnum) && rdi(shdrs.at(i).sh_offset) <= pht_size ) {	identical text	743	
+43b75fb	src/patchelf.cc	-	834	        if (not haveReplacedSection(getSectionName(shdrs.at(i))))	identical text	744	
+43b75fb	src/patchelf.cc	-	835	            replaceSection(getSectionName(shdrs.at(i)), rdi(shdrs.at(i).sh_size));	context rewrite (nearest line)	744	        if (not haveReplacedSection(getSectionName(shdrs.at(i))))
+43b75fb	src/patchelf.cc	+	850		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	851	    while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	852	        const auto & sectionName = getSectionName(shdrs.at(i));	context rewrite (nearest line)	777	        auto name = getSectionName(shdr);
+43b75fb	src/patchelf.cc	+	853		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	854	        if (!hasReplacedSection(sectionName) && !canReplaceSection(sectionName)) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	855	            relocatePht = true;	context rewrite (nearest line)	782	                relocatePht = true;
+43b75fb	src/patchelf.cc	+	856	            break;	identical text	980	
+43b75fb	src/patchelf.cc	+	857	        }	identical text	729,749,786,826,981	
+43b75fb	src/patchelf.cc	+	858		identical text	752,762,982	
+43b75fb	src/patchelf.cc	-	838	    bool moveHeaderTableToTheEnd = rdi(hdr()->e_shoff) < pht_size;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	840	    /* Compute the total space needed for the replaced sections */	identical text	749	
+43b75fb	src/patchelf.cc	-	841	    off_t neededSpace = 0;	identical text	750	
+43b75fb	src/patchelf.cc	+	862	    if (!relocatePht) {	identical text	789	
+43b75fb	src/patchelf.cc	+	863	        unsigned int i = 1;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	864		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	865	        while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	866	            const auto & sectionName = getSectionName(shdrs.at(i));	context rewrite (nearest line)	777	        auto name = getSectionName(shdr);
+43b75fb	src/patchelf.cc	+	867	            const auto sectionSize = rdi(shdrs.at(i).sh_size);	context rewrite (nearest line)	767	        const auto & shdr = shdrs.at(i);
+43b75fb	src/patchelf.cc	+	868		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	869	            if (!hasReplacedSection(sectionName)) {	context rewrite (nearest line)	778	        if (haveReplacedSection(name))
+43b75fb	src/patchelf.cc	+	870	                replaceSection(sectionName, sectionSize);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	871	            }	identical text	784	
+43b75fb	src/patchelf.cc	+	872		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	873	            i++;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	874	        }	identical text	729,749,786,826,981	
+43b75fb	src/patchelf.cc	+	875	    }	identical text	788,827,839,852	
+43b75fb	src/patchelf.cc	+	876		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	877	    /* Calculate how much space we'll need. */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	878	    off_t neededSpace = shtSize;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	879		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	880	    if (relocatePht) {	context rewrite (nearest line)	789	    if (!relocatePht) {
+43b75fb	src/patchelf.cc	+	881	        neededSpace += phtSize;	context rewrite (nearest line)	848	        curOff += phtSize;
+43b75fb	src/patchelf.cc	+	882	    }	identical text	788,827,839,852	
+43b75fb	src/patchelf.cc	+	883		identical text	752,762,982	
+43b75fb	src/patchelf.cc	-	845	    off_t headerTableSpace = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize), sectionAlignment);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	846	    if (moveHeaderTableToTheEnd)	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	847	        neededSpace += headerTableSpace;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	856	    fileContents->resize(startOffset + neededSpace + binutilsQuirkPadding, 0);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	858	    /* Even though this file is of type ET_DYN, it could actually be	identical text	759	
+43b75fb	src/patchelf.cc	-	859	       an executable.  For instance, Gold produces executables marked	identical text	760	
+43b75fb	src/patchelf.cc	-	860	       ET_DYN as does LD when linking with pie. If we move PT_PHDR, it	identical text	761	
+43b75fb	src/patchelf.cc	-	861	       has to stay in the first PT_LOAD segment or any subsequent ones	identical text	762	
+43b75fb	src/patchelf.cc	-	862	       if they're continuous in memory due to linux kernel constraints	identical text	763	
+43b75fb	src/patchelf.cc	-	863	       (see BUGS). Since the end of the file would be after bss, we can't	identical text	764	
+43b75fb	src/patchelf.cc	-	864	       move PHDR there, we therefore choose to leave PT_PHDR where it is but	identical text	765	
+43b75fb	src/patchelf.cc	-	865	       move enough following sections such that we can add the extra PT_LOAD	identical text	766	
+43b75fb	src/patchelf.cc	-	866	       section to it. This PT_LOAD segment ensures the sections at the end of	identical text	767	
+43b75fb	src/patchelf.cc	-	867	       the file are mapped into memory for ld.so to process.	identical text	768	
+43b75fb	src/patchelf.cc	-	868	       We can't use the approach in rewriteSectionsExecutable()	identical text	769	
+43b75fb	src/patchelf.cc	-	869	       since DYN executables tend to start at virtual address 0, so	identical text	770	
+43b75fb	src/patchelf.cc	-	870	       rewriteSectionsExecutable() won't work because it doesn't have	identical text	771	
+43b75fb	src/patchelf.cc	-	871	       any virtual address space to grow downwards into. */	identical text	772	
+43b75fb	src/patchelf.cc	-	872	    if (isExecutable && startOffset > startPage) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	873	"        debug(""shifting new PT_LOAD segment by %d bytes to work around a Linux kernel bug\n"", startOffset - startPage);"	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	874	        startPage = startOffset;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	875	    }	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	876		identical text	789	
+43b75fb	src/patchelf.cc	-	877	    wri(hdr()->e_phoff, sizeof(Elf_Ehdr));	identical text	779	
+43b75fb	src/patchelf.cc	+	896	    fileContents->resize(startOffset + neededSpace + binutilsQuirkPadding, 0);	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	879	    bool needNewSegment = true;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	881	    /* Try to extend the last segment to include replaced sections */	context rewrite (nearest line)	749	    /* Compute the total space needed for the replaced sections */
+43b75fb	src/patchelf.cc	+	899	    Elf_Addr lastSegAddr = 0;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	900		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	901	    /* As an optimization, instead of allocating a new PT_LOAD segment, try	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	902	       expanding the last one */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	908		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	911		identical text	752,762,982	
+43b75fb	src/patchelf.cc	-	890	            needNewSegment = false;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	913		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	914	            lastSegAddr = rdi(lastSeg.p_vaddr) + newSz - neededSpace;	context rewrite (nearest line)	823	            startPage = rdi(last.p_vaddr) + startOffset - offset;
+43b75fb	src/patchelf.cc	-	894	    if (needNewSegment) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	918	    if (lastSegAddr == 0) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	919	"        debug(""allocating new PT_LOAD segment\n"");"	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	920		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	932		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	933	        lastSegAddr = startPage;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	910		identical text	789	
+43b75fb	src/patchelf.cc	-	914	    if (moveHeaderTableToTheEnd) {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	915	"        debug(""Moving the shtable to offset %d\n"", curOff);"	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	916	        wri(hdr()->e_shoff, curOff);	context rewrite (nearest line)	779	    wri(hdr()->e_phoff, sizeof(Elf_Ehdr));
+43b75fb	src/patchelf.cc	-	917	        curOff += headerTableSpace;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	941	    if (relocatePht) {	context rewrite (nearest line)	789	    if (!relocatePht) {
+43b75fb	src/patchelf.cc	+	942	"        debug(""rewriting pht from offset 0x%x to offset 0x%x (size %d)\n"","	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	943	            rdi(hdr()->e_phoff), curOff, phtSize);	context rewrite (nearest line)	850	        wri(hdr()->e_shoff, curOff);
+43b75fb	src/patchelf.cc	+	944		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	945	        wri(hdr()->e_phoff, curOff);	context rewrite (nearest line)	850	        wri(hdr()->e_shoff, curOff);
+43b75fb	src/patchelf.cc	+	946	        curOff += phtSize;	identical text	848	
+43b75fb	src/patchelf.cc	+	949	    // ---	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	950		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	951	"    debug(""rewriting sht from offset 0x%x to offset 0x%x (size %d)\n"","	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	952	        rdi(hdr()->e_shoff), curOff, shtSize);	context rewrite (nearest line)	850	        wri(hdr()->e_shoff, curOff);
+43b75fb	src/patchelf.cc	+	953		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	954	    wri(hdr()->e_shoff, curOff);	context rewrite (nearest line)	850	        wri(hdr()->e_shoff, curOff);
+43b75fb	src/patchelf.cc	+	955	    curOff += shtSize;	context rewrite (nearest line)	851	        curOff += shtSize;
+43b75fb	src/patchelf.cc	+	956		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	957	    // ---	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	958		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	959	    /* Write out the replaced sections. */	context rewrite (nearest line)	983	    /* Clear out the free space. */
+43b75fb	src/patchelf.cc	-	924	    rewriteHeaders(firstPage + rdi(hdr()->e_phoff));	identical text	800	
+43b75fb	src/patchelf.cc	+	964	    if (relocatePht) {	context rewrite (nearest line)	789	    if (!relocatePht) {
+43b75fb	src/patchelf.cc	+	965	        rewriteHeaders(lastSegAddr);	context rewrite (nearest line)	857	    rewriteHeaders(relocatePht ? startPage : *phtAddress);
+43b75fb	src/patchelf.cc	+	966	    } else {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	967	        rewriteHeaders(firstPage + rdi(hdr()->e_phoff));	context rewrite (nearest line)	857	    rewriteHeaders(relocatePht ? startPage : *phtAddress);
+43b75fb	src/patchelf.cc	+	968	    }	identical text	788,827,839,852	
+43b75fb	src/patchelf.cc	-	1038	    } else {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	1039	        Elf_Off rewrittenSectionsOffset = sizeof(Elf_Ehdr) + phdrs.size() * sizeof(Elf_Phdr);	context rewrite (nearest line)	742	    Elf_Addr pht_size = sizeof(Elf_Ehdr) + (phdrs.size() + num_notes + 1)*sizeof(Elf_Phdr);
+43b75fb	src/patchelf.cc	-	1040	        for (auto& phdr : phdrs)	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	1041	            if (rdi(phdr.p_type) == PT_LOAD &&	context rewrite (nearest line)	783	    wri(phdr.p_type, PT_LOAD);
+43b75fb	src/patchelf.cc	-	1042	                rdi(phdr.p_offset) <= rewrittenSectionsOffset &&	context rewrite (nearest line)	784	    wri(phdr.p_offset, startOffset);
+43b75fb	src/patchelf.cc	-	1043	                rdi(phdr.p_offset) + rdi(phdr.p_filesz) > rewrittenSectionsOffset &&	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	1044	                rdi(phdr.p_filesz) < neededSpace)	context rewrite (nearest line)	786	    wri(phdr.p_filesz, wri(phdr.p_memsz, neededSpace));
+43b75fb	src/patchelf.cc	-	1045	            {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	1046	                wri(phdr.p_filesz, neededSpace);	context rewrite (nearest line)	786	    wri(phdr.p_filesz, wri(phdr.p_memsz, neededSpace));
+43b75fb	src/patchelf.cc	-	1047	                wri(phdr.p_memsz, neededSpace);	context rewrite (nearest line)	786	    wri(phdr.p_filesz, wri(phdr.p_memsz, neededSpace));
+43b75fb	src/patchelf.cc	-	1048	                break;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	-	1049	            }	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	1084	    Elf_Off curOff = sizeof(Elf_Ehdr) + phdrs.size() * sizeof(Elf_Phdr);	context rewrite (nearest line)	740	    const Elf_Off phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr),
+43b75fb	src/patchelf.cc	+	1085		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	1086	    /* Ensure PHDR is covered by a LOAD segment.	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	1087		identical text	752,762,982	
+43b75fb	src/patchelf.cc	+	1088	       Because PHDR is supposed to have been covered by such section before, in	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	1089	       here we assume that we don't have to create any new section, but rather	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	1090	       extend the existing one. */	context rewrite (nearest line)	971	    /* Extend the existing mapping when the front table grows. */
+43b75fb	src/patchelf.cc	+	1091	    for (auto& phdr : phdrs)	context rewrite (nearest line)	972	    for (auto & phdr : phdrs)
+43b75fb	src/patchelf.cc	+	1092	        if (rdi(phdr.p_type) == PT_LOAD &&	identical text	973	
+43b75fb	src/patchelf.cc	+	1093	            rdi(phdr.p_offset) <= curOff &&	identical text	974	
+43b75fb	src/patchelf.cc	+	1094	            rdi(phdr.p_offset) + rdi(phdr.p_filesz) > curOff &&	identical text	975	
+43b75fb	src/patchelf.cc	+	1095	            rdi(phdr.p_filesz) < neededSpace)	context rewrite (nearest line)	976	            rdi(phdr.p_filesz) < neededSpace) {
+43b75fb	src/patchelf.cc	+	1096	        {	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.cc	+	1097	            wri(phdr.p_filesz, neededSpace);	identical text	977	
+43b75fb	src/patchelf.cc	+	1098	            wri(phdr.p_memsz, neededSpace);	context rewrite (nearest line)	979	                wri(phdr.p_memsz, neededSpace);
+43b75fb	src/patchelf.cc	+	1099	            break;	identical text	980	
+43b75fb	src/patchelf.cc	+	1100	        }	identical text	729,749,786,826,981	
+43b75fb	src/patchelf.cc	-	1054	    Elf_Off curOff = sizeof(Elf_Ehdr) + phdrs.size() * sizeof(Elf_Phdr);	context rewrite (nearest line)	742	    Elf_Addr pht_size = sizeof(Elf_Ehdr) + (phdrs.size() + num_notes + 1)*sizeof(Elf_Phdr);
+43b75fb	src/patchelf.cc	-	1058		identical text	789	
+43b75fb	src/patchelf.cc	-	1063		identical text	789	
+43b75fb	src/patchelf.cc	+	1110	    /* Write out the updated program and section headers */	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.h	-	123	    [[nodiscard]] bool haveReplacedSection(const SectionName & sectionName) const;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.h	+	123	    [[nodiscard]] bool hasReplacedSection(const SectionName & sectionName) const;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	src/patchelf.h	+	124	    [[nodiscard]] bool canReplaceSection(const SectionName & sectionName) const;	retained baseline, rewritten block or superseded (see report)		
+43b75fb	tests/grow-file.sh	-	10	# Add a 40MB rpath	identical text	10	
+43b75fb	tests/grow-file.sh	-	11	"tr -cd 'a-z0-9' < /dev/urandom | dd count=40 bs=1000000 > ""${SCRATCH}/foo.bin"""	context rewrite (nearest line)	11	tr -cd 'a-z0-9' < /dev/urandom | dd count=40 bs=1000000 > ${SCRATCH}/foo.bin
+43b75fb	tests/grow-file.sh	+	10	# Add a large rpath	identical text	10	
+43b75fb	tests/grow-file.sh	+	11	"printf '=%.0s' $(seq 1 4096) > ""${SCRATCH}/foo.bin"""	identical text	11	
+43b75fb	tests/grow-file.sh	+	15		identical text	15	
+43b75fb	tests/repeated-updates.sh	-	37	"if [ ""${load_segments_after}"" -gt $((load_segments_before + 2)) ]"	retained baseline, rewritten block or superseded (see report)		
+43b75fb	tests/repeated-updates.sh	+	37	"if [ ""${load_segments_after}"" -gt $((load_segments_before + 3)) ]"	identical text	37	
+43b75fb	tests/short-first-segment.sh	-	27	"${PATCHELF} --add-rpath lalalalalalalala --output modified1 ""${EXEC_NAME}"""	retained baseline, rewritten block or superseded (see report)		
+43b75fb	tests/short-first-segment.sh	+	27		identical text	2,6,8,17,22,25,28,30,31,34,36	
+43b75fb	tests/short-first-segment.sh	+	28	"${PATCHELF} --set-rpath ""$(printf '=%.0s' $(seq 1 4096))"" --output modified1 ""${EXEC_NAME}"""	identical text	32	
+43b75fb	tests/short-first-segment.sh	+	29	"${PATCHELF} --add-rpath ""$(printf '=%.0s' $(seq 1 4096))"" modified1"	identical text	33	
+43b75fb	tests/short-first-segment.sh	+	30		identical text	2,6,8,17,22,25,28,30,31,34,36	
+43b75fb	tests/short-first-segment.sh	-	30	"${PATCHELF}  --add-needed ""libXcursor.so.1"" --output modified2 modified1"	retained baseline, rewritten block or superseded (see report)		
+43b75fb	tests/short-first-segment.sh	+	33	"${PATCHELF} --add-needed ""libXcursor.so.1"" --output modified2 modified1"	identical text	37	
+052b1f0	src/patchelf.cc	-	873	    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr) + sizeof(Elf_Ehdr), sectionAlignment);	context rewrite (nearest line)	742	    Elf_Addr pht_size = sizeof(Elf_Ehdr) + (phdrs.size() + num_notes + 1)*sizeof(Elf_Phdr);
+052b1f0	src/patchelf.cc	+	873	    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr), sectionAlignment);	context rewrite (nearest line)	740	    const Elf_Off phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr),
+052b1f0	src/patchelf.cc	-	886	    unsigned int i = 1;	identical text	741	
+052b1f0	src/patchelf.cc	+	886	    off_t phtEnd = rdi(hdr()->e_phoff) + phtSize;	context rewrite (nearest line)	757	    Elf_Off phtOffset = rdi(hdr()->e_phoff);
+052b1f0	src/patchelf.cc	+	887		identical text	752,762,982	
+052b1f0	src/patchelf.cc	+	888	    for (unsigned int i = 1; i < rdi(hdr()->e_shnum); i++) {	context rewrite (nearest line)	766	    for (unsigned int i = 1; !relocatePht && i < shdrs.size(); ++i) {
+052b1f0	src/patchelf.cc	+	889	        off_t shOff = rdi(shdrs.at(i).sh_offset);	context rewrite (nearest line)	768	        Elf_Off offset = rdi(shdr.sh_offset);
+052b1f0	src/patchelf.cc	+	890	        if (shOff <= (off_t) rdi(hdr()->e_phoff)) continue;	context rewrite (nearest line)	757	    Elf_Off phtOffset = rdi(hdr()->e_phoff);
+052b1f0	src/patchelf.cc	+	891	        if (shOff >= phtEnd) break;	retained baseline, rewritten block or superseded (see report)		
+052b1f0	src/patchelf.cc	-	888	    while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {	context rewrite (nearest line)	743	    while( i < rdi(hdr()->e_shnum) && rdi(shdrs.at(i).sh_offset) <= pht_size ) {
+052b1f0	src/patchelf.cc	-	895		identical text	789	
+052b1f0	src/patchelf.cc	-	896	        i++;	identical text	746	
+052b1f0	src/patchelf.cc	-	900	        unsigned int i = 1;	context rewrite (nearest line)	741	    unsigned int i = 1;
+052b1f0	src/patchelf.cc	+	902	        for (unsigned int i = 1; i < rdi(hdr()->e_shnum); i++) {	context rewrite (nearest line)	766	    for (unsigned int i = 1; !relocatePht && i < shdrs.size(); ++i) {
+052b1f0	src/patchelf.cc	+	903	            off_t shOff = rdi(shdrs.at(i).sh_offset);	context rewrite (nearest line)	768	        Elf_Off offset = rdi(shdr.sh_offset);
+052b1f0	src/patchelf.cc	+	904	            if (shOff <= (off_t) rdi(hdr()->e_phoff)) continue;	context rewrite (nearest line)	757	    Elf_Off phtOffset = rdi(hdr()->e_phoff);
+052b1f0	src/patchelf.cc	+	905	            if (shOff >= phtEnd) break;	retained baseline, rewritten block or superseded (see report)		
+052b1f0	src/patchelf.cc	-	902	        while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {	context rewrite (nearest line)	743	    while( i < rdi(hdr()->e_shnum) && rdi(shdrs.at(i).sh_offset) <= pht_size ) {
+052b1f0	src/patchelf.cc	-	909		identical text	789	
+052b1f0	src/patchelf.cc	-	910	            i++;	context rewrite (nearest line)	746	        i++;
+212d328	src/patchelf.cc	-	891	        if (shOff >= phtEnd) break;	retained baseline, rewritten block or superseded (see report)		
+212d328	src/patchelf.cc	+	891	        if (shOff >= phtEnd) continue; /* shdrs not sorted by sh_offset */	retained baseline, rewritten block or superseded (see report)		
+212d328	src/patchelf.cc	-	905	            if (shOff >= phtEnd) break;	retained baseline, rewritten block or superseded (see report)		
+212d328	src/patchelf.cc	+	905	            if (shOff >= phtEnd) continue;	retained baseline, rewritten block or superseded (see report)		
+8d596de	tests/Makefile.am	+	45	  pht-collision.sh \	context rewrite (nearest line)	154	pht_collision_so_CFLAGS =
+8d596de	tests/Makefile.am	-	163	                  phdr-corruption.so many-syms-main libmany-syms.so liboveralign.so libshared-rpath.so	retained baseline, rewritten block or superseded (see report)		
+8d596de	tests/Makefile.am	+	164	                  phdr-corruption.so pht-collision.so many-syms-main libmany-syms.so liboveralign.so libshared-rpath.so	retained baseline, rewritten block or superseded (see report)		
+8d596de	tests/Makefile.am	+	222	pht_collision_so_SOURCES = pht-collision.c pht-collision.ld	identical text	152	
+8d596de	tests/Makefile.am	+	223	pht_collision_so_LDFLAGS = -nostdlib -shared -Wl,-T$(srcdir)/pht-collision.ld	identical text	153	
+8d596de	tests/Makefile.am	+	224	pht_collision_so_CFLAGS =	identical text	154	
+8d596de	tests/Makefile.am	+	225		identical text	151	
+8d596de	tests/pht-collision.c	+	1	// The PHT will be copied into this buffer after the .so is built	identical text	1	
+8d596de	tests/pht-collision.c	+	2	"__attribute__((section("".pht""), used, aligned(16)))"	identical text	2	
+8d596de	tests/pht-collision.c	+	3	const char phdr_buf[1024] = {};	identical text	3	
+8d596de	tests/pht-collision.c	+	4		identical text	4	
+8d596de	tests/pht-collision.c	+	5	// The PHT table will end exactly where this buffer starts.	identical text	5	
+8d596de	tests/pht-collision.c	+	6	"__attribute__((section("".adjacent_data""), used, aligned(1)))"	identical text	6	
+8d596de	tests/pht-collision.c	+	7	const char buf[16] = {'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z',	identical text	7	
+8d596de	tests/pht-collision.c	+	8	                      'z', 'z', 'z', 'z', 'z', 'z', 'z', 'z'};	identical text	8	
+8d596de	tests/pht-collision.ld	+	1	SECTIONS {	identical text	1	
+8d596de	tests/pht-collision.ld	+	2	  .pht : { *(.pht) }	identical text	2	
+8d596de	tests/pht-collision.ld	+	3	  .adjacent_data : { *(.adjacent_data) }	identical text	3	
+8d596de	tests/pht-collision.ld	+	4	} INSERT BEFORE .dynamic;	identical text	4	
+8d596de	tests/pht-collision.sh	+	1	#! /bin/sh -e	identical text	1	
+8d596de	tests/pht-collision.sh	+	2		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	3	"PATCHELF=""../src/patchelf"""	identical text	3	
+8d596de	tests/pht-collision.sh	+	4	"SONAME=""pht-collision.so"""	identical text	4	
+8d596de	tests/pht-collision.sh	+	5	"SCRATCH=""scratch/$(basename ""$0"" .sh)"""	identical text	5	
+8d596de	tests/pht-collision.sh	+	6	"SCRATCH_SO=""${SCRATCH}/${SONAME}"""	identical text	6	
+8d596de	tests/pht-collision.sh	+	7	READELF=${READELF:-readelf}	identical text	7	
+8d596de	tests/pht-collision.sh	+	8		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	9	"rm -rf ""${SCRATCH}"""	identical text	9	
+8d596de	tests/pht-collision.sh	+	10	"mkdir -p ""${SCRATCH}"""	identical text	10	
+8d596de	tests/pht-collision.sh	+	11	"cp ""${SONAME}"" ""${SCRATCH}"""	identical text	11	
+8d596de	tests/pht-collision.sh	+	12		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	13	# Setup: copy the PHT to the end of section .pht, right before .adjacent_data	identical text	13	
+8d596de	tests/pht-collision.sh	+	14	"adjacent_data_offset=$(${READELF} -WS ""${SCRATCH_SO}"" | awk -F'[][ ]+' '($3=="".adjacent_data""){print $6}')"	identical text	14	
+8d596de	tests/pht-collision.sh	+	15	adjacent_data_offset=$((0x$adjacent_data_offset))	identical text	15	
+8d596de	tests/pht-collision.sh	+	16		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	17	"orig_phoff=$(${READELF} -h ""${SCRATCH_SO}"" | awk '/Start of program headers:/{print $5}')"	identical text	17	
+8d596de	tests/pht-collision.sh	+	18	"phentsize=$(${READELF} -h ""${SCRATCH_SO}"" | awk '/Size of program headers:/{print $5}')"	identical text	18	
+8d596de	tests/pht-collision.sh	+	19	"phnum=$(${READELF} -h ""${SCRATCH_SO}"" | awk '/Number of program headers:/{print $5}')"	identical text	19	
+8d596de	tests/pht-collision.sh	+	20	pht_size=$((phentsize * phnum))	identical text	20	
+8d596de	tests/pht-collision.sh	+	21		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	22	new_phoff=$((adjacent_data_offset - pht_size))	identical text	22	
+8d596de	tests/pht-collision.sh	+	23	"dd if=""${SCRATCH_SO}"" of=""${SCRATCH_SO}"" bs=1 skip=""${orig_phoff}"" seek=""${new_phoff}"" count=""${pht_size}"" conv=notrunc"	identical text	23	
+8d596de	tests/pht-collision.sh	+	24		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	25	# Patch e_phoff in the ELF header to reflect the new location.	identical text	25	
+8d596de	tests/pht-collision.sh	+	26	# ELF64: offset 32, 8 bytes (phentsize == 56)	identical text	26	
+8d596de	tests/pht-collision.sh	+	27	# ELF32: offset 28, 4 bytes (phentsize == 32)	identical text	27	
+8d596de	tests/pht-collision.sh	+	28	"if [ ""${phentsize}"" -eq 56 ]; then"	identical text	28	
+8d596de	tests/pht-collision.sh	+	29	  phoff_offset=32	identical text	29	
+8d596de	tests/pht-collision.sh	+	30	  phoff_size=8	identical text	30	
+8d596de	tests/pht-collision.sh	+	31	else	identical text	31	
+8d596de	tests/pht-collision.sh	+	32	  phoff_offset=28	identical text	32	
+8d596de	tests/pht-collision.sh	+	33	  phoff_size=4	identical text	33	
+8d596de	tests/pht-collision.sh	+	34	fi	identical text	34,52,63	
+8d596de	tests/pht-collision.sh	+	35	# EI_DATA (byte 5): 1 = little-endian, 2 = big-endian	identical text	35	
+8d596de	tests/pht-collision.sh	+	36	"ei_data=$(dd if=""${SCRATCH_SO}"" bs=1 skip=5 count=1 2>/dev/null | od -An -tu1 | tr -d ' ')"	identical text	36	
+8d596de	tests/pht-collision.sh	+	37	"offset=""${new_phoff}"""	identical text	37	
+8d596de	tests/pht-collision.sh	+	38	for i in $(seq 0 $((phoff_size - 1))); do	identical text	38	
+8d596de	tests/pht-collision.sh	+	39	"  if [ ""${ei_data}"" -eq 2 ]; then"	identical text	39	
+8d596de	tests/pht-collision.sh	+	40	    byte=$(( (offset >> (8 * (phoff_size - 1 - i))) & 0xff ))	identical text	40	
+8d596de	tests/pht-collision.sh	+	41	  else	identical text	41	
+8d596de	tests/pht-collision.sh	+	42	    byte=$(( (offset >> (8 * i)) & 0xff ))	identical text	42	
+8d596de	tests/pht-collision.sh	+	43	  fi	identical text	43	
+8d596de	tests/pht-collision.sh	+	44	"  printf ""%b"" ""\\$(printf '%03o' ""${byte}"")"" | dd of=""${SCRATCH_SO}"" bs=1 seek=$((phoff_offset + i)) count=1 conv=notrunc 2>/dev/null"	identical text	44	
+8d596de	tests/pht-collision.sh	+	45	done	identical text	45	
+8d596de	tests/pht-collision.sh	+	46		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	47	# Verify PHT was moved correctly	identical text	47	
+8d596de	tests/pht-collision.sh	+	48	"verify_phoff=$(${READELF} -h ""${SCRATCH_SO}"" | awk '/Start of program headers:/{print $5}')"	identical text	48	
+8d596de	tests/pht-collision.sh	+	49	"if [ ""${verify_phoff}"" != ""${new_phoff}"" ]; then"	identical text	49	
+8d596de	tests/pht-collision.sh	+	50	"  echo ""ERROR: Failed to relocate PHT (expected offset ${new_phoff}, got ${verify_phoff})"""	identical text	50	
+8d596de	tests/pht-collision.sh	+	51	  exit 1	identical text	51,62	
+8d596de	tests/pht-collision.sh	+	52	fi	identical text	34,52,63	
+8d596de	tests/pht-collision.sh	+	53		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	54	# Now for the actual test: add a DT_NEEDED and force patchelf to grow the PHT.	identical text	54	
+8d596de	tests/pht-collision.sh	+	55	# It should detect that there's no room to grow it in place.	identical text	55	
+8d596de	tests/pht-collision.sh	+	56	"""${PATCHELF}"" --add-needed libfoo.so ""${SCRATCH_SO}"""	identical text	56	
+8d596de	tests/pht-collision.sh	+	57		identical text	2,8,12,16,21,24,46,53,57	
+8d596de	tests/pht-collision.sh	+	58	# Verify .adjacent_data still contains 16 'z' characters (0x7a)	identical text	58	
+8d596de	tests/pht-collision.sh	+	59	"if ! ${READELF} -p .adjacent_data ""${SCRATCH_SO}"" 2>&1 | grep -q ""zzzzzzzzzzzzzzzz""; then"	identical text	59	
+8d596de	tests/pht-collision.sh	+	60	"  echo ""ERROR: .adjacent_data was corrupted by PHT expansion!"""	identical text	60	
+8d596de	tests/pht-collision.sh	+	61	"  ${READELF} -x .adjacent_data ""${SCRATCH_SO}"""	identical text	61	
+8d596de	tests/pht-collision.sh	+	62	  exit 1	identical text	51,62	
+8d596de	tests/pht-collision.sh	+	63	fi	identical text	34,52,63	
+backport	src/patchelf.cc	+	722	    bool hasPhdr = false;	0.16.1 context adaptation	848	    bool relocatePht = false;
+backport	src/patchelf.cc	-	725	        if (rdi(phdr.p_type) == PT_PHDR) firstPage = rdi(phdr.p_vaddr) - rdi(phdr.p_offset);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	726	        if (rdi(phdr.p_type) == PT_PHDR) {	0.16.1 context adaptation	1092	        if (rdi(phdr.p_type) == PT_LOAD &&
+backport	src/patchelf.cc	+	727	            firstPage = rdi(phdr.p_vaddr) - rdi(phdr.p_offset);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	728	            hasPhdr = true;	0.16.1 context adaptation	855	            relocatePht = true;
+backport	src/patchelf.cc	+	740	    const Elf_Off phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr),	0.16.1 context adaptation	873	    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr), sectionAlignment);
+backport	src/patchelf.cc	+	741	                                   sectionAlignment);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	742	    const auto loadAddress = [&](Elf_Off offset) -> std::optional<Elf_Addr> {	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	743	        for (const auto & phdr : phdrs) {	0.16.1 context adaptation	1091	    for (auto& phdr : phdrs)
+backport	src/patchelf.cc	+	744	            Elf_Off start = rdi(phdr.p_offset);	0.16.1 context adaptation	903	            off_t shOff = rdi(shdrs.at(i).sh_offset);
+backport	src/patchelf.cc	+	745	            Elf_Off size = rdi(phdr.p_filesz);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	746	            if (rdi(phdr.p_type) == PT_LOAD && offset >= start &&	0.16.1 context adaptation	1092	        if (rdi(phdr.p_type) == PT_LOAD &&
+backport	src/patchelf.cc	+	747	                offset - start <= size && phtSize <= size - (offset - start))	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	748	                return rdi(phdr.p_vaddr) + (offset - start);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	750	        return std::nullopt;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	751	    };	0.16.1 context adaptation	1100	        }
+backport	src/patchelf.cc	+	753	    /* Keep the 0.16.1 layout when the front table would use the correct	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	754	       mapping. PIEs may have a later table with a different PT_LOAD bias. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	755	    const Elf_Off frontOffset = sizeof(Elf_Ehdr);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	756	    const auto frontAddress = loadAddress(frontOffset);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	757	    Elf_Off phtOffset = rdi(hdr()->e_phoff);	0.16.1 context adaptation	886	    off_t phtEnd = rdi(hdr()->e_phoff) + phtSize;
+backport	src/patchelf.cc	+	758	    if (hasPhdr && frontAddress && *frontAddress == firstPage + frontOffset)	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	759	        phtOffset = frontOffset;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	760	    const auto phtAddress = loadAddress(phtOffset);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	761	    bool relocatePht = !phtAddress;	0.16.1 context adaptation	848	    bool relocatePht = false;
+backport	src/patchelf.cc	+	763	    /* Section headers need not be ordered by file offset. Collect the	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	764	       colliding sections before moving any of them. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	765	    std::vector<unsigned int> colliding;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	766	    for (unsigned int i = 1; !relocatePht && i < shdrs.size(); ++i) {	0.16.1 context adaptation	902	        for (unsigned int i = 1; i < rdi(hdr()->e_shnum); i++) {
+backport	src/patchelf.cc	+	767	        const auto & shdr = shdrs.at(i);	0.16.1 context adaptation	866	            const auto & sectionName = getSectionName(shdrs.at(i));
+backport	src/patchelf.cc	+	768	        Elf_Off offset = rdi(shdr.sh_offset);	0.16.1 context adaptation	903	            off_t shOff = rdi(shdrs.at(i).sh_offset);
+backport	src/patchelf.cc	+	769	        if (offset < phtOffset || rdi(shdr.sh_type) == SHT_NOBITS)	0.16.1 context adaptation	648	"    return sectionName == "".interp"" || rdi(shdr.sh_type) != SHT_PROGBITS;"
+backport	src/patchelf.cc	+	770	            continue;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	771	        const Elf_Off distance = offset - phtOffset;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	772	        const bool overlaps = distance < phtSize;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	773	        /* The old front-table path also moved replaceable sections	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	774	           starting exactly at the reserved boundary. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	775	        if (!overlaps && (phtOffset != frontOffset || distance != phtSize))	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	776	            continue;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	777	        auto name = getSectionName(shdr);	0.16.1 context adaptation	866	            const auto & sectionName = getSectionName(shdrs.at(i));
+backport	src/patchelf.cc	+	778	        if (haveReplacedSection(name))	0.16.1 context adaptation	869	            if (!hasReplacedSection(sectionName)) {
+backport	src/patchelf.cc	+	779	            continue;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	780	"        if (rdi(shdr.sh_type) == SHT_PROGBITS && name != "".interp"") {"	0.16.1 context adaptation	1092	        if (rdi(phdr.p_type) == PT_LOAD &&
+backport	src/patchelf.cc	+	781	            if (overlaps) {	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	782	                relocatePht = true;	0.16.1 context adaptation	855	            relocatePht = true;
+backport	src/patchelf.cc	+	783	                break;	0.16.1 context adaptation	1099	            break;
+backport	src/patchelf.cc	+	785	            continue;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	787	        colliding.push_back(i);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	790	        for (auto i : colliding)	0.16.1 context adaptation	1091	    for (auto& phdr : phdrs)
+backport	src/patchelf.cc	+	794	    /* Keep the existing section header table unless it overlaps the PHT. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	795	    const Elf_Off shoff = rdi(hdr()->e_shoff);	0.16.1 context adaptation	903	            off_t shOff = rdi(shdrs.at(i).sh_offset);
+backport	src/patchelf.cc	+	796	    const Elf_Off shtSize = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize),	0.16.1 context adaptation	837	    off_t shtSize = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize), sectionAlignment);
+backport	src/patchelf.cc	+	797	                                   sectionAlignment);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	798	    const bool relocateSht = !relocatePht &&	0.16.1 context adaptation	848	    bool relocatePht = false;
+backport	src/patchelf.cc	+	799	        shoff < phtOffset + phtSize && phtOffset < shoff + shtSize;	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	800	    off_t neededSpace = (relocatePht ? phtSize : 0) + (relocateSht ? shtSize : 0);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	809	    /* Retain the 0.16.1 compatibility rule for placing the new LOAD. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	-	778	    /* Add a segment that maps the replaced sections into memory. */	0.16.1 context adaptation	558	    /* Add a segment that maps the new program/section headers and
+backport	src/patchelf.cc	-	780	    phdrs.resize(rdi(hdr()->e_phnum) + 1);	0.16.1 context adaptation		
+backport	src/patchelf.cc	-	781	    wri(hdr()->e_phnum, rdi(hdr()->e_phnum) + 1);	0.16.1 context adaptation	877	    wri(hdr()->e_phoff, sizeof(Elf_Ehdr));
+backport	src/patchelf.cc	-	782	    Elf_Phdr & phdr = phdrs.at(rdi(hdr()->e_phnum) - 1);	0.16.1 context adaptation		
+backport	src/patchelf.cc	-	783	    wri(phdr.p_type, PT_LOAD);	0.16.1 context adaptation	1041	            if (rdi(phdr.p_type) == PT_LOAD &&
+backport	src/patchelf.cc	-	784	    wri(phdr.p_offset, startOffset);	0.16.1 context adaptation	916	        wri(hdr()->e_shoff, curOff);
+backport	src/patchelf.cc	-	785	    wri(phdr.p_vaddr, wri(phdr.p_paddr, startPage));	0.16.1 context adaptation		
+backport	src/patchelf.cc	-	786	    wri(phdr.p_filesz, wri(phdr.p_memsz, neededSpace));	0.16.1 context adaptation	1046	                wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	-	787	    wri(phdr.p_flags, PF_R | PF_W);	0.16.1 context adaptation	1046	                wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	-	788	    wri(phdr.p_align, getPageSize());	0.16.1 context adaptation	1046	                wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	+	815	    /* Reuse the last segment on subsequent rewrites when it is adjacent. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	816	    bool extendLast = false;	0.16.1 context adaptation	848	    bool relocatePht = false;
+backport	src/patchelf.cc	+	817	    if (!phdrs.empty()) {	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	818	        auto & last = phdrs.back();	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	819	        Elf_Off offset = rdi(last.p_offset);	0.16.1 context adaptation	903	            off_t shOff = rdi(shdrs.at(i).sh_offset);
+backport	src/patchelf.cc	+	820	        if (rdi(last.p_type) == PT_LOAD && rdi(last.p_flags) == (PF_R | PF_W) &&	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	821	            rdi(last.p_align) == getPageSize() &&	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	822	            roundUp(offset + rdi(last.p_memsz), getPageSize()) == startOffset) {	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	823	            startPage = rdi(last.p_vaddr) + startOffset - offset;	0.16.1 context adaptation	914	            lastSegAddr = rdi(lastSeg.p_vaddr) + newSz - neededSpace;
+backport	src/patchelf.cc	+	824	            wri(last.p_filesz, wri(last.p_memsz, startOffset + neededSpace - offset));	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	825	            extendLast = true;	0.16.1 context adaptation	855	            relocatePht = true;
+backport	src/patchelf.cc	+	828	    if (!extendLast) {	0.16.1 context adaptation	862	    if (!relocatePht) {
+backport	src/patchelf.cc	+	829	        /* Add a segment that maps the replaced sections into memory. */	0.16.1 context adaptation	959	    /* Write out the replaced sections. */
+backport	src/patchelf.cc	+	830	        phdrs.resize(rdi(hdr()->e_phnum) + 1);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	831	        wri(hdr()->e_phnum, rdi(hdr()->e_phnum) + 1);	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	832	        Elf_Phdr & phdr = phdrs.at(rdi(hdr()->e_phnum) - 1);	0.16.1 context adaptation	886	    off_t phtEnd = rdi(hdr()->e_phoff) + phtSize;
+backport	src/patchelf.cc	+	833	        wri(phdr.p_type, PT_LOAD);	0.16.1 context adaptation	1092	        if (rdi(phdr.p_type) == PT_LOAD &&
+backport	src/patchelf.cc	+	834	        wri(phdr.p_offset, startOffset);	0.16.1 context adaptation	1093	            rdi(phdr.p_offset) <= curOff &&
+backport	src/patchelf.cc	+	835	        wri(phdr.p_vaddr, wri(phdr.p_paddr, startPage));	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	836	        wri(phdr.p_filesz, wri(phdr.p_memsz, neededSpace));	0.16.1 context adaptation	1097	            wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	+	837	        wri(phdr.p_flags, PF_R | PF_W);	0.16.1 context adaptation	1097	            wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	+	838	        wri(phdr.p_align, getPageSize());	0.16.1 context adaptation	1097	            wri(phdr.p_filesz, neededSpace);
+backport	src/patchelf.cc	+	846	    wri(hdr()->e_phoff, relocatePht ? curOff : phtOffset);	0.16.1 context adaptation	943	            rdi(hdr()->e_phoff), curOff, phtSize);
+backport	src/patchelf.cc	+	847	    if (relocatePht)	0.16.1 context adaptation	964	    if (relocatePht) {
+backport	src/patchelf.cc	+	849	    if (relocateSht) {	0.16.1 context adaptation	964	    if (relocatePht) {
+backport	src/patchelf.cc	+	850	        wri(hdr()->e_shoff, curOff);	0.16.1 context adaptation	954	    wri(hdr()->e_shoff, curOff);
+backport	src/patchelf.cc	+	851	        curOff += shtSize;	0.16.1 context adaptation	955	    curOff += shtSize;
+backport	src/patchelf.cc	+	857	    rewriteHeaders(relocatePht ? startPage : *phtAddress);	0.16.1 context adaptation	965	        rewriteHeaders(lastSegAddr);
+backport	src/patchelf.cc	-	913	    /* Clear out the free space. */	0.16.1 context adaptation		
+backport	src/patchelf.cc	+	971	    /* Extend the existing mapping when the front table grows. */	0.16.1 context adaptation	1090	       extend the existing one. */
+backport	src/patchelf.cc	+	972	    for (auto & phdr : phdrs)	0.16.1 context adaptation	1091	    for (auto& phdr : phdrs)
+backport	src/patchelf.cc	+	976	            rdi(phdr.p_filesz) < neededSpace) {	0.16.1 context adaptation	1095	            rdi(phdr.p_filesz) < neededSpace)
+backport	src/patchelf.cc	+	978	            if (rdi(phdr.p_memsz) < neededSpace)	0.16.1 context adaptation	1095	            rdi(phdr.p_filesz) < neededSpace)
+backport	src/patchelf.cc	+	979	                wri(phdr.p_memsz, neededSpace);	0.16.1 context adaptation	1098	            wri(phdr.p_memsz, neededSpace);
+backport	src/patchelf.cc	+	983	    /* Clear out the free space. */	0.16.1 context adaptation	959	    /* Write out the replaced sections. */
+backport	tests/Makefile.am	-	46	  empty-note.sh	test dependency or fixture registration		
+backport	tests/Makefile.am	+	46	  empty-note.sh repeated-updates.sh short-first-segment.sh pht-collision.sh	test dependency or fixture registration		
+backport	tests/Makefile.am	-	53	EXTRA_DIST = no-rpath-prebuild $(src_TESTS) no-rpath-prebuild.sh invalid-elf endianness empty-note	test dependency or fixture registration		
+backport	tests/Makefile.am	+	53	EXTRA_DIST = no-rpath-prebuild $(src_TESTS) no-rpath-prebuild.sh invalid-elf endianness empty-note short-first-segment.gz	test dependency or fixture registration		
+backport	tests/Makefile.am	-	112	                  phdr-corruption.so	test dependency or fixture registration		
+backport	tests/Makefile.am	+	112	                  phdr-corruption.so pht-collision.so	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	3	SCRATCH=scratch/$(basename $0 .sh)	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	3	"SCRATCH=scratch/$(basename ""$0"" .sh)"	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	5	rm -rf ${SCRATCH}	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	6	mkdir -p ${SCRATCH}	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	5	"rm -rf ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	6	"mkdir -p ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	8	cp simple-pie ${SCRATCH}/simple-pie	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	8	"cp simple-pie ""${SCRATCH}/simple-pie"""	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	11	tr -cd 'a-z0-9' < /dev/urandom | dd count=40 bs=1000000 > ${SCRATCH}/foo.bin	test dependency or fixture registration	11	"tr -cd 'a-z0-9' < /dev/urandom | dd count=40 bs=1000000 > ""${SCRATCH}/foo.bin"""
+backport	tests/grow-file.sh	-	14	../src/patchelf --add-rpath @${SCRATCH}/foo.bin ${SCRATCH}/simple-pie	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	14	"../src/patchelf --add-rpath @""${SCRATCH}/foo.bin"" ""${SCRATCH}/simple-pie"""	test dependency or fixture registration		
+backport	tests/grow-file.sh	-	16	${SCRATCH}/simple-pie	test dependency or fixture registration		
+backport	tests/grow-file.sh	+	17	"""${SCRATCH}/simple-pie"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	1	#! /bin/sh -e	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	2		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	3	"SCRATCH=scratch/$(basename ""$0"" .sh)"	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	4	"PATCHELF=$(readlink -f ""../src/patchelf"")"	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	5	READELF=${READELF:-readelf}	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	6		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	7	"rm -rf ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	8	"mkdir -p ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	9		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	10	"cp simple ""${SCRATCH}/"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	11	"cp libfoo.so ""${SCRATCH}/"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	12	"cp libbar.so ""${SCRATCH}/"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	13		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	14	"cd ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	15		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	16	${PATCHELF} --add-needed ./libbar.so simple	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	17		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	18	###############################################################################	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	19	# Test that repeatedly modifying a string inside a shared library does not	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	20	# corrupt it due to the addition of multiple PT_LOAD entries	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	21	###############################################################################	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	22	load_segments_before=$(${READELF} -W -l libbar.so | grep -c LOAD)	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	23		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	24	for _ in $(seq 1 100)	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	25	do	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	26	    ${PATCHELF} --set-soname ./libbar.so libbar.so	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	27	    ${PATCHELF} --set-soname libbar.so libbar.so	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	28	    ./simple || exit 1	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	29	done	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	30		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	31	load_segments_after=$(${READELF} -W -l libbar.so | grep -c LOAD)	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	32		test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	33	###############################################################################	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	34	# To be even more strict, check that we don't add too many extra LOAD entries	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	35	###############################################################################	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	36	"echo ""Segments before: ${load_segments_before} and after: ${load_segments_after}"""	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	38	then	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	39	    exit 1	test dependency or fixture registration		
+backport	tests/repeated-updates.sh	+	40	fi	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	1	#! /bin/sh -e	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	3	"PATCHELF=$(readlink -f ""../src/patchelf"")"	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	4	"SCRATCH=""scratch/$(basename ""$0"" .sh)"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	5	READELF=${READELF:-readelf}	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	7	"EXEC_NAME=""short-first-segment"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	9	"if test ""$(uname)"" != Linux; then"	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	10	"    echo ""skipping test: amd64 Linux required"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	11	    exit 77	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	12	fi	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	13	"case ""$(uname -m)"" in"	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	14	    x86_64|amd64) ;;	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	15	"    *) echo ""skipping test: amd64 Linux required""; exit 77 ;;"	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	16	esac	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	18	if ! command -v gzip >/dev/null; then	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	19	"    echo ""skipping test: gzip not found"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	20	    exit 77	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	21	fi	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	23	"rm -rf ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	24	"mkdir -p ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	26	"gzip -c -d ""${srcdir:?}/${EXEC_NAME}.gz"" > ""${SCRATCH}/${EXEC_NAME}"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	27	"cd ""${SCRATCH}"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	29	"ldd ""${EXEC_NAME}"""	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	35	ldd modified1	test dependency or fixture registration		
+backport	tests/short-first-segment.sh	+	38	ldd modified2	test dependency or fixture registration		

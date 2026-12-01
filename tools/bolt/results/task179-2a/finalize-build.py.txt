@@ -1,0 +1,113 @@
+from pathlib import Path
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import tarfile
+
+A = Path(__file__).resolve().parent
+E = A / 'evidence'
+D = A / 'driver/local'
+REPO = D / 'repos/tizen_base_toolchain_standard'
+ARCHES = {'x86_64': 62, 'aarch64': 183, 'armv7l': 40}
+REV = (A / 'commit.sha').read_text().strip()
+
+def run(*argv, **kwargs):
+    return subprocess.run(argv, check=True, capture_output=True, **kwargs)
+
+def git_show(file):
+    return run('/usr/bin/git', '-C', A/'patchelf', 'show', f'{REV}:{file}').stdout
+
+def payload(rpm, *patterns):
+    raw = run('/usr/bin/rpm2cpio', rpm).stdout
+    return run('/usr/bin/cpio', '-i', '--quiet', '--to-stdout', *patterns, input=raw).stdout
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def artifact(path):
+    data = path.read_bytes()
+    meta = run('/usr/bin/rpm', '-qp', '--qf',
+               '%{NAME}\t%{VERSION}\t%{RELEASE}\t%{ARCH}\t%{VCS}', path, text=True).stdout.strip().split('\t')
+    assert meta[-1] == f'platform/upstream/patchelf#{REV}', (path, meta)
+    return {'path': str(path), 'bytes': len(data), 'sha256': digest(data),
+            'metadata': dict(zip(('name', 'version', 'release', 'arch', 'vcs'), meta, strict=True))}
+
+def confirm_rpms():
+    assert (E/'gbs-source.txt').read_text().splitlines()[0] == REV
+    status = (E/'gbs-status.txt').read_text().splitlines()
+    assert len(status) == 6 and all(item.split()[1:] == ['end', arch, '0']
+                                    for item, arch in zip(status[1::2], ARCHES, strict=True)), status
+    receipt = {}
+    for arch, expected in ARCHES.items():
+        base = REPO / arch
+        package, = (base/'RPMS').glob(f'patchelf-0.16.1-0.{arch}.rpm')
+        source, = (base/'SRPMS').glob('patchelf-0.16.1-0.src.rpm')
+        main = artifact(package)
+        srpm = artifact(source)
+        exe_bytes = payload(package, './usr/bin/patchelf', 'usr/bin/patchelf')
+        assert exe_bytes[:4] == b'\x7fELF'
+        endian = '<' if exe_bytes[5] == 1 else '>'
+        machine = struct.unpack_from(endian+'H', exe_bytes, 18)[0]
+        assert machine == expected and main['metadata']['arch'] == arch
+        tar = payload(source, 'patchelf-0.16.1.tar.bz2', './patchelf-0.16.1.tar.bz2')
+        files = {}
+        with tarfile.open(fileobj=io.BytesIO(tar), mode='r:bz2') as t:
+            for name in ('src/patchelf.cc', 'tests/grow-file.sh', 'tests/pht-collision.sh',
+                         'tests/short-first-segment.gz', 'tests/repeated-updates.sh'):
+                entry, = (m for m in t.getmembers() if m.name.split('/', 1)[-1] == name)
+                contents = t.extractfile(entry).read()
+                assert contents == git_show(name), (arch, name)
+                files[name] = digest(contents)
+        receipt[arch] = {'binary': main, 'source': srpm,
+                         'additional_rpms': [artifact(f) for f in sorted((base/'RPMS').glob('patchelf-debug*.rpm'))],
+                         'elf_machine': machine, 'elf_sha256': digest(exe_bytes),
+                         'source_entries_match_commit': files}
+    (E/'rpms.json').write_text(json.dumps(receipt, indent=2)+'\n')
+
+def mounts():
+    return [Path(re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1],8)), line.split()[4]))
+            for line in Path('/proc/self/mountinfo').read_text().splitlines()]
+
+def guarded(path):
+    assert path.resolve() == path and path.is_relative_to(A), path
+    assert not any(m == path or m.is_relative_to(path) for m in mounts()), path
+
+def usage(path):
+    p = subprocess.run(['/usr/bin/du', '-sx', '-B1', path], capture_output=True, text=True)
+    return int(p.stdout.split()[0]) if p.stdout else None
+
+def clean():
+    p = subprocess.run(['/usr/bin/systemctl','--user','is-active','--quiet','llvm-opt-task179-2a-build.service'])
+    assert p.returncode in (3, 4), p.returncode
+    rows = []
+    available = shutil.disk_usage(A).free
+    for arch in ARCHES:
+        path = D/'BUILD-ROOTS'/f'scratch.{arch}.0'
+        guarded(path)
+        before = usage(path)
+        cmd = ['/usr/bin/sudo','-n','/usr/sbin/chroot',str(path),
+               '/usr/bin/find','/','-xdev','-mindepth','1','-depth','-delete']
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        remaining = sorted(os.listdir(path))
+        rows.append({'path': str(path),'allocated_bytes_before_readable': before,
+                     'exit': p.returncode, 'stderr': p.stderr, 'argv': cmd,
+                     'remaining_entries': remaining, 'allocated_bytes_after_readable': usage(path)})
+    for path in (D/'cache', A/'gbstmp', A/'cache', A/'host-base', A/'host-patched',
+                 A/'clang-smoke', A/'growth-control'):
+        if path.is_dir():
+            guarded(path)
+            before = usage(path)
+            shutil.rmtree(path)
+            rows.append({'path': str(path), 'allocated_bytes_before': before, 'removed': True})
+    (E/'cleanup.json').write_text(json.dumps({'available_before':available, 'available_after':shutil.disk_usage(A).free,
+                                           'entries':rows}, indent=2)+'\n')
+    assert all(not r.get('remaining_entries') and not r.get('exit') for r in rows), rows
+
+if __name__ == '__main__':
+    confirm_rpms()
+    clean()

@@ -1,0 +1,27 @@
+commit b1c58fda32e2dd9f493b0a2c1fd9ba1b762a560e
+Author:     Hao Lin <hao.lin@samsung.com>
+AuthorDate: Tue Dec 1 04:41:45 2026 -0800
+Commit:     Hao Lin <hao.lin@samsung.com>
+CommitDate: Tue Dec 1 04:41:45 2026 -0800
+
+    Fix PIE program headers after rewriting
+    
+    Preserve the program header table when its load segment can cover the
+    rewrite. If the table must move, use the address of its new mapping.
+    Check for collisions at the chosen file offset and scan every section
+    header, including when the headers are out of file order.
+    
+    Backport these changes, first released in patchelf 0.19.0:
+    
+    43b75fbc9ffbc1190fee7c8693ad74cb8286cfd4
+      Allocate PHT & SHT at the end of the *.elf file
+    052b1f0a66d2162b83e4f10c17c14f5f1e98db1b
+      Fix collision detection for resized PHTs
+    212d328e4f94508ddb800f7b194403b7bed3044e
+      rewriteSectionsLibrary: scan all shdrs for PHT collision
+    
+    Adapt the table and segment handling to the 0.16.1 layout. Include
+    the upstream growth, repeated rewrite, short first segment and
+    program header collision tests.
+    
+    Change-Id: I30f37b4fcd4e54aa9fe57dfa5cb262a3316f2894

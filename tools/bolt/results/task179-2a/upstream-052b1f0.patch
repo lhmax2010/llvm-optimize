@@ -1,0 +1,87 @@
+From 052b1f0a66d2162b83e4f10c17c14f5f1e98db1b Mon Sep 17 00:00:00 2001
+From: Matt Wozniski <mwozniski@bloomberg.net>
+Date: Tue, 16 Jun 2026 14:38:49 -0400
+Subject: [PATCH] Fix collision detection for resized PHTs
+
+Patching a shared library might require extending its program header
+table, which can then cause it to run out of its originally allocated
+space. After 484d349, patchelf handles this by detecting that growing
+the PHT in place would result in a collision with a section that won't
+be moved, in which case it instead moves the PHT to the end of the ELF
+file.
+
+The logic checking for collisions incorrectly assumes that the PHT is
+originally at the start of the file, though. It checks every section
+after the first to see if it overlaps with the PHT given its new size,
+but it assumes that the PHT's original position is immediately after the
+ELF header, `sizeof(Elf_Ehdr)` bytes into the file.
+
+In other words, it's currently looking for collisions in the range:
+
+    [0, roundUp(sizeof(Elf_Ehdr) + newPhtSize, sectionAlignment)]
+
+This commit fixes it to check for collisions in the correct range:
+
+    [hdr()->e_phoff, hdr()->e_phoff + roundUp(newPhtSize, sectionAlignment)]
+---
+ src/patchelf.cc | 20 +++++++++++---------
+ 1 file changed, 11 insertions(+), 9 deletions(-)
+
+diff --git a/src/patchelf.cc b/src/patchelf.cc
+index 7e401ce..d4860b6 100644
+--- a/src/patchelf.cc
++++ b/src/patchelf.cc
+@@ -870,7 +870,7 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsLibrary()
+     /* Compute the total space needed for the replaced sections, pessimistically
+        assuming we're going to need one more to account for new PT_LOAD covering
+        relocated PHDR */
+-    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr) + sizeof(Elf_Ehdr), sectionAlignment);
++    off_t phtSize = roundUp((phdrs.size() + num_notes + 1) * sizeof(Elf_Phdr), sectionAlignment);
+     off_t shtSize = roundUp(rdi(hdr()->e_shnum) * rdi(hdr()->e_shentsize), sectionAlignment);
+ 
+     /* Check if we can keep PHT at the beginning of the file.
+@@ -883,31 +883,33 @@ void ElfFile<ElfFileParamNames>::rewriteSectionsLibrary()
+          PHDRs not located at the beginning of the file; it was fixed over
+          0da1d5002745cdc721bc018b582a8a9704d56c42 (2022-03-02) */
+     bool relocatePht = false;
+-    unsigned int i = 1;
++    off_t phtEnd = rdi(hdr()->e_phoff) + phtSize;
++
++    for (unsigned int i = 1; i < rdi(hdr()->e_shnum); i++) {
++        off_t shOff = rdi(shdrs.at(i).sh_offset);
++        if (shOff <= (off_t) rdi(hdr()->e_phoff)) continue;
++        if (shOff >= phtEnd) break;
+ 
+-    while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {
+         const auto & sectionName = getSectionName(shdrs.at(i));
+ 
+         if (!hasReplacedSection(sectionName) && !canReplaceSection(sectionName)) {
+             relocatePht = true;
+             break;
+         }
+-
+-        i++;
+     }
+ 
+     if (!relocatePht) {
+-        unsigned int i = 1;
++        for (unsigned int i = 1; i < rdi(hdr()->e_shnum); i++) {
++            off_t shOff = rdi(shdrs.at(i).sh_offset);
++            if (shOff <= (off_t) rdi(hdr()->e_phoff)) continue;
++            if (shOff >= phtEnd) break;
+ 
+-        while (i < rdi(hdr()->e_shnum) && ((off_t) rdi(shdrs.at(i).sh_offset)) <= phtSize) {
+             const auto & sectionName = getSectionName(shdrs.at(i));
+             const auto sectionSize = rdi(shdrs.at(i).sh_size);
+ 
+             if (!hasReplacedSection(sectionName)) {
+                 replaceSection(sectionName, sectionSize);
+             }
+-
+-            i++;
+         }
+     }
+ 
+-- 
+2.43.0
+

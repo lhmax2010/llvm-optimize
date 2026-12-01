@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+a=/home/linhao/Toolchain/development/llvm-optimize/archive/task179-2a
+prior=/home/linhao/Toolchain/development/llvm-optimize/archive/task179-2
+export LC_ALL=C TMPDIR="$a/gbstmp" XDG_CACHE_HOME="$a/cache"
+ulimit -c 0
+/usr/bin/cp -a --reflink=auto "$prior/gbs/driver/local/cache" "$a/driver/local/cache"
+/usr/bin/git -C "$a/patchelf" rev-parse HEAD HEAD^{tree} > "$a/evidence/gbs-source.txt"
+for arch in x86_64 aarch64 armv7l; do
+    printf '%s start %s\n' "$(/usr/bin/date -Is)" "$arch" | /usr/bin/tee -a "$a/evidence/gbs-status.txt"
+    rc=0
+    /usr/bin/timeout 900 /usr/bin/gbs -c "$a/gbs.conf" build -A "$arch" --threads 1 --define '_smp_mflags -j2' --overwrite --fail-fast "$a/patchelf" > "$a/evidence/gbs-$arch.txt" 2>&1 || rc=$?
+    printf '%s end %s %s\n' "$(/usr/bin/date -Is)" "$arch" "$rc" | /usr/bin/tee -a "$a/evidence/gbs-status.txt"
+done

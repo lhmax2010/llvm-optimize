@@ -1,0 +1,30 @@
+#!/bin/bash
+set -eu
+a=/home/linhao/Toolchain/development/llvm-optimize/archive/task179-2a
+prior=/home/linhao/Toolchain/development/llvm-optimize/archive/task179-2
+export LC_ALL=C
+ulimit -c 0
+for label in base patched; do
+    rev=HEAD
+    templates="$prior/host-new"
+    if [ "$label" = base ]; then rev=HEAD^; templates="$prior/host-old"; fi
+    run="$a/host-$label"
+    /usr/bin/mkdir "$run"
+    /usr/bin/git -C "$a/patchelf" archive "$rev" | /usr/bin/tar -x -C "$run"
+    for f in aclocal.m4 configure Makefile.in src/Makefile.in tests/Makefile.in; do
+        /usr/bin/cp "$templates/$f" "$run/$f"
+    done
+    /usr/bin/cp -r "$templates/build-aux" "$run/"
+    cd "$run"
+    rc=0
+    { ./configure && /usr/bin/make -j2 check; } > "$a/evidence/host-$label.txt" 2>&1 || rc=$?
+    printf '%s\t%s\n' "$label" "$rc" >> "$a/evidence/host-status.tsv"
+    /usr/bin/test -x "$run/src/patchelf"
+    if [ "$label" = base ]; then
+        /usr/bin/cp "$run/tests/grow-file.sh" "$a/grow-file-legacy.sh"
+    fi
+    cd "$run/tests"
+    old_rc=0
+    /bin/sh -e "$a/grow-file-legacy.sh" > "$a/evidence/legacy-grow-$label.txt" 2>&1 || old_rc=$?
+    printf '%s legacy grow-file exit %s\n' "$label" "$old_rc" >> "$a/evidence/legacy-grow-$label.txt"
+done
