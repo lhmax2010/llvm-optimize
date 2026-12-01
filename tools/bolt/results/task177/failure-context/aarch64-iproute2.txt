@@ -1,0 +1,81 @@
+[  278s] Patch #1 (0002-Fix-build-break-in-64bit-architectures.patch):
+[  278s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  278s] patching file netem/Makefile
+[  278s] patching file tc/Makefile
+[  278s] + echo 'Patch #2 (0003-Apply-Partial-RELRO.patch):'
+[  278s] Patch #2 (0003-Apply-Partial-RELRO.patch):
+[  278s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  278s] patching file Makefile
+[  278s] + echo 'Patch #3 (0004-configure-Define-_GNU_SOURCE-when-checking-for-setns.patch):'
+[  278s] Patch #3 (0004-configure-Define-_GNU_SOURCE-when-checking-for-setns.patch):
+[  278s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  278s] patching file configure
+[  278s] + exit 0
+[  278s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.o1PQbV
+[  278s] + umask 022
+[  278s] + cd /home/abuild/rpmbuild/BUILD
+[  278s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  278s] + export CFLAGS
+[  278s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  278s] + export CXXFLAGS
+[  278s] + LDFLAGS='-Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  278s] + export LDFLAGS
+[  278s] + cd iproute2-5.5.0
+[  278s] + ref=/usr/lib/rpm
+[  278s] + mints=0
+[  278s] + case $(uname -m) in
+[  278s] ++ uname -m
+[  278s] + mints=20120610
+[  278s] + for s in guess sub
+[  278s] ++ find -maxdepth 8 -name config.guess
+[  278s] + for s in guess sub
+[  278s] ++ find -maxdepth 8 -name config.sub
+[  278s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  278s] + AR=llvm-ar
+[  278s] + RANLIB=llvm-ranlib
+[  278s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  278s] + CC=aarch64-tizen-linux-gnu-clang
+[  278s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  278s] + ./configure
+[  278s] TC schedulers
+[  278s]  ATM	./configure: line 27: 2005452 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/atmtest $TMPDIR/atmtest.c -latm > /dev/null 2>&1
+[  278s] no
+[  279s]  IPT	./configure: line 54: 2005532 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL $(${PKG_CONFIG} xtables --cflags --libs) -ldl > /dev/null 2>&1
+[  279s] ./configure: line 84: 2005606 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL -ldl > /dev/null 2>&1
+[  279s] ./configure: line 118: 2005730 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL -ldl > /dev/null 2>&1
+[  279s] using iptables
+[  279s]  IPSET  ./configure: line 202: 2005813 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/ipsettest $TMPDIR/ipsettest.c > /dev/null 2>&1
+[  279s] no
+[  279s] 
+[  279s] iptables modules directory: /usr/lib64/xtables
+[  280s] libc has setns: ./configure: line 181: 2005981 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/setnstest $TMPDIR/setnstest.c > /dev/null 2>&1
+[  280s] no
+[  280s] SELinux support: no
+[  280s] ELF support: no
+[  280s] libmnl support: no
+[  280s] Berkeley DB: ./configure: line 272: 2006052 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/dbtest $TMPDIR/dbtest.c -ldb > /dev/null 2>&1
+[  280s] no
+[  280s] need for strlcpy: ./configure: line 292: 2006077 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/strtest $TMPDIR/strtest.c > /dev/null 2>&1
+[  280s] yes
+[  280s] libcap support: no
+[  280s] + make -j12 CC=aarch64-tizen-linux-gnu-clang AR=llvm-ar LIBDIR=/usr/lib64
+[  280s] 
+[  280s] lib
+[  280s] make[1]: warning: -j12 forced in submake: resetting jobserver mode.
+[  280s]     CC       libgenl.o
+[  280s]     CC       libnetlink.o
+[  280s]     CC       utils.o
+[  280s]     CC       rt_names.o
+[  280s]     CC       ll_map.o
+[  280s]     CC       ll_types.o
+[  280s]     CC       ll_proto.o
+[  280s]     CC       ll_addr.o
+[  280s]     CC       inet_proto.o
+[  280s]     CC       namespace.o
+[  280s]     CC       json_writer.o
+[  280s]     CC       json_print.o
+[  280s] /bin/sh: line 1: 2006133 Segmentation fault      aarch64-tizen-linux-gnu-clang -Wall -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wformat=2 -O2 -pipe -I../include -I../include/uapi -DRESOLVE_HOSTNAMES -DLIBDIR=\"/usr/lib64\" -DCONFDIR=\"/etc/iproute2\" -DNETNS_RUN_DIR=\"/var/run/netns\" -DNETNS_ETC_DIR=\"/etc/netns\" -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DNEED_STRLCPY -fPIC -c -o json_writer.o json_writer.c
+[  280s] make[1]: *** [../config.mk:30: json_writer.o] Error 139
+[  280s] make[1]: *** Waiting for unfinished jobs....
+[  280s] /bin/sh: line 1: 2006134 Segmentation fault      aarch64-tizen-linux-gnu-clang -Wall -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wformat=2 -O2 -pipe -I../include -I../include/uapi -DRESOLVE_HOSTNAMES -DLIBDIR=\"/usr/lib64\" -DCONFDIR=\"/etc/iproute2\" -DNETNS_RUN_DIR=\"/var/run/netns\" -DNETNS_ETC_DIR=\"/etc/netns\" -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DNEED_STRLCPY -fPIC -c -o json_print.o json_print.c
+[  280s] make[1]: *** [../config.mk:30: json_print.o] Error 139

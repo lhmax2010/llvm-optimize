@@ -1,0 +1,62 @@
+[  557s] ++ uname -m
+[  557s] + for s in guess sub
+[  557s] ++ find -maxdepth 8 -name config.guess
+[  557s] + for s in guess sub
+[  557s] ++ find -maxdepth 8 -name config.sub
+[  557s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  557s] + AR=llvm-ar
+[  557s] + RANLIB=llvm-ranlib
+[  557s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  557s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  557s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  557s] ++ llvm-config --version
+[  557s] ++ cut -d. -f1
+[  557s] + LLVM_VERSION_MAJOR=22
+[  557s] + LLVM_SHARED_FLAG=
+[  557s] + '[' 22 -ge 22 ']'
+[  557s] + LLVM_SHARED_FLAG=-DENABLE_LLVM_SHARED=ON
+[  557s] + cmake -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_CPP_EXAMPLES=OFF -DENABLE_LLVM_SHARED=ON -DREVISION=0.35.0 -DCMAKE_USE_LIBBPF_PACKAGE:BOOL=TRUE .
+[  559s] -- The C compiler identification is unknown
+[  561s] -- The CXX compiler identification is unknown
+[  561s] -- Detecting C compiler ABI info
+[  561s] -- Detecting C compiler ABI info - failed
+[  561s] -- Check for working C compiler: /bin/armv7l-tizen-linux-gnueabi-clang
+[  561s] -- Check for working C compiler: /bin/armv7l-tizen-linux-gnueabi-clang - broken
+[  561s] CMake Error at /usr/share/cmake/Modules/CMakeTestCCompiler.cmake:67 (message):
+[  561s]   The C compiler
+[  561s] 
+[  561s]     "/bin/armv7l-tizen-linux-gnueabi-clang"
+[  561s] 
+[  561s]   is not able to compile a simple test program.
+[  561s] 
+[  561s]   It fails with the following output:
+[  561s] 
+[  561s]     Change Dir: '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-eAaTBY'
+[  561s]     
+[  561s]     Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /bin/gmake -f Makefile cmTC_816fd/fast
+[  561s]     /bin/gmake  -f CMakeFiles/cmTC_816fd.dir/build.make CMakeFiles/cmTC_816fd.dir/build
+[  561s]     gmake[1]: Entering directory '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-eAaTBY'
+[  561s]     Building C object CMakeFiles/cmTC_816fd.dir/testCCompiler.c.o
+[  561s]     /bin/armv7l-tizen-linux-gnueabi-clang   -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g  -o CMakeFiles/cmTC_816fd.dir/testCCompiler.c.o -c /home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-eAaTBY/testCCompiler.c
+[  561s]     gmake[1]: *** [CMakeFiles/cmTC_816fd.dir/build.make:81: CMakeFiles/cmTC_816fd.dir/testCCompiler.c.o] Segmentation fault (core dumped)
+[  561s]     gmake[1]: Leaving directory '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-eAaTBY'
+[  561s]     gmake: *** [Makefile:133: cmTC_816fd/fast] Error 2
+[  561s]     
+[  561s]     
+[  561s] 
+[  561s]   
+[  561s] 
+[  561s]   CMake will not be able to correctly generate this project.
+[  561s] Call Stack (most recent call first):
+[  561s]   CMakeLists.txt:6 (project)
+[  561s] 
+[  561s] 
+[  561s] -- Configuring incomplete, errors occurred!
+[  561s] error: Bad exit status from /var/tmp/rpm-tmp.tmt8mV (%build)
+[  561s] 
+[  561s] 
+[  561s] RPM build errors:
+[  561s]     Bad exit status from /var/tmp/rpm-tmp.tmt8mV (%build)
+[  561s] 
+[  561s] c8d75e0b94e6 failed "build bcc-tools.spec" at Mon Nov 30 21:46:17 UTC 2026.
+[  561s] 

@@ -1,0 +1,81 @@
+[  359s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  359s] + AR=llvm-ar
+[  359s] + RANLIB=llvm-ranlib
+[  359s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  359s] + CC=aarch64-tizen-linux-gnu-clang
+[  359s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  359s] + CC=aarch64-tizen-linux-gnu-clang
+[  359s] + export 'LDFLAGS=-Wl,--as-needed -Wl,-z,relro,-z,now -Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  359s] + LDFLAGS='-Wl,--as-needed -Wl,-z,relro,-z,now -Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  359s] + find . -type f -exec chmod u+w '{}' +
+[  360s] + cat
+[  360s] + touch user-config.jam
+[  360s] + . ./.build
+[  360s] ++ J_P=12
+[  360s] +++ getconf _NPROCESSORS_ONLN
+[  360s] ++ J_G=48
+[  360s] ++ JOBS=12
+[  360s] ++ '[' 48 -gt 64 ']'
+[  360s] ++ test -z 12
+[  360s] ++ test 1 -gt 12
+[  360s] ++ BJAM_CONFIG='-d2 -j12 -sICU_PATH=/usr'
+[  360s] +++ python3 -c 'import sys; pyVer=sys.version.split(" ")[0].split(".");print("{0}.{1}".format(pyVer[0], pyVer[1]))'
+[  360s] ++ PYTHON_VERSION=3.14
+[  360s] ++ PYTHON_FLAGS=' --with-python-root=/usr/lib/python3.14 --with-python-version=3.14'
+[  360s] ++ export REGEX_FLAGS=--with-icu
+[  360s] ++ REGEX_FLAGS=--with-icu
+[  360s] ++ export EXPAT_INCLUDE=/usr/include EXPAT_LIBPATH=/usr/lib64
+[  360s] ++ EXPAT_INCLUDE=/usr/include
+[  360s] ++ EXPAT_LIBPATH=/usr/lib64
+[  360s] ++ export PYTHON_FLAGS
+[  360s] ++ LIBRARIES_FLAGS=--with-libraries=all
+[  360s] ++ LIBRARIES_FLAGS='--with-libraries=all --without-libraries=context,coroutine'
+[  360s] ++ LIBRARIES_FLAGS='--with-libraries=all --without-libraries=context,coroutine --without-libraries=fiber'
+[  360s] + ./bootstrap.sh --with-libraries=all --without-libraries=context,coroutine --without-libraries=fiber --prefix=/usr --exec-prefix=/usr/bin --libdir=/usr/lib64 --includedir=/usr/include --with-toolset=clang
+[  360s] Building B2 engine..
+[  360s] 
+[  360s] A C++11 capable compiler is required for building the B2 engine.
+[  360s] Toolset 'clang' does not appear to support C++11.
+[  360s] 
+[  360s] > clang++ -x c++ -std=c++11  check_cxx11.cpp
+[  360s] ./tools/build/src/engine/build.sh: line 113: 1894947 Segmentation fault      (core dumped) ${CMD} check_clib.cpp check_cxx11.cpp
+[  360s] 
+[  360s] 
+[  360s] ** Note, the C++11 capable compiler is _only_ required for building the B2
+[  360s] ** engine. The B2 build system allows for using any C++ level and any other
+[  360s] ** supported language and resource in your projects.
+[  360s] 
+[  360s] 
+[  360s] You can specify the toolset as the argument, i.e.:
+[  360s]     ./build.sh [options] gcc
+[  360s] 
+[  360s] Toolsets supported by this script are:
+[  360s]     acc, clang, como, gcc, intel-darwin, intel-linux, kcc, kylix, mipspro,
+[  360s]     pathscale, pgi, qcc, sun, sunpro, tru64cxx, vacpp
+[  360s] 
+[  360s] For any toolset you can override the path to the compiler with the '--cxx'
+[  360s] option. You can also use additional flags for the compiler with the
+[  360s] '--cxxflags' option.
+[  360s] 
+[  360s] A special toolset; cxx, is available which is used as a fallback when a more
+[  360s] specific toolset is not found and the cxx command is detected. The 'cxx'
+[  360s] toolset will use the '--cxx' and '--cxxflags' options, if present.
+[  360s] 
+[  360s] Options:
+[  360s]     --help                  Show this help message.
+[  360s]     --verbose               Show messages about what this script is doing.
+[  360s]     --debug                 Build b2 with debug information, and no
+[  360s]                             optimizations.
+[  360s]     --guess-toolset         Print the toolset we can detect for building.
+[  360s]     --cxx=CXX               The compiler exec to use instead of the detected
+[  360s]                             compiler exec.
+[  360s]     --cxxflags=CXXFLAGS     The compiler flags to use in addition to the
+[  360s]                             flags for the detected compiler.
+[  360s] 
+[  360s] 
+[  360s] 
+[  360s] Failed to build B2 build engine
+[  360s] error: Bad exit status from /var/tmp/rpm-tmp.dwuF33 (%build)
+[  360s] 
+[  360s] 
+[  360s] RPM build errors:

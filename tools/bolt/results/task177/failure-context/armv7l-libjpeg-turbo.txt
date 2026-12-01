@@ -1,0 +1,62 @@
+[  256s] + case $(uname -m) in
+[  256s] ++ uname -m
+[  256s] + for s in guess sub
+[  256s] ++ find -maxdepth 8 -name config.guess
+[  256s] + for s in guess sub
+[  256s] ++ find -maxdepth 8 -name config.sub
+[  256s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  256s] + AR=llvm-ar
+[  256s] + RANLIB=llvm-ranlib
+[  256s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  256s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  256s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  256s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  256s] + export CFLAGS
+[  256s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  256s] + export CXXFLAGS
+[  256s] + FFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  256s] + export FFLAGS
+[  256s] + /usr/bin/cmake -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_INSTALL_PREFIX:PATH=/usr -DCMAKE_INSTALL_LIBDIR:PATH=/usr/lib -DINCLUDE_INSTALL_DIR:PATH=/usr/include -DLIB_INSTALL_DIR:PATH=/usr/lib -DSYSCONF_INSTALL_DIR:PATH=/etc -DSHARE_INSTALL_PREFIX:PATH=/usr/share -DCMAKE_SKIP_RPATH:BOOL=ON -DBUILD_SHARED_LIBS:BOOL=ON . -DCMAKE_BUILD_TYPE=Release -DENABLE_SHARED=TRUE -DENABLE_STATIC=FALSE -DWITH_JPEG8=TRUE
+[  258s] -- The C compiler identification is unknown
+[  258s] -- Detecting C compiler ABI info
+[  258s] -- Detecting C compiler ABI info - failed
+[  258s] -- Check for working C compiler: /bin/armv7l-tizen-linux-gnueabi-clang
+[  258s] -- Check for working C compiler: /bin/armv7l-tizen-linux-gnueabi-clang - broken
+[  258s] CMake Error at /usr/share/cmake/Modules/CMakeTestCCompiler.cmake:67 (message):
+[  258s]   The C compiler
+[  258s] 
+[  258s]     "/bin/armv7l-tizen-linux-gnueabi-clang"
+[  258s] 
+[  258s]   is not able to compile a simple test program.
+[  258s] 
+[  258s]   It fails with the following output:
+[  258s] 
+[  258s]     Change Dir: '/home/abuild/rpmbuild/BUILD/libjpeg-turbo-3.0.4/CMakeFiles/CMakeScratch/TryCompile-hviO3b'
+[  258s]     
+[  258s]     Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /bin/gmake -f Makefile cmTC_071ee/fast
+[  258s]     /bin/gmake  -f CMakeFiles/cmTC_071ee.dir/build.make CMakeFiles/cmTC_071ee.dir/build
+[  258s]     gmake[1]: Entering directory '/home/abuild/rpmbuild/BUILD/libjpeg-turbo-3.0.4/CMakeFiles/CMakeScratch/TryCompile-hviO3b'
+[  258s]     Building C object CMakeFiles/cmTC_071ee.dir/testCCompiler.c.o
+[  258s]     /bin/armv7l-tizen-linux-gnueabi-clang   -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g  -o CMakeFiles/cmTC_071ee.dir/testCCompiler.c.o -c /home/abuild/rpmbuild/BUILD/libjpeg-turbo-3.0.4/CMakeFiles/CMakeScratch/TryCompile-hviO3b/testCCompiler.c
+[  258s]     gmake[1]: *** [CMakeFiles/cmTC_071ee.dir/build.make:81: CMakeFiles/cmTC_071ee.dir/testCCompiler.c.o] Segmentation fault (core dumped)
+[  258s]     gmake[1]: Leaving directory '/home/abuild/rpmbuild/BUILD/libjpeg-turbo-3.0.4/CMakeFiles/CMakeScratch/TryCompile-hviO3b'
+[  258s]     gmake: *** [Makefile:133: cmTC_071ee/fast] Error 2
+[  258s]     
+[  258s]     
+[  258s] 
+[  258s]   
+[  258s] 
+[  258s]   CMake will not be able to correctly generate this project.
+[  258s] Call Stack (most recent call first):
+[  258s]   CMakeLists.txt:7 (project)
+[  258s] 
+[  258s] 
+[  258s] -- Configuring incomplete, errors occurred!
+[  258s] error: Bad exit status from /var/tmp/rpm-tmp.qtS6hm (%build)
+[  258s] 
+[  258s] 
+[  258s] RPM build errors:
+[  258s]     Bad exit status from /var/tmp/rpm-tmp.qtS6hm (%build)
+[  258s] 
+[  258s] c8d75e0b94e6 failed "build libjpeg-turbo.spec" at Mon Nov 30 21:46:04 UTC 2026.
+[  258s] 

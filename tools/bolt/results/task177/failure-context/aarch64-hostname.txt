@@ -1,0 +1,49 @@
+[  276s] + '[' 0 -ne 0 ']'
+[  276s] + cd hostname
+[  276s] + /bin/chmod -Rf a+rX,u+w,g-w,o-w .
+[  276s] + echo 'Patch #0 (8b39074-to-1035328.diff):'
+[  276s] Patch #0 (8b39074-to-1035328.diff):
+[  276s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  276s] patching file Makefile
+[  276s] + echo 'Patch #1 (0002-Tizen-6.0-Enable-build.patch):'
+[  276s] Patch #1 (0002-Tizen-6.0-Enable-build.patch):
+[  276s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  276s] patching file Makefile
+[  276s] + cp /home/abuild/rpmbuild/SOURCES/hostname.manifest .
+[  276s] + exit 0
+[  276s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.razAMJ
+[  276s] + umask 022
+[  276s] + cd /home/abuild/rpmbuild/BUILD
+[  276s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  276s] + export CFLAGS
+[  276s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  276s] + export CXXFLAGS
+[  276s] + LDFLAGS='-Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  276s] + export LDFLAGS
+[  276s] + cd hostname
+[  276s] + ref=/usr/lib/rpm
+[  276s] + mints=0
+[  276s] + case $(uname -m) in
+[  276s] ++ uname -m
+[  276s] + mints=20120610
+[  276s] + for s in guess sub
+[  276s] ++ find -maxdepth 8 -name config.guess
+[  276s] + for s in guess sub
+[  276s] ++ find -maxdepth 8 -name config.sub
+[  276s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  276s] + AR=llvm-ar
+[  276s] + RANLIB=llvm-ranlib
+[  276s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  276s] + CC=aarch64-tizen-linux-gnu-clang
+[  276s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  276s] + make
+[  276s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -O2 -Wall -D_GNU_SOURCE   -c -o hostname.o hostname.c
+[  276s] make: *** [<builtin>: hostname.o] Segmentation fault (core dumped)
+[  276s] error: Bad exit status from /var/tmp/rpm-tmp.razAMJ (%build)
+[  276s] 
+[  276s] 
+[  276s] RPM build errors:
+[  276s]     Bad exit status from /var/tmp/rpm-tmp.razAMJ (%build)
+[  276s] 
+[  276s] c8d75e0b94e6 failed "build hostname.spec" at Mon Nov 30 22:06:37 UTC 2026.
+[  276s] 

@@ -1,0 +1,49 @@
+[  228s] + LDFLAGS='-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections'
+[  228s] + export LDFLAGS
+[  228s] + cd HTML-Parser-3.83
+[  228s] + ref=/usr/lib/rpm
+[  228s] + mints=0
+[  228s] + case $(uname -m) in
+[  228s] ++ uname -m
+[  228s] + for s in guess sub
+[  228s] ++ find -maxdepth 8 -name config.guess
+[  228s] + for s in guess sub
+[  228s] ++ find -maxdepth 8 -name config.sub
+[  228s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  228s] + AR=llvm-ar
+[  228s] + RANLIB=llvm-ranlib
+[  228s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  228s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  228s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  228s] + perl Makefile.PL INSTALLDIRS=vendor
+[  229s] Warning: prerequisite HTTP::Headers 0 not found.
+[  229s] Warning: prerequisite URI 0 not found.
+[  229s] Warning: prerequisite URI::URL 0 not found.
+[  229s] Checking if your kit is complete...
+[  229s] Looks good
+[  229s] Generating a Unix-style Makefile
+[  229s] Writing Makefile for HTML::Parser
+[  229s] Writing MYMETA.yml and MYMETA.json
+[  229s] + make -j12
+[  229s] "/usr/bin/perl" "/usr/lib/perl5/5.42.0/ExtUtils/xsubpp"  -typemap '/usr/lib/perl5/5.42.0/ExtUtils/typemap' -typemap '/home/abuild/rpmbuild/BUILD/HTML-Parser-3.83/typemap'  Parser.xs > Parser.xsc
+[  229s] Running Mkbootstrap for Parser ()
+[  230s] chmod 644 "Parser.bs"
+[  230s] "/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- Parser.bs blib/arch/auto/HTML/Parser/Parser.bs 644
+[  230s] cp lib/HTML/Filter.pm blib/lib/HTML/Filter.pm
+[  230s] cp lib/HTML/LinkExtor.pm blib/lib/HTML/LinkExtor.pm
+[  230s] cp lib/HTML/PullParser.pm blib/lib/HTML/PullParser.pm
+[  230s] cp lib/HTML/Entities.pm blib/lib/HTML/Entities.pm
+[  230s] cp lib/HTML/TokeParser.pm blib/lib/HTML/TokeParser.pm
+[  230s] cp lib/HTML/HeadParser.pm blib/lib/HTML/HeadParser.pm
+[  230s] cp lib/HTML/Parser.pm blib/lib/HTML/Parser.pm
+[  230s] mv Parser.xsc Parser.c
+[  230s] armv7l-tizen-linux-gnueabi-clang -c   -D_REENTRANT -D_GNU_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -fPIC -DPERL_USE_SAFE_PUTENV -fno-strict-aliasing -fstack-protector-strong -I/usr/local/include -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -Wall -pipe   -DVERSION=\"3.83\" -DXS_VERSION=\"3.83\" -fPIC "-I/usr/lib/perl5/5.42.0/armv7l-linux-thread-multi/CORE"  -DMARKED_SECTION Parser.c
+[  230s] make: *** [Makefile:362: Parser.o] Segmentation fault (core dumped)
+[  230s] error: Bad exit status from /var/tmp/rpm-tmp.gGsE6J (%build)
+[  230s] 
+[  230s] 
+[  230s] RPM build errors:
+[  230s]     Bad exit status from /var/tmp/rpm-tmp.gGsE6J (%build)
+[  230s] 
+[  230s] c8d75e0b94e6 failed "build perl-HTML-Parser.spec" at Mon Nov 30 22:04:52 UTC 2026.
+[  230s] 

@@ -1,0 +1,49 @@
+[  276s] + mints=0
+[  276s] + case $(uname -m) in
+[  276s] ++ uname -m
+[  276s] + mints=20120610
+[  276s] + for s in guess sub
+[  276s] ++ find -maxdepth 8 -name config.guess
+[  276s] + for c in '$(find -maxdepth 8 -name "config.$s")'
+[  276s] + grep -q config-patches@ ./boehm_gc/config.guess
+[  276s] ++ sed -n '/^timestamp=/{s///;s/[-'\''"]//g;p;q;}' ./boehm_gc/config.guess
+[  276s] ++ tr -d $'\r'
+[  276s] + timestamp=20060606
+[  276s] + test -n 20060606
+[  276s] + test 20060606 -ge 20120610
+[  276s] + install -m 755 /usr/lib/rpm/config.guess ./boehm_gc/config.guess
+[  276s] + for s in guess sub
+[  276s] ++ find -maxdepth 8 -name config.sub
+[  276s] + for c in '$(find -maxdepth 8 -name "config.$s")'
+[  276s] + grep -q config-patches@ ./boehm_gc/config.sub
+[  276s] ++ sed -n '/^timestamp=/{s///;s/[-'\''"]//g;p;q;}' ./boehm_gc/config.sub
+[  276s] ++ tr -d $'\r'
+[  276s] + timestamp=20060606
+[  276s] + test -n 20060606
+[  276s] + test 20060606 -ge 20120610
+[  276s] + install -m 755 /usr/lib/rpm/config.sub ./boehm_gc/config.sub
+[  276s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  276s] + AR=llvm-ar
+[  276s] + RANLIB=llvm-ranlib
+[  276s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  276s] + CC=aarch64-tizen-linux-gnu-clang
+[  276s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  276s] + CC=aarch64-tizen-linux-gnu-clang
+[  276s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -Wall -fno-strict-aliasing -Wp,-D_FILE_OFFSET_BITS=64'
+[  276s] + LOCATE_TARGET=bin
+[  276s] + ./build.sh clang --symbols
+[  276s] ###
+[  276s] ### Using 'clang' toolset.
+[  276s] ###
+[  276s] rm -rf bootstrap
+[  276s] mkdir bootstrap
+[  276s] clang -Wno-unused -Wno-format -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -Wall -fno-strict-aliasing -Wp,-D_FILE_OFFSET_BITS=64 -o bootstrap/jam0 command.c compile.c debug.c expand.c glob.c hash.c hdrmacro.c headers.c jam.c jambase.c jamgram.c lists.c make.c make1.c newstr.c option.c output.c parse.c pathunix.c pathvms.c regexp.c rules.c scan.c search.c subst.c timestamp.c variable.c modules.c strings.c filesys.c builtins.c pwd.c class.c native.c md5.c w32_getreg.c modules/set.c modules/path.c modules/regex.c modules/property-set.c modules/sequence.c modules/order.c execunix.c fileunix.c
+[  276s] ./build.sh: line 15: 1824839 Segmentation fault      (core dumped) clang -Wno-unused -Wno-format -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -Wall -fno-strict-aliasing -Wp,-D_FILE_OFFSET_BITS=64 -o bootstrap/jam0 command.c compile.c debug.c expand.c glob.c hash.c hdrmacro.c headers.c jam.c jambase.c jamgram.c lists.c make.c make1.c newstr.c option.c output.c parse.c pathunix.c pathvms.c regexp.c rules.c scan.c search.c subst.c timestamp.c variable.c modules.c strings.c filesys.c builtins.c pwd.c class.c native.c md5.c w32_getreg.c modules/set.c modules/path.c modules/regex.c modules/property-set.c modules/sequence.c modules/order.c execunix.c fileunix.c
+[  276s] error: Bad exit status from /var/tmp/rpm-tmp.qcga78 (%build)
+[  276s] 
+[  276s] 
+[  276s] RPM build errors:
+[  276s]     Bad exit status from /var/tmp/rpm-tmp.qcga78 (%build)
+[  276s] 
+[  276s] c8d75e0b94e6 failed "build boost-jam.spec" at Mon Nov 30 21:46:12 UTC 2026.
+[  276s] 

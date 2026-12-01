@@ -1,0 +1,61 @@
+[  258s] Executing(%prep): /bin/sh -e /var/tmp/rpm-tmp.kdI0oV
+[  258s] + umask 022
+[  258s] + cd /home/abuild/rpmbuild/BUILD
+[  258s] + cd /home/abuild/rpmbuild/BUILD
+[  258s] + rm -rf perl-PerlIO-gzip-0.20
+[  258s] + /bin/gzip -dc /home/abuild/rpmbuild/SOURCES/lcov-0.20.tar.gz
+[  258s] + /bin/tar -xof -
+[  258s] + STATUS=0
+[  258s] + '[' 0 -ne 0 ']'
+[  258s] + cd perl-PerlIO-gzip-0.20
+[  258s] + /bin/chmod -Rf a+rX,u+w,g-w,o-w .
+[  258s] + exit 0
+[  258s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.F4pdTB
+[  258s] + umask 022
+[  258s] + cd /home/abuild/rpmbuild/BUILD
+[  258s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  258s] + export CFLAGS
+[  258s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  258s] + export CXXFLAGS
+[  258s] + LDFLAGS='-Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  258s] + export LDFLAGS
+[  258s] + cd perl-PerlIO-gzip-0.20
+[  258s] + ref=/usr/lib/rpm
+[  258s] + mints=0
+[  258s] + case $(uname -m) in
+[  258s] ++ uname -m
+[  258s] + mints=20120610
+[  258s] + for s in guess sub
+[  258s] ++ find -maxdepth 8 -name config.guess
+[  258s] + for s in guess sub
+[  258s] ++ find -maxdepth 8 -name config.sub
+[  258s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  258s] + AR=llvm-ar
+[  258s] + RANLIB=llvm-ranlib
+[  258s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  258s] + CC=aarch64-tizen-linux-gnu-clang
+[  258s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  258s] + perl Makefile.PL
+[  259s] Checking if your kit is complete...
+[  259s] Looks good
+[  259s] sh: line 1: 2112304 Segmentation fault      (core dumped) aarch64-tizen-linux-gnu-clang -E -v - < /dev/null 2>&1 > /dev/null
+[  259s] Generating a Unix-style Makefile
+[  259s] Writing Makefile for PerlIO::gzip
+[  259s] Writing MYMETA.yml and MYMETA.json
+[  259s] + make
+[  262s] cp gzip.pm blib/lib/PerlIO/gzip.pm
+[  262s] Running Mkbootstrap for gzip ()
+[  262s] chmod 644 "gzip.bs"
+[  262s] "/usr/bin/perl" -MExtUtils::Command::MM -e 'cp_nonempty' -- gzip.bs blib/arch/auto/PerlIO/gzip/gzip.bs 644
+[  263s] "/usr/bin/perl" "/usr/lib64/perl5/5.42.0/ExtUtils/xsubpp"  -typemap '/usr/lib64/perl5/5.42.0/ExtUtils/typemap'  gzip.xs > gzip.xsc
+[  263s] mv gzip.xsc gzip.c
+[  263s] aarch64-tizen-linux-gnu-clang -c   -D_REENTRANT -D_GNU_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -fPIC -DPERL_USE_SAFE_PUTENV -fno-strict-aliasing -fstack-protector-strong -I/usr/local/include -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -Wall -pipe   -DVERSION=\"0.20\" -DXS_VERSION=\"0.20\" -fPIC "-I/usr/lib64/perl5/5.42.0/aarch64-linux-thread-multi/CORE"   gzip.c
+[  263s] make: *** [Makefile:343: gzip.o] Segmentation fault (core dumped)
+[  263s] error: Bad exit status from /var/tmp/rpm-tmp.F4pdTB (%build)
+[  263s] 
+[  263s] 
+[  263s] RPM build errors:
+[  263s]     Bad exit status from /var/tmp/rpm-tmp.F4pdTB (%build)
+[  263s] 
+[  263s] c8d75e0b94e6 failed "build perl-PerlIO-gzip.spec" at Mon Nov 30 22:18:07 UTC 2026.
+[  263s] 

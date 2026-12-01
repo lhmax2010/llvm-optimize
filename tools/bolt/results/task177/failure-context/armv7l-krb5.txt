@@ -1,0 +1,51 @@
+[  255s] + LDFLAGS='-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections'
+[  255s] + export LDFLAGS
+[  255s] + cd krb5-1.22.3
+[  255s] + ref=/usr/lib/rpm
+[  255s] + mints=0
+[  255s] + case $(uname -m) in
+[  255s] ++ uname -m
+[  255s] + for s in guess sub
+[  255s] ++ find -maxdepth 8 -name config.guess
+[  255s] + for c in '$(find -maxdepth 8 -name "config.$s")'
+[  255s] + grep -q config-patches@ ./src/config/config.guess
+[  255s] ++ sed -n '/^timestamp=/{s///;s/[-'\''"]//g;p;q;}' ./src/config/config.guess
+[  255s] ++ tr -d $'\r'
+[  255s] + timestamp=20240727
+[  255s] + test -n 20240727
+[  255s] + test 20240727 -ge 0
+[  255s] + for s in guess sub
+[  255s] ++ find -maxdepth 8 -name config.sub
+[  255s] + for c in '$(find -maxdepth 8 -name "config.$s")'
+[  255s] + grep -q config-patches@ ./src/config/config.sub
+[  255s] ++ sed -n '/^timestamp=/{s///;s/[-'\''"]//g;p;q;}' ./src/config/config.sub
+[  255s] ++ tr -d $'\r'
+[  255s] + timestamp=20240527
+[  255s] + test -n 20240527
+[  255s] + test 20240527 -ge 0
+[  255s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  255s] + AR=llvm-ar
+[  255s] + RANLIB=llvm-ranlib
+[  255s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  255s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  255s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  255s] + rm -f src/lib/krb5/krb/deltat.c
+[  255s] + cd src
+[  255s] + autoreconf
+[  263s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -I/usr/include/et -fno-strict-aliasing -D_GNU_SOURCE -fPIC -fgnu89-inline -Wl,-pie -pie'
+[  263s] + LDFLAGS='-z relro'
+[  263s] + ./configure --host=armv7l-tizen-linux-gnueabi --build=armv7l-tizen-linux-gnueabi --prefix=/usr/lib/mit --sysconfdir=/opt/usr/share/kerberosinfo --mandir=/usr/share/man --infodir=/usr/share/info --libexecdir=/usr/lib/mit/sbin --libdir=/usr/lib --includedir=/usr/include --localstatedir=/var/lib/kerberos --enable-shared --disable-static --enable-kdc-replay-cache --enable-dns-for-realm --disable-rpath --disable-pkinit --without-pam --with-system-et --with-system-ss
+[  263s] configure: WARNING: unrecognized options: --enable-kdc-replay-cache, --without-pam
+[  264s] checking for armv7l-tizen-linux-gnueabi-gcc... armv7l-tizen-linux-gnueabi-clang
+[  265s] checking whether the C compiler works... no
+[  265s] configure: error: in `/home/abuild/rpmbuild/BUILD/krb5-1.22.3/src':
+[  265s] configure: error: C compiler cannot create executables
+[  265s] See `config.log' for more details
+[  265s] error: Bad exit status from /var/tmp/rpm-tmp.aQbcBd (%build)
+[  265s] 
+[  265s] 
+[  265s] RPM build errors:
+[  265s]     Bad exit status from /var/tmp/rpm-tmp.aQbcBd (%build)
+[  265s] 
+[  265s] c8d75e0b94e6 failed "build krb5.spec" at Mon Nov 30 21:46:10 UTC 2026.
+[  265s] 

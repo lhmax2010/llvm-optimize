@@ -1,0 +1,49 @@
+[  236s] + STATUS=0
+[  236s] + '[' 0 -ne 0 ']'
+[  236s] + cd hostname
+[  236s] + /bin/chmod -Rf a+rX,u+w,g-w,o-w .
+[  236s] + echo 'Patch #0 (8b39074-to-1035328.diff):'
+[  236s] Patch #0 (8b39074-to-1035328.diff):
+[  236s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  236s] patching file Makefile
+[  236s] + echo 'Patch #1 (0002-Tizen-6.0-Enable-build.patch):'
+[  236s] Patch #1 (0002-Tizen-6.0-Enable-build.patch):
+[  236s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  236s] patching file Makefile
+[  236s] + cp /home/abuild/rpmbuild/SOURCES/hostname.manifest .
+[  236s] + exit 0
+[  236s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.gFbWAm
+[  236s] + umask 022
+[  236s] + cd /home/abuild/rpmbuild/BUILD
+[  236s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  236s] + export CFLAGS
+[  236s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  236s] + export CXXFLAGS
+[  236s] + LDFLAGS='-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections'
+[  236s] + export LDFLAGS
+[  236s] + cd hostname
+[  236s] + ref=/usr/lib/rpm
+[  236s] + mints=0
+[  236s] + case $(uname -m) in
+[  236s] ++ uname -m
+[  236s] + for s in guess sub
+[  236s] ++ find -maxdepth 8 -name config.guess
+[  236s] + for s in guess sub
+[  236s] ++ find -maxdepth 8 -name config.sub
+[  236s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  236s] + AR=llvm-ar
+[  236s] + RANLIB=llvm-ranlib
+[  236s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  236s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  236s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  236s] + make
+[  236s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -O2 -Wall -D_GNU_SOURCE   -c -o hostname.o hostname.c
+[  236s] make: *** [<builtin>: hostname.o] Segmentation fault (core dumped)
+[  236s] error: Bad exit status from /var/tmp/rpm-tmp.gFbWAm (%build)
+[  236s] 
+[  236s] 
+[  236s] RPM build errors:
+[  236s]     Bad exit status from /var/tmp/rpm-tmp.gFbWAm (%build)
+[  236s] 
+[  236s] c8d75e0b94e6 failed "build hostname.spec" at Mon Nov 30 21:54:58 UTC 2026.
+[  236s] 

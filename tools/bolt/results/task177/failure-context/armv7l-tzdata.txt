@@ -1,0 +1,58 @@
+[  244s] printf '%s\n' >tzdir.h.out \
+[  244s] 	  '#ifndef TZDEFAULT' \
+[  244s] 	  '# define TZDEFAULT "/etc/localtime" /* default zone */' \
+[  244s] 	  '#endif' \
+[  244s] 	  '#ifndef TZDIR' \
+[  244s] 	  '# define TZDIR "/usr/share/zoneinfo" /* TZif directory */' \
+[  244s] 	  '#endif'
+[  244s] read -r VERSION <version && printf '%s\n' \
+[  244s] 	  'static char const PKGVERSION[]="(tzcode) ";' \
+[  244s] 	  "static char const TZVERSION[]=\"$VERSION\";" \
+[  244s] 	  'static char const REPORT_BUGS_TO[]="tz@iana.org";' \
+[  244s] 	  >version.h.out
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o asctime.o asctime.c
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o difftime.o difftime.c
+[  244s] awk \
+[  244s] 	  -v DATAFORM=main \
+[  244s] 	  -v PACKRATDATA='' \
+[  244s] 	  -v PACKRATLIST='' \
+[  244s] 	  -f ziguard.awk \
+[  244s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >main.zi.out
+[  244s] awk \
+[  244s] 	  -v DATAFORM=vanguard \
+[  244s] 	  -v PACKRATDATA='' \
+[  244s] 	  -v PACKRATLIST='' \
+[  244s] 	  -f ziguard.awk \
+[  244s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >vanguard.zi.out
+[  244s] awk \
+[  244s] 	  -v DATAFORM=rearguard \
+[  244s] 	  -v PACKRATDATA='' \
+[  244s] 	  -v PACKRATLIST='' \
+[  244s] 	  -f ziguard.awk \
+[  244s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >rearguard.zi.out
+[  244s] mv tzdir.h.out tzdir.h
+[  244s] mv version.h.out version.h
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o localtime.o localtime.c
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o strftime.o strftime.c
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o zic.o zic.c
+[  244s] armv7l-tizen-linux-gnueabi-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o zdump.o zdump.c
+[  244s] chmod +x tzselect.out
+[  244s] mv tzselect.out tzselect
+[  244s] make: *** [<builtin>: localtime.o] Segmentation fault (core dumped)
+[  244s] make: *** Waiting for unfinished jobs....
+[  244s] make: *** [<builtin>: difftime.o] Segmentation fault (core dumped)
+[  244s] make: *** [<builtin>: zdump.o] Segmentation fault (core dumped)
+[  244s] make: *** [<builtin>: zic.o] Segmentation fault (core dumped)
+[  244s] make: *** [<builtin>: asctime.o] Segmentation fault (core dumped)
+[  244s] make: *** [<builtin>: strftime.o] Segmentation fault (core dumped)
+[  245s] mv main.zi.out main.zi
+[  245s] mv rearguard.zi.out rearguard.zi
+[  246s] mv vanguard.zi.out vanguard.zi
+[  246s] error: Bad exit status from /var/tmp/rpm-tmp.lEJPvV (%build)
+[  246s] 
+[  246s] 
+[  246s] RPM build errors:
+[  246s]     Bad exit status from /var/tmp/rpm-tmp.lEJPvV (%build)
+[  246s] 
+[  246s] c8d75e0b94e6 failed "build tzdata.spec" at Mon Nov 30 22:09:26 UTC 2026.
+[  246s] 

@@ -1,0 +1,62 @@
+[  734s] + mints=20120610
+[  734s] + for s in guess sub
+[  734s] ++ find -maxdepth 8 -name config.guess
+[  734s] + for s in guess sub
+[  734s] ++ find -maxdepth 8 -name config.sub
+[  734s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  734s] + AR=llvm-ar
+[  734s] + RANLIB=llvm-ranlib
+[  734s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  734s] + CC=aarch64-tizen-linux-gnu-clang
+[  734s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  734s] ++ llvm-config --version
+[  734s] ++ cut -d. -f1
+[  734s] + LLVM_VERSION_MAJOR=22
+[  734s] + LLVM_SHARED_FLAG=
+[  734s] + '[' 22 -ge 22 ']'
+[  734s] + LLVM_SHARED_FLAG=-DENABLE_LLVM_SHARED=ON
+[  734s] + cmake -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_CPP_EXAMPLES=OFF -DENABLE_LLVM_SHARED=ON -DREVISION=0.35.0 -DCMAKE_USE_LIBBPF_PACKAGE:BOOL=TRUE .
+[  736s] -- The C compiler identification is unknown
+[  737s] -- The CXX compiler identification is unknown
+[  737s] -- Detecting C compiler ABI info
+[  738s] -- Detecting C compiler ABI info - failed
+[  738s] -- Check for working C compiler: /bin/aarch64-tizen-linux-gnu-clang
+[  738s] -- Check for working C compiler: /bin/aarch64-tizen-linux-gnu-clang - broken
+[  738s] CMake Error at /usr/share/cmake/Modules/CMakeTestCCompiler.cmake:67 (message):
+[  738s]   The C compiler
+[  738s] 
+[  738s]     "/bin/aarch64-tizen-linux-gnu-clang"
+[  738s] 
+[  738s]   is not able to compile a simple test program.
+[  738s] 
+[  738s]   It fails with the following output:
+[  738s] 
+[  738s]     Change Dir: '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-qayBBG'
+[  738s]     
+[  738s]     Run Build Command(s): /usr/bin/cmake -E env VERBOSE=1 /bin/gmake -f Makefile cmTC_144df/fast
+[  738s]     /bin/gmake  -f CMakeFiles/cmTC_144df.dir/build.make CMakeFiles/cmTC_144df.dir/build
+[  738s]     gmake[1]: Entering directory '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-qayBBG'
+[  738s]     Building C object CMakeFiles/cmTC_144df.dir/testCCompiler.c.o
+[  738s]     /bin/aarch64-tizen-linux-gnu-clang   -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g  -o CMakeFiles/cmTC_144df.dir/testCCompiler.c.o -c /home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-qayBBG/testCCompiler.c
+[  738s]     gmake[1]: *** [CMakeFiles/cmTC_144df.dir/build.make:81: CMakeFiles/cmTC_144df.dir/testCCompiler.c.o] Segmentation fault (core dumped)
+[  738s]     gmake[1]: Leaving directory '/home/abuild/rpmbuild/BUILD/bcc-tools-0.35.0/CMakeFiles/CMakeScratch/TryCompile-qayBBG'
+[  738s]     gmake: *** [Makefile:133: cmTC_144df/fast] Error 2
+[  738s]     
+[  738s]     
+[  738s] 
+[  738s]   
+[  738s] 
+[  738s]   CMake will not be able to correctly generate this project.
+[  738s] Call Stack (most recent call first):
+[  738s]   CMakeLists.txt:6 (project)
+[  738s] 
+[  738s] 
+[  738s] -- Configuring incomplete, errors occurred!
+[  738s] error: Bad exit status from /var/tmp/rpm-tmp.RPo8ko (%build)
+[  738s] 
+[  738s] 
+[  738s] RPM build errors:
+[  738s]     Bad exit status from /var/tmp/rpm-tmp.RPo8ko (%build)
+[  738s] 
+[  738s] c8d75e0b94e6 failed "build bcc-tools.spec" at Mon Nov 30 21:55:06 UTC 2026.
+[  738s] 

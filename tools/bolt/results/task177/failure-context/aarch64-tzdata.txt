@@ -1,0 +1,58 @@
+[  255s] printf '%s\n' >tzdir.h.out \
+[  255s] 	  '#ifndef TZDEFAULT' \
+[  255s] 	  '# define TZDEFAULT "/etc/localtime" /* default zone */' \
+[  255s] 	  '#endif' \
+[  255s] 	  '#ifndef TZDIR' \
+[  255s] 	  '# define TZDIR "/usr/share/zoneinfo" /* TZif directory */' \
+[  255s] 	  '#endif'
+[  255s] read -r VERSION <version && printf '%s\n' \
+[  255s] 	  'static char const PKGVERSION[]="(tzcode) ";' \
+[  255s] 	  "static char const TZVERSION[]=\"$VERSION\";" \
+[  255s] 	  'static char const REPORT_BUGS_TO[]="tz@iana.org";' \
+[  255s] 	  >version.h.out
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o asctime.o asctime.c
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o difftime.o difftime.c
+[  255s] awk \
+[  255s] 	  -v DATAFORM=main \
+[  255s] 	  -v PACKRATDATA='' \
+[  255s] 	  -v PACKRATLIST='' \
+[  255s] 	  -f ziguard.awk \
+[  255s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >main.zi.out
+[  255s] awk \
+[  255s] 	  -v DATAFORM=vanguard \
+[  255s] 	  -v PACKRATDATA='' \
+[  255s] 	  -v PACKRATLIST='' \
+[  255s] 	  -f ziguard.awk \
+[  255s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >vanguard.zi.out
+[  255s] awk \
+[  255s] 	  -v DATAFORM=rearguard \
+[  255s] 	  -v PACKRATDATA='' \
+[  255s] 	  -v PACKRATLIST='' \
+[  255s] 	  -f ziguard.awk \
+[  255s] 	  africa antarctica asia australasia  europe northamerica southamerica etcetera factory backward  >rearguard.zi.out
+[  255s] mv tzdir.h.out tzdir.h
+[  255s] mv version.h.out version.h
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o localtime.o localtime.c
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o strftime.o strftime.c
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o zic.o zic.c
+[  255s] aarch64-tizen-linux-gnu-clang -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g -DHAVE_GETTEXT=1 -DTZDEFAULT='"/etc/localtime"' -fPIE   -c -o zdump.o zdump.c
+[  255s] chmod +x tzselect.out
+[  255s] mv tzselect.out tzselect
+[  255s] make: *** [<builtin>: strftime.o] Segmentation fault (core dumped)
+[  255s] make: *** Waiting for unfinished jobs....
+[  255s] make: *** [<builtin>: localtime.o] Segmentation fault (core dumped)
+[  255s] make: *** [<builtin>: asctime.o] Segmentation fault (core dumped)
+[  255s] make: *** [<builtin>: zdump.o] Segmentation fault (core dumped)
+[  255s] make: *** [<builtin>: difftime.o] Segmentation fault (core dumped)
+[  255s] make: *** [<builtin>: zic.o] Segmentation fault (core dumped)
+[  256s] mv main.zi.out main.zi
+[  257s] mv rearguard.zi.out rearguard.zi
+[  257s] mv vanguard.zi.out vanguard.zi
+[  257s] error: Bad exit status from /var/tmp/rpm-tmp.F2yhJ3 (%build)
+[  257s] 
+[  257s] 
+[  257s] RPM build errors:
+[  257s]     Bad exit status from /var/tmp/rpm-tmp.F2yhJ3 (%build)
+[  257s] 
+[  257s] c8d75e0b94e6 failed "build tzdata.spec" at Mon Nov 30 22:20:17 UTC 2026.
+[  257s] 

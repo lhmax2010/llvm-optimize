@@ -1,0 +1,49 @@
+[  235s] Patch #0 (58ff51f-to-551c6f6.diff):
+[  235s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  235s] patching file Makefile
+[  235s] + echo 'Patch #1 (0002-Bump-to-pbzip-1.1.13.patch):'
+[  235s] Patch #1 (0002-Bump-to-pbzip-1.1.13.patch):
+[  235s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  235s] patching file Makefile
+[  235s] + echo 'Patch #2 (0003-clang-Fix-string-literals-immediately-followed-by-id.patch):'
+[  235s] Patch #2 (0003-clang-Fix-string-literals-immediately-followed-by-id.patch):
+[  235s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  235s] patching file BZ2StreamScanner.cpp
+[  235s] patching file pbzip2.cpp
+[  235s] + cp /home/abuild/rpmbuild/SOURCES/pbzip2.manifest .
+[  235s] + exit 0
+[  235s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.tYqTA9
+[  235s] + umask 022
+[  235s] + cd /home/abuild/rpmbuild/BUILD
+[  235s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  235s] + export CFLAGS
+[  235s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  235s] + export CXXFLAGS
+[  235s] + LDFLAGS='-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections'
+[  235s] + export LDFLAGS
+[  235s] + cd pbzip2-1.1.13
+[  235s] + ref=/usr/lib/rpm
+[  235s] + mints=0
+[  235s] + case $(uname -m) in
+[  235s] ++ uname -m
+[  235s] + for s in guess sub
+[  235s] ++ find -maxdepth 8 -name config.guess
+[  235s] + for s in guess sub
+[  235s] ++ find -maxdepth 8 -name config.sub
+[  235s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  235s] + AR=llvm-ar
+[  235s] + RANLIB=llvm-ranlib
+[  235s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  235s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  235s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  235s] + make -j12 'LDFLAGS=-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections -Wl,-z,relro,-z,now'
+[  235s] armv7l-tizen-linux-gnueabi-clang++ -O2 -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DUSE_STACKSIZE_CUSTOMIZATION -pthread -D_POSIX_PTHREAD_SEMANTICS -Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections -Wl,-z,relro,-z,now pbzip2.cpp BZ2StreamScanner.cpp ErrorContext.cpp -o pbzip2 -lbz2 -lpthread
+[  235s] make: *** [Makefile:70: pbzip2] Segmentation fault (core dumped)
+[  235s] error: Bad exit status from /var/tmp/rpm-tmp.tYqTA9 (%build)
+[  235s] 
+[  235s] 
+[  235s] RPM build errors:
+[  235s]     Bad exit status from /var/tmp/rpm-tmp.tYqTA9 (%build)
+[  235s] 
+[  235s] c8d75e0b94e6 failed "build pbzip2.spec" at Mon Nov 30 22:05:34 UTC 2026.
+[  235s] 

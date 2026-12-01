@@ -1,0 +1,49 @@
+[  252s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  252s] patching file Makefile
+[  252s] + echo 'Patch #1 (0002-Bump-to-pbzip-1.1.13.patch):'
+[  252s] Patch #1 (0002-Bump-to-pbzip-1.1.13.patch):
+[  252s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  252s] patching file Makefile
+[  252s] + echo 'Patch #2 (0003-clang-Fix-string-literals-immediately-followed-by-id.patch):'
+[  252s] Patch #2 (0003-clang-Fix-string-literals-immediately-followed-by-id.patch):
+[  252s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  252s] patching file BZ2StreamScanner.cpp
+[  252s] patching file pbzip2.cpp
+[  252s] + cp /home/abuild/rpmbuild/SOURCES/pbzip2.manifest .
+[  252s] + exit 0
+[  252s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.j8D43M
+[  252s] + umask 022
+[  252s] + cd /home/abuild/rpmbuild/BUILD
+[  252s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  252s] + export CFLAGS
+[  252s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv8-a+fp+simd+crc+crypto -mtune=cortex-a53 -g'
+[  252s] + export CXXFLAGS
+[  252s] + LDFLAGS='-Wl,-z,relro,--as-needed -Wl,--gc-sections'
+[  252s] + export LDFLAGS
+[  252s] + cd pbzip2-1.1.13
+[  252s] + ref=/usr/lib/rpm
+[  252s] + mints=0
+[  252s] + case $(uname -m) in
+[  252s] ++ uname -m
+[  252s] + mints=20120610
+[  252s] + for s in guess sub
+[  252s] ++ find -maxdepth 8 -name config.guess
+[  252s] + for s in guess sub
+[  252s] ++ find -maxdepth 8 -name config.sub
+[  252s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  252s] + AR=llvm-ar
+[  252s] + RANLIB=llvm-ranlib
+[  252s] + export CC=aarch64-tizen-linux-gnu-clang CXX=aarch64-tizen-linux-gnu-clang++
+[  252s] + CC=aarch64-tizen-linux-gnu-clang
+[  252s] + CXX=aarch64-tizen-linux-gnu-clang++
+[  252s] + make -j12 'LDFLAGS=-Wl,-z,relro,--as-needed -Wl,--gc-sections -Wl,-z,relro,-z,now'
+[  252s] aarch64-tizen-linux-gnu-clang++ -O2 -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DUSE_STACKSIZE_CUSTOMIZATION -pthread -D_POSIX_PTHREAD_SEMANTICS -Wl,-z,relro,--as-needed -Wl,--gc-sections -Wl,-z,relro,-z,now pbzip2.cpp BZ2StreamScanner.cpp ErrorContext.cpp -o pbzip2 -lbz2 -lpthread
+[  252s] make: *** [Makefile:70: pbzip2] Segmentation fault (core dumped)
+[  252s] error: Bad exit status from /var/tmp/rpm-tmp.j8D43M (%build)
+[  252s] 
+[  252s] 
+[  252s] RPM build errors:
+[  252s]     Bad exit status from /var/tmp/rpm-tmp.j8D43M (%build)
+[  252s] 
+[  252s] c8d75e0b94e6 failed "build pbzip2.spec" at Mon Nov 30 22:17:28 UTC 2026.
+[  252s] 

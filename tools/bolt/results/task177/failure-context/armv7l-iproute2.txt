@@ -1,0 +1,81 @@
+[  248s] + echo 'Patch #1 (0002-Fix-build-break-in-64bit-architectures.patch):'
+[  248s] Patch #1 (0002-Fix-build-break-in-64bit-architectures.patch):
+[  248s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  248s] patching file netem/Makefile
+[  248s] patching file tc/Makefile
+[  248s] + echo 'Patch #2 (0003-Apply-Partial-RELRO.patch):'
+[  248s] Patch #2 (0003-Apply-Partial-RELRO.patch):
+[  248s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  248s] patching file Makefile
+[  248s] + echo 'Patch #3 (0004-configure-Define-_GNU_SOURCE-when-checking-for-setns.patch):'
+[  248s] Patch #3 (0004-configure-Define-_GNU_SOURCE-when-checking-for-setns.patch):
+[  248s] + /bin/patch --no-backup-if-mismatch -p1 --fuzz=2
+[  248s] patching file configure
+[  248s] + exit 0
+[  248s] Executing(%build): /bin/sh -e /var/tmp/rpm-tmp.FwC1Fc
+[  248s] + umask 022
+[  248s] + cd /home/abuild/rpmbuild/BUILD
+[  248s] + CFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  248s] + export CFLAGS
+[  248s] + CXXFLAGS='-Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument  -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g'
+[  248s] + export CXXFLAGS
+[  248s] + LDFLAGS='-Wl,-z,relro,--as-needed,-O1,--hash-style=gnu,-z,max-page-size=4096 -Wl,--gc-sections'
+[  248s] + export LDFLAGS
+[  248s] + cd iproute2-5.5.0
+[  248s] + ref=/usr/lib/rpm
+[  248s] + mints=0
+[  248s] + case $(uname -m) in
+[  248s] ++ uname -m
+[  248s] + for s in guess sub
+[  248s] ++ find -maxdepth 8 -name config.guess
+[  248s] + for s in guess sub
+[  248s] ++ find -maxdepth 8 -name config.sub
+[  248s] + export AR=llvm-ar RANLIB=llvm-ranlib
+[  248s] + AR=llvm-ar
+[  248s] + RANLIB=llvm-ranlib
+[  248s] + export CC=armv7l-tizen-linux-gnueabi-clang CXX=armv7l-tizen-linux-gnueabi-clang++
+[  248s] + CC=armv7l-tizen-linux-gnueabi-clang
+[  248s] + CXX=armv7l-tizen-linux-gnueabi-clang++
+[  248s] + ./configure
+[  248s] TC schedulers
+[  248s]  ATM	./configure: line 27: 1899237 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/atmtest $TMPDIR/atmtest.c -latm > /dev/null 2>&1
+[  248s] no
+[  249s]  IPT	./configure: line 54: 1899308 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL $(${PKG_CONFIG} xtables --cflags --libs) -ldl > /dev/null 2>&1
+[  249s] ./configure: line 84: 1899338 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL -ldl > /dev/null 2>&1
+[  249s] ./configure: line 118: 1899366 Segmentation fault      (core dumped) $CC -I$INCLUDE $IPTC -o $TMPDIR/ipttest $TMPDIR/ipttest.c $IPTL -ldl > /dev/null 2>&1
+[  249s] using iptables
+[  249s]  IPSET  ./configure: line 202: 1899388 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/ipsettest $TMPDIR/ipsettest.c > /dev/null 2>&1
+[  249s] no
+[  249s] 
+[  249s] iptables modules directory: /usr/lib/xtables
+[  249s] libc has setns: ./configure: line 181: 1899421 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/setnstest $TMPDIR/setnstest.c > /dev/null 2>&1
+[  249s] no
+[  249s] SELinux support: no
+[  249s] ELF support: no
+[  249s] libmnl support: no
+[  249s] Berkeley DB: ./configure: line 272: 1899450 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/dbtest $TMPDIR/dbtest.c -ldb > /dev/null 2>&1
+[  249s] no
+[  250s] need for strlcpy: ./configure: line 292: 1899459 Segmentation fault      (core dumped) $CC -I$INCLUDE -o $TMPDIR/strtest $TMPDIR/strtest.c > /dev/null 2>&1
+[  250s] yes
+[  250s] libcap support: no
+[  250s] + make -j12 CC=armv7l-tizen-linux-gnueabi-clang AR=llvm-ar LIBDIR=/usr/lib
+[  250s] 
+[  250s] lib
+[  250s] make[1]: warning: -j12 forced in submake: resetting jobserver mode.
+[  250s]     CC       libgenl.o
+[  250s]     CC       libnetlink.o
+[  250s]     CC       utils.o
+[  250s]     CC       rt_names.o
+[  250s]     CC       ll_map.o
+[  250s]     CC       ll_types.o
+[  250s]     CC       ll_proto.o
+[  250s]     CC       ll_addr.o
+[  250s]     CC       inet_proto.o
+[  250s]     CC       namespace.o
+[  250s]     CC       json_writer.o
+[  250s]     CC       json_print.o
+[  250s] /bin/sh: line 1: 1899512 Segmentation fault      armv7l-tizen-linux-gnueabi-clang -Wall -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wformat=2 -O2 -pipe -I../include -I../include/uapi -DRESOLVE_HOSTNAMES -DLIBDIR=\"/usr/lib\" -DCONFDIR=\"/etc/iproute2\" -DNETNS_RUN_DIR=\"/var/run/netns\" -DNETNS_ETC_DIR=\"/etc/netns\" -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DNEED_STRLCPY -fPIC -c -o json_writer.o json_writer.c
+[  250s] make[1]: *** [../config.mk:30: json_writer.o] Error 139
+[  250s] make[1]: *** Waiting for unfinished jobs....
+[  250s] /bin/sh: line 1: 1899513 Segmentation fault      armv7l-tizen-linux-gnueabi-clang -Wall -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wformat=2 -O2 -pipe -I../include -I../include/uapi -DRESOLVE_HOSTNAMES -DLIBDIR=\"/usr/lib\" -DCONFDIR=\"/etc/iproute2\" -DNETNS_RUN_DIR=\"/var/run/netns\" -DNETNS_ETC_DIR=\"/etc/netns\" -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -Os -ffunction-sections -fdata-sections -fstack-protector -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -march=armv7-a -mtune=cortex-a8 -mlittle-endian -mfpu=neon -mfloat-abi=softfp -mthumb -Wp,-D__SOFTFP__ -D_FILE_OFFSET_BITS=64 -g -DNEED_STRLCPY -fPIC -c -o json_print.o json_print.c
+[  250s] make[1]: *** [../config.mk:30: json_print.o] Error 139
