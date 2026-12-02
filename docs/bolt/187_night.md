@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，仅包含 T 的两行 profile。 Q 等待 QB 终态。 C 等待 Q。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，仅包含 T 的两行 profile。 Q 状态与证据已更新。 C 等待 Q。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -33,6 +33,12 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 
 仅有 T 行的候选若需对 D 安全，最小方案是在 spec 识别原始构建项目之后，只在有资格的 T 上派生开启 `llvm_pgo_enabled`。D 继续执行 PGO 关闭分支，BOLT 自己的开关仍可开启并沿用 Source1200。显式以 `_without_clang_pgo 1` 展开 D x86_64 已验证该配方路径。D manifest 就绪后再启用 D 的 PGO 和成对 Source。该方案只记录于此。
 
+## 已完成的 QB 1246202
+
+**三架构均通过，失败、blocked 和 unresolvable 均为 0。** 对照 1245482，x86_64 的 elfutils、keyutils、libtirpc、ncurses 和 zlib 均转为成功状态，aarch64 和 armv7l 的 libtirpc 也转为成功状态。manifest 确认 LLVM 为 `f048dbf8`，patchelf 为 `3839c407`，keyutils 为 `0a9e4351`，并包含另外四个下游修复。两个 ARM 加速包生成任务均选择并安装 `patchelf-0.16.1-2.2`。这些结果对应旧 LLVM 候选。
+
+x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，其中 879 条为运行时）。`PGO_RUNTIME_CHECK` 通过（225 个归档、133 个 ELF）。`-stale-threshold=5` 下，N/M/S/U/Q 为 **19654/164403/1/1/600**，R 为 **0.010176%**，S/N 为 **0.005088%**。strip 门禁通过，`file-offset-moved` 为 #0 PT_PHDR、#7 PT_LOAD、#10 GNU_EH_FRAME，各前移 2 MiB。日志出现 `BOLT_POST_GATE_PASS`，未出现 `BOLT_GATE_FAILED`。ARM 两架构的 llvm 在其默认非 PGO/BOLT 路径下成功打包。 [QB 父任务](https://quickbuild.tizen.org/build/1246202/overview) · [发布 manifest](../../tools/bolt/results/task187/1246202-manifest.xml) · [日志与包状态](../../tools/bolt/results/task187/qb-audit.json) · [计数与程序头](../../tools/bolt/results/task187/1246202-gates.json)
+
 ## Base-Dev 快照核对
 
 日期和四项修复的条件独立核对。公开索引的最新项为 `tizen-base-dev_20261127.025007`，manifest 中的 LLVM 是 PS7，x86_64 的 `llvm` 和 `clang` 都是 **22.1.8-2.1**。它的四项下游 revision 正好是各项修复的直接父提交。
@@ -49,7 +55,21 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 <!-- task187-dynamic -->
 ## Q · QB 审计
 
-登录后的首轮读取确认两个构建均为 Running，子任务分别是 1246204（89%）和 1246606（12%）。1246202 输入 LLVM `f048dbf8`、patchelf `3839c407`、keyutils `0a9e4351`。1246604 输入组合提交 `dd0acf2cf1573acc48693967892fa3e50004f580`，其父为 363570 PS3，叠加 364463 PS1 的 patch。每 30 分钟复核，最长等 8 小时。 [1246202](https://quickbuild.tizen.org/build/1246202/overview) · [1246604](https://quickbuild.tizen.org/build/1246604/overview)
+### 1246202 · Successful
+
+发布为 `tizen-base-toolchain_20261202.082256`。 [manifest](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.082256/builddata/manifest/tizen-base-toolchain_20261202.082256_standard.xml)
+
+| 架构 | 失败包 | 对 1245482 的新增失败 | 1245482 失败而本轮成功状态 | llvm 包 |
+|---|---|---|---|---|
+| x86_64 | 0 | 0 | elfutils、keyutils、libtirpc、ncurses、zlib | succeeded |
+| aarch64 | 0 | 0 | libtirpc | succeeded |
+| armv7l | 0 | 0 | libtirpc | succeeded |
+
+- aarch64 加速包记录的 patchelf 为 `patchelf-0.16.1-2.2`。 [worker 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.082256/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-aarch64.buildlog.txt)
+- armv7l 加速包记录的 patchelf 为 `patchelf-0.16.1-2.2`。 [worker 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.082256/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-armv7l.buildlog.txt)
+
+[门禁原文、架构名单和日志定位](../../tools/bolt/results/task187/qb-audit.json)
+
 
 ## C · 工作区清理
 
@@ -62,7 +82,7 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：STOP。公开 Base-Dev 最新快照 tizen-base-dev_20261127.025007 的 clang/llvm 为 22.1.8-2.1，LLVM 为 PS7，但四个包均停在各修复的直接父提交，且公开目录无 11 月 27 日之后的快照。G1–G8-D 和 V-D 保持未启动。 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 215,481,229,312 B，MemAvailable 为 24,185,491,456 B。V-T 构建和相关门禁尚无实测结果。
+本次报告更新时间的 /home 可用空间为 213,276,000,256 B，MemAvailable 为 22,764,625,920 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。
