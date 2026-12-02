@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 正在独立执行。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 完成，/home 可用 515,066,503,168 B。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -81,14 +81,17 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 计划包含 3195 个目录，du 合计 202,291,916,800 B。文件硬链接和同机占用变化使该数值与 df 增量可能不同。 [逐目录计划及佐证](../../tools/bolt/results/task187/cleanup-plan.tsv) · [root 残留](../../tools/bolt/results/task187/root-residuals.tsv) · [保留原因](../../tools/bolt/results/task187/cleanup-held.tsv)
 23 个训练输入、177 个留出 TU 和 T 的原始/压缩 profile 共 204 个文件核对身份，与删除计划交集为零。 [保留项核对](../../tools/bolt/results/task187/retention-before.json)
-已按修正启动清理，逐项复核占用。Q 独立监测。
+[清理后保留项复核](../../tools/bolt/results/task187/retention-after.json)
+
+/home 清理前 331,185,598,464 B，清理后 515,066,503,168 B，df 净变化 +183,880,904,704 B。各项目操作见逐项流水。 [逐项流水](../../tools/bolt/results/task187/cleanup-results.jsonl)
+已删除 3,195/3,195 项，删除项在计划中的 du 合计 202,291,916,800 B。 [首次中止目录复核](../../tools/bolt/results/task187/cleanup-retry.jsonl)
 
 完整构建磁盘线为 **336,578,967,135 B**，C 复核并处理全部计划目录，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
 
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：QUEUED。The approved PS7 Base-Dev snapshot is usable for D profile generation. Cleanup precedes G1-D; Q runs independently. [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 504,180,514,816 B，MemAvailable 为 24,498,958,336 B。V-T 构建和相关门禁尚无实测结果。
+本次报告更新时间的 /home 可用空间为 515,065,487,360 B，MemAvailable 为 24,357,855,232 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
