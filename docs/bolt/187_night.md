@@ -54,6 +54,7 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 ## C · 工作区清理
 
 计划包含 3195 个目录，du 合计 202,291,916,800 B。文件硬链接和同机占用变化使该数值与 df 增量可能不同。 [逐目录计划及佐证](../../tools/bolt/results/task187/cleanup-plan.tsv) · [root 残留](../../tools/bolt/results/task187/root-residuals.tsv) · [保留原因](../../tools/bolt/results/task187/cleanup-held.tsv)
+23 个训练输入、177 个留出 TU 和 T 的原始/压缩 profile 共 204 个文件核对身份，与删除计划交集为零。 [保留项核对](../../tools/bolt/results/task187/retention-before.json)
 清理须等 Q 到终态或到期，且计划已经推送。
 
 完整构建磁盘线为 **336,578,967,135 B**，C 停止线为 **443,953,149,535 B**，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
@@ -61,7 +62,7 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：STOP。公开 Base-Dev 最新快照 tizen-base-dev_20261127.025007 的 clang/llvm 为 22.1.8-2.1，LLVM 为 PS7，但四个包均停在各修复的直接父提交，且公开目录无 11 月 27 日之后的快照。G1–G8-D 和 V-D 保持未启动。 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 217,722,990,592 B，MemAvailable 为 24,494,989,312 B。V-T 构建和相关门禁尚无实测结果。
+本次报告更新时间的 /home 可用空间为 215,481,229,312 B，MemAvailable 为 24,185,491,456 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。
