@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 已归档 1246202，1246604 继续独立跟踪。 C 完成，/home 可用 515,066,503,168 B。 D RUNNING。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 完成，/home 可用 515,066,503,168 B。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -94,14 +94,8 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 ## D 与 V · 阶段、门禁和准入
 
-D 状态：RUNNING。G1-D completed [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-
-| 阶段 | 结论 | 耗时（秒） | MemoryMax（B） |
-|---|---|---|---|
-| G1-D | PASS | 1823 | 15393841152 |
-
-[G1-D 实际安装的 RPM 与 EVR](../../tools/bolt/results/task187/G1-D-bootstrap-rpms.tsv) · [实际 clang --version](../../tools/bolt/results/task187/G1-D-bootstrap-clang.txt)
-本次报告更新时间的 /home 可用空间为 504,389,820,416 B，MemAvailable 为 24,402,567,168 B。V-T 构建和相关门禁尚无实测结果。
+D 状态：STOP。G2-D: /home/linhao/Toolchain/development/llvm-optimize/archive/workspace-cleanup-135/recovered-training/A/A.cpp:2:10: fatal error: 'algorithm' file not found [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+本次报告更新时间的 /home 可用空间为 504,074,760,192 B，MemAvailable 为 24,434,970,624 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
