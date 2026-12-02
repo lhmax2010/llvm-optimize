@@ -45,6 +45,8 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 - Base-Dev 局部构建目录和 Toolchain 使用同一驱动代码。差异只有两项目的 repo、已核对的 build.conf 与生成的私有根。 [入口配置对照](../../tools/bolt/results/task187/D-vs-T-launch-config.diff)
 - 备用分支 `task187-t-only-fallback` 的本地提交是 `59b1d6dcbfb4a8550f43736bc3a5b7638a410ad0`。项目完全没有 profile 行时，输出 `PGO_PROFILE_FALLBACK: no manifest rows for project D; using baseline build options`，禁用 PGO 编译参数，保留原 BOLT 路径和 Source1200。项目已经有行时，缺少对应组合、摘要错误、清单不合格仍然失败。三架构 T/D 展开、8/8 argv、393/393 helper 单测、ASCII 零命中。备用分支未推送。 [备用 diff](../../tools/bolt/results/task187/t-only-fallback/fallback.diff) · [静态和负例结果](../../tools/bolt/results/task187/t-only-fallback/static-and-gates.log) · [helper 日志](../../tools/bolt/results/task187/t-only-fallback/helper-tests.log)
 
+- G1-D 首次导出误走 GBS 的补丁模式，预备命令也使用了 GBS 的默认缓存。已停止本任务预备单元，改为原生归档导出并把缓存显式设在本任务目录。第二次预备遇到同名 transient 单元仍已加载，改用带进程编号的单元。07:52:42 PST 重新启动后，原生归档日志确认导出源为 `c2dadeba`。两次预备均未运行产品门禁。 [首次导出](../../tools/bolt/results/task187/G1-D-first-export.log) · [首次预备](../../tools/bolt/results/task187/G1-D-first-prep.log) · [单元名冲突](../../tools/bolt/results/task187/G1-D-transient-name-attempt.log)
+
 ## Base-Dev 快照核对
 
 按 187 修正，D 已获准使用 PS7 的公开 Base-Dev 快照。四项下游修复的对照保留用于解读后续 QB。公开索引的最新项为 `tizen-base-dev_20261127.025007`，manifest 中的 LLVM 是 PS7，x86_64 的 `llvm` 和 `clang` 都是 **22.1.8-2.1**。它的四项下游 revision 正好是各项修复的直接父提交。
@@ -90,8 +92,8 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 ## D 与 V · 阶段、门禁和准入
 
-D 状态：STOP。G1-D: /home/linhao/Toolchain/development/llvm-optimize/archive/task187/D-run-native/G1-D.service.log [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 514,686,332,928 B，MemAvailable 为 23,982,706,688 B。V-T 构建和相关门禁尚无实测结果。
+D 状态：RUNNING。Approved Base-Dev snapshot tizen-base-dev_20261127.025007 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+本次报告更新时间的 /home 可用空间为 511,265,636,352 B，MemAvailable 为 23,758,417,920 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
