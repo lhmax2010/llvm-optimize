@@ -1,0 +1,50 @@
+{
+  "stale_failure_cases": {
+    "[   10s] BOLT_GATE_FAILED: profile R actual=0.1 expected=<=0.05": true,
+    "BOLT_GATE_FAILED: profile S/N actual=0.2 expected=<=0.05": true,
+    "[12s] error: profile data may be out of date": false,
+    "BOLT_GATE_FAILED: malformed stale counter": false,
+    "BOLT_GATE_FAILED: strip-all changed program headers or LOAD content": false,
+    "profile R actual=0.2": false
+  },
+  "expanded_specs": 6,
+  "argv_cases": 8,
+  "ascii_text_files": [
+    "SOURCE_PROVENANCE",
+    "clang-bolt-helper.py",
+    "libcxx-llvm22.map",
+    "libcxx-runtimes.manifest",
+    "libcxx-runtimes.spec",
+    "llvm-profiles.manifest",
+    "llvm-static-archives-native.py",
+    "llvm-tools-subpkgs.spec",
+    "llvm.manifest",
+    "llvm.spec",
+    "mlgo-input-checksums.json",
+    "verify-mlgo-inputs.py"
+  ],
+  "verified_compressed_files": [
+    "T-clang.fdata.xz",
+    "T-clang.profdata.xz",
+    "clang-bolt-v2.fdata.xz",
+    "mlgo_inliner_aarch64.tar.gz",
+    "mlgo_inliner_armv7l.tar.gz",
+    "mlgo_inliner_x86_64.tar.gz",
+    "mlgo_regalloc_aarch64.tar.gz",
+    "mlgo_regalloc_armv7l.tar.gz",
+    "mlgo_regalloc_x86_64.tar.gz",
+    "mlgo_runtime_aarch64.tar.gz",
+    "mlgo_runtime_armv7l.tar.gz",
+    "mlgo_runtime_x86_64.tar.gz"
+  ],
+  "physical_refresh": "conditional on an actual stale threshold failure",
+  "stale_counter_fixture": {
+    "N": 100,
+    "M": 10000,
+    "S": 6,
+    "U": 2,
+    "Q": 3,
+    "R": 0.0784313725490196,
+    "S_over_N": 0.06
+  }
+}

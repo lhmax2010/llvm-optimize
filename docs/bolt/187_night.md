@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 完成，/home 可用 515,066,503,168 B。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 已归档 1246202，1246604 继续独立跟踪。 C 完成，/home 可用 515,066,503,168 B。 D RUNNING。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -60,6 +60,8 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 从 snapshot 的 `repodata/repomd.xml` 取得摘要命名的 `build.conf.gz`，核对压缩 SHA256 后解压。D 已观察配置为 9,024 B，SHA256 `8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a`。D 的生成和验证均使用这份配置。T 的固定快照同时包含四项修复，clang/llvm 为 **22.1.8-2.3**。其 build.conf 为 11,448 B，SHA256 `8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf`。T 使用同一 82 号入口配置方式与新根目录。D 复用同一入口，只替换项目、快照、build.conf 和根目录，训练输入仍为同一组 23 项。G1-D 和 G4-D 从各自实际构建根记录 clang --version 与 rpm -qa 的包名、版本、release、架构。 [Base-Dev 公开索引](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/) · [D 快照收据](../../tools/bolt/results/task187/snapshots/D-snapshot.json) · [T 快照收据](../../tools/bolt/results/task187/snapshots/T-snapshot.json) · [Gerrit 读回](../../tools/bolt/results/task187/snapshots/downstream-gerrit.jsonl)
 
+- V-T/V-D 若实测触发 R 或 S/N 超限，保留那次构建的 pre-BOLT clang，用同一组 23 项输入重训 BOLT，再跑固定的 5% 门禁、全量静态检查和一次包复验。只对通过本地资格验证的 profile 更新候选。编排分支的触发条件、计数夹具和静态检查通过。 [编排预检](../../tools/bolt/results/task187/toolchain-refresh-preflight.json)
+
 <!-- task187-dynamic -->
 ## Q · QB 审计
 
@@ -93,9 +95,12 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：RUNNING。Approved Base-Dev snapshot tizen-base-dev_20261127.025007 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 511,265,636,352 B，MemAvailable 为 23,758,417,920 B。V-T 构建和相关门禁尚无实测结果。
+[G1-D 实际安装的 RPM 与 EVR](../../tools/bolt/results/task187/G1-D-bootstrap-rpms.tsv) · [实际 clang --version](../../tools/bolt/results/task187/G1-D-bootstrap-clang.txt)
+本次报告更新时间的 /home 可用空间为 508,337,332,224 B，MemAvailable 为 23,337,091,072 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
 
-**明天的 QB。** Toolchain 使用 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 的 `c2dadebafcfa02aef7f82635c889d77640580036`，快照固定为 `tizen-base-toolchain_20261127.122133`。Base-Dev 固定使用 `tizen-base-dev_20261127.025007`，待候选分支 head 含 D 成对映射后触发。 [Toolchain 快照依据](184_llvm_base_check.md)
+<!-- task187-qb-next -->
+**明天的 QB。** Toolchain 用 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，候选 head `c2dadebafcfa02aef7f82635c889d77640580036`，快照 `tizen-base-toolchain_20261127.122133`。Base-Dev 用 `tizen-base-dev_20261127.025007`，待候选 head 含 D 成对映射后触发。 [Toolchain 快照依据](184_llvm_base_check.md)
+<!-- /task187-qb-next -->
