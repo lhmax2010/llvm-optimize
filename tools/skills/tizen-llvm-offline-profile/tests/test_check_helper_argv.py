@@ -1,11 +1,12 @@
 import argparse
+import gzip
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from check_helper_argv import helper_parser, invocations, parse_invocations, shell_words
+from check_helper_argv import helper_parser, invocations, parse_invocations, scan_packaging_ascii, shell_words
 
 
 class HelperArguments(unittest.TestCase):
@@ -39,6 +40,36 @@ class HelperArguments(unittest.TestCase):
                 "    raise AssertionError('unexpected dispatch')\n"
             )
             self.assertEqual(helper_parser(helper).parse_args(["a b"]).path,"a b")
+
+    def test_packaging_ascii_reports_locations_and_skips_compressed_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"llvm.spec").write_text("Name: llvm\n# section \u00a7\n", encoding="utf-8")
+            (root/"helper.py").write_text("print('ready')\n")
+            (root/"model.tar.gz").write_bytes(gzip.compress(b"\xff"))
+            result = scan_packaging_ascii(root)
+            self.assertEqual(result["text_files"], ["helper.py", "llvm.spec"])
+            self.assertEqual(result["archives"], ["model.tar.gz"])
+            self.assertEqual(result["hits"], [{"file": "llvm.spec", "line": 2,
+                                              "text": "# section \u00a7", "codepoints": ["U+00A7"]}])
+
+    def test_bolt_only_recipe_distinguishes_inert_pgo_requests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            helper = root/"clang-bolt-helper.py"
+            parser = argparse.ArgumentParser()
+            sub = parser.add_subparsers(dest="cmd", required=True)
+            sub.add_parser("unpack")
+            sub.add_parser("pipeline").add_argument("--debug-symbols", action="store_true")
+            sub.add_parser("post")
+            launcher = f"python3 -B {helper} "
+            sample = "\n".join(launcher+cmd for cmd in ("unpack", "pipeline --debug-symbols", "post"))
+            for requested in (True, False):
+                calls, errors = parse_invocations(sample, helper, parser, root, "T",
+                                                  requested, True, root, root, root,
+                                                  pgo_supported=False)
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(errors, [])
 
     def test_profile_arguments_and_forwarded_step(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -142,7 +142,7 @@ def checked_helper(args, source):
     return args[1:]
 
 
-def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, fdata, manifest):
+def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, fdata, manifest, *, pgo_supported=True):
     calls, errors = [], []
     for line, template, invocation, args in invocations(expanded, helper, work):
         row = {"line":line,"template_line":template,"invocation":invocation,"argv":args}
@@ -156,10 +156,10 @@ def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, 
             continue
         row["parsed"]=vars(result)
     expected = {
-        "pgo-prepare": int(pgo), "pgo-check-ninja": int(pgo),
-        "pipeline": int(bolt), "post": int(bolt), "pgo-post": int(not bolt),
+        "pgo-prepare": int(pgo_supported and pgo), "pgo-check-ninja": int(pgo_supported and pgo),
+        "pipeline": int(bolt), "post": int(bolt), "pgo-post": int(pgo_supported and not bolt),
     }
-    if not (pgo and bolt):
+    if not (pgo_supported and pgo and bolt):
         expected["unpack"] = int(bolt)
     for cmd,n in expected.items():
         actual=sum(c["argv"][:1]==[cmd] for c in calls)
@@ -194,11 +194,46 @@ def sha(path):
         return hashlib.file_digest(stream,"sha256").hexdigest()
 
 
-def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_name):
+def scan_packaging_ascii(directory):
+    """Inspect packaging text and identify separately the compressed inputs."""
+    result = {"text_files": [], "archives": [], "hits": []}
+    formats = {".gz": b"\x1f\x8b", ".xz": b"\xfd7zXZ\x00"}
+    for path in sorted(directory.rglob("*")):
+        relative = path.relative_to(directory).as_posix()
+        if path.is_symlink():
+            raise ValueError(f"unexpected packaging symlink: {relative}")
+        if path.is_dir():
+            continue
+        if not path.is_file():
+            raise ValueError(f"unexpected packaging file type: {relative}")
+        with path.open("rb") as stream:
+            magic = formats.get(path.suffix)
+            if magic and stream.read(len(magic)) == magic:
+                result["archives"].append(relative)
+                continue
+            stream.seek(0)
+            result["text_files"].append(relative)
+            for number, raw in enumerate(stream, 1):
+                if raw.isascii():
+                    continue
+                line = raw.decode("utf-8", errors="surrogateescape").rstrip("\r\n")
+                codes = [f"U+{ord(char):04X}" for char in line if not char.isascii()]
+                result["hits"].append({"file": relative, "line": number,
+                                       "text": line, "codepoints": codes})
+    return result
+
+
+def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_name, *,
+          baseline_without_pgo=False):
     spec, helper, output = (p.resolve() for p in (spec,helper,output))
     output.mkdir(parents=True)
     if helper.parent != spec.parent or helper.name != HELPER_NAME:
         raise ValueError("use the spec and helper from the same packaging directory")
+    scan = scan_packaging_ascii(spec.parent)
+    (output/"packaging-ascii.json").write_text(json.dumps(scan, indent=2)+"\n")
+    if scan["hits"]:
+        locations = ", ".join(f'{hit["file"]}:{hit["line"]}' for hit in scan["hits"])
+        raise ValueError("non-ASCII packaging text: "+locations)
     rpmspec = rpm_config["argv"]
     env = {**os.environ, "LC_ALL":"C", **rpm_config.get("env",{})}
     version = subprocess.check_output([*rpmspec,"--version"],env=env,text=True).strip()
@@ -206,10 +241,13 @@ def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_na
         raise ValueError(f"Tizen RPM 4.14.1 is required: {version}")
     print(version,flush=True)
     parser = helper_parser(helper)
+    spec_text = spec.read_text()
+    if baseline_without_pgo and re.search(r"(?m)^%bcond_[a-z_]+[ \t]+clang_pgo\b", spec_text):
+        raise ValueError("baseline mode cannot be used when the spec defines clang_pgo")
     # The macro is defined late in the recipe. Expand it at EOF for inspection
     # because rpmspec -P omits its body from the normal scriptlet output.
     source=output/spec.name
-    source.write_text(spec.read_text()+f"\n{POST_BEGIN}\n%{{__spec_install_post}}\n{POST_END}\n")
+    source.write_text(spec_text+f"\n{POST_BEGIN}\n%{{__spec_install_post}}\n{POST_END}\n")
     work=output/"build-fixture"
     work.mkdir()
     results={}
@@ -230,7 +268,8 @@ def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_na
         if p.stdout.count(POST_BEGIN)!=1 or p.stdout.count(POST_END)!=1:
             raise ValueError(f"{case}: missing expanded install-post boundaries")
         calls, errors=parse_invocations(p.stdout,helper,parser,work,project,pgo,bolt,
-                                       spec.parent/profile_name,spec.parent/bolt_name,spec.parent/manifest_name)
+                                       spec.parent/profile_name,spec.parent/bolt_name,spec.parent/manifest_name,
+                                       pgo_supported=not baseline_without_pgo)
         results[case]={"calls":calls,"errors":errors}
         print(f"{'FAIL' if errors else 'PASS'} {case} helper_calls={len(calls)}",flush=True)
         for e in errors:
@@ -238,7 +277,7 @@ def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_na
                 print("argv",shlex.join(e["argv"]))
             print(e["error"].rstrip())
     result={"status":"PASS" if all(not v["errors"] for v in results.values()) else "FAIL",
-            "spec_sha256":sha(spec),"helper_sha256":sha(helper),"rpm_version":version,"matrix":results}
+            "spec_sha256":sha(spec),"helper_sha256":sha(helper),"rpm_version":version,"pgo_supported":not baseline_without_pgo,"matrix":results}
     (output/"result.json").write_text(json.dumps(result,indent=2)+"\n")
     return result
 
@@ -252,10 +291,13 @@ def main():
     p.add_argument("--profile-name",required=True)
     p.add_argument("--bolt-profile-name",required=True)
     p.add_argument("--manifest-name",default="llvm-profiles.manifest")
+    p.add_argument("--baseline-without-pgo", action="store_true",
+                   help="verify both PGO requests are inert on a recipe without the PGO switch")
     o=p.parse_args()
     try:
         result=check(o.spec,o.helper,json.loads(o.rpm_config.read_text()),o.output,
-                     o.profile_name,o.bolt_profile_name,o.manifest_name)
+                     o.profile_name,o.bolt_profile_name,o.manifest_name,
+                     baseline_without_pgo=o.baseline_without_pgo)
     except (OSError,ValueError,subprocess.SubprocessError) as error:
         p.exit(1,f"FAIL: {error}\n")
     return int(result["status"]!="PASS")

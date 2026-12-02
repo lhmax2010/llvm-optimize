@@ -47,6 +47,13 @@ helper in their packaging directory.
   --output /path/to/argv-receipts
 ~~~
 
+The checker first scans all packaging text for non-ASCII characters and
+writes `packaging-ascii.json`. Treat any hit as a preflight failure, including
+messages, comments, patches and change logs. Compressed inputs are listed
+separately. For a BOLT-only baseline with no clang_pgo switch, pass
+`--baseline-without-pgo` to verify that both PGO requests leave its behavior
+unchanged.
+
 Supply the Source filenames declared by the candidate. The checker expands
 T and D with PGO and BOLT independently enabled and disabled. It expands
 the install-post macro explicitly, evaluates only the helper argument words

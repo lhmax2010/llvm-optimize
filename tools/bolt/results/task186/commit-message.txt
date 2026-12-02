@@ -1,0 +1,12 @@
+Accept strip file layout changes in the BOLT gate
+
+llvm-strip can move a load segment within the file when BOLT
+places code in a new 2 MiB-aligned segment. Verify that the
+loaded bytes, virtual addresses, sizes, permissions, alignment
+and entry point are preserved. Check file range bounds,
+non-overlapping load ranges and offset/address congruence before
+allowing the file locators to change.
+
+Use English for disk diagnostics and the configure probe comment.
+
+Change-Id: I2032dc2a09c76558f63d1d059379bc9f4f93a0aa
