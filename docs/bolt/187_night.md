@@ -80,6 +80,26 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 [门禁原文、架构名单和日志定位](../../tools/bolt/results/task187/qb-audit.json)
 
+### 1246604 · Successful
+
+发布为 `tizen-base-toolchain_20261202.134915`。 [manifest](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.134915/builddata/manifest/tizen-base-toolchain_20261202.134915_standard.xml)
+
+| 架构 | 失败包 | 对 1245482 的新增失败 | 1245482 失败而本轮成功状态 | llvm 包 |
+|---|---|---|---|---|
+| x86_64 | 0 | 0 | elfutils、keyutils、libtirpc、ncurses、zlib | succeeded |
+| aarch64 | 0 | 0 | libtirpc | succeeded |
+| armv7l | 0 | 0 | libtirpc | succeeded |
+
+- aarch64 加速包记录的 patchelf 为 `patchelf-0.16.1-1.12`。 [worker 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.134915/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-aarch64.buildlog.txt)
+- armv7l 加速包记录的 patchelf 为 `patchelf-0.16.1-1.12`。 [worker 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261202.134915/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-armv7l.buildlog.txt)
+- x86_64 的 `file-offset-moved` 程序头为 #0 0x6 0x8800000 → 0x8600000、#7 0x1 0x8800000 → 0x8600000、#10 0x6474e550 0x923909c → 0x903909c。
+
+364463 英文结果草稿，留待用户贴入。
+
+> QB with the MLGO update: the llvm package passed on x86_64, aarch64 and armv7l, and the x86_64 BOLT gates passed. https://quickbuild.tizen.org/build/1246604
+
+[门禁原文、架构名单和日志定位](../../tools/bolt/results/task187/qb-audit.json)
+
 
 ## C · 工作区清理
 
@@ -88,14 +108,13 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 [清理后保留项复核](../../tools/bolt/results/task187/retention-after.json)
 
 /home 清理前 331,185,598,464 B，清理后 515,066,503,168 B，df 净变化 +183,880,904,704 B。各项目操作见逐项流水。 [逐项流水](../../tools/bolt/results/task187/cleanup-results.jsonl)
-已删除 3,195/3,195 项，删除项在计划中的 du 合计 202,291,916,800 B。 [首次中止目录复核](../../tools/bolt/results/task187/cleanup-retry.jsonl)
 
 完整构建磁盘线为 **336,578,967,135 B**，C 复核并处理全部计划目录，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
 
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：STOP。G2-D: /home/linhao/Toolchain/development/llvm-optimize/archive/workspace-cleanup-135/recovered-training/A/A.cpp:2:10: fatal error: 'algorithm' file not found [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 504,074,760,192 B，MemAvailable 为 24,434,970,624 B。V-T 构建和相关门禁尚无实测结果。
+本次报告更新时间的 /home 可用空间为 456,809,664,512 B，MemAvailable 为 20,891,512,832 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
