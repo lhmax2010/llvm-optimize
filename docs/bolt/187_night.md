@@ -94,9 +94,14 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 ## D 与 V · 阶段、门禁和准入
 
-D 状态：RUNNING。Approved Base-Dev snapshot tizen-base-dev_20261127.025007 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+D 状态：RUNNING。G1-D completed [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+
+| 阶段 | 结论 | 耗时（秒） | MemoryMax（B） |
+|---|---|---|---|
+| G1-D | PASS | 1823 | 15393841152 |
+
 [G1-D 实际安装的 RPM 与 EVR](../../tools/bolt/results/task187/G1-D-bootstrap-rpms.tsv) · [实际 clang --version](../../tools/bolt/results/task187/G1-D-bootstrap-clang.txt)
-本次报告更新时间的 /home 可用空间为 508,337,332,224 B，MemAvailable 为 23,337,091,072 B。V-T 构建和相关门禁尚无实测结果。
+本次报告更新时间的 /home 可用空间为 504,389,820,416 B，MemAvailable 为 24,402,567,168 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
 首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
