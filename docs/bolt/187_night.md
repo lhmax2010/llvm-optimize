@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，仅包含 T 的两行 profile。 Q 状态与证据已更新。 C 等待 Q。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 正在独立执行。 V 尚无实测。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -39,9 +39,15 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 
 x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，其中 879 条为运行时）。`PGO_RUNTIME_CHECK` 通过（225 个归档、133 个 ELF）。`-stale-threshold=5` 下，N/M/S/U/Q 为 **19654/164403/1/1/600**，R 为 **0.010176%**，S/N 为 **0.005088%**。strip 门禁通过，`file-offset-moved` 为 #0 PT_PHDR、#7 PT_LOAD、#10 GNU_EH_FRAME，各前移 2 MiB。日志出现 `BOLT_POST_GATE_PASS`，未出现 `BOLT_GATE_FAILED`。ARM 两架构的 llvm 在其默认非 PGO/BOLT 路径下成功打包。 [QB 父任务](https://quickbuild.tizen.org/build/1246202/overview) · [发布 manifest](../../tools/bolt/results/task187/1246202-manifest.xml) · [日志与包状态](../../tools/bolt/results/task187/qb-audit.json) · [计数与程序头](../../tools/bolt/results/task187/1246202-gates.json)
 
+## 187 修正 · 编排与本地备用提交
+
+- Q 继续每 30 分钟单独查询，1246604 审计和证据推送与 C、D、V 并行。完整构建仍串行，顺序为 C、G1–G8-D、V-T、V-D。D 未通过时继续 V-T。C 处理全部已发布计划，每个目录在删除前重新核对身份、保留引用、挂载和 lsof。用户已通过 sudo 处理清单中的 root 残留。
+- Base-Dev 局部构建目录和 Toolchain 使用同一驱动代码。差异只有两项目的 repo、已核对的 build.conf 与生成的私有根。 [入口配置对照](../../tools/bolt/results/task187/D-vs-T-launch-config.diff)
+- 备用分支 `task187-t-only-fallback` 的本地提交是 `59b1d6dcbfb4a8550f43736bc3a5b7638a410ad0`。项目完全没有 profile 行时，输出 `PGO_PROFILE_FALLBACK: no manifest rows for project D; using baseline build options`，禁用 PGO 编译参数，保留原 BOLT 路径和 Source1200。项目已经有行时，缺少对应组合、摘要错误、清单不合格仍然失败。三架构 T/D 展开、8/8 argv、393/393 helper 单测、ASCII 零命中。备用分支未推送。 [备用 diff](../../tools/bolt/results/task187/t-only-fallback/fallback.diff) · [静态和负例结果](../../tools/bolt/results/task187/t-only-fallback/static-and-gates.log) · [helper 日志](../../tools/bolt/results/task187/t-only-fallback/helper-tests.log)
+
 ## Base-Dev 快照核对
 
-日期和四项修复的条件独立核对。公开索引的最新项为 `tizen-base-dev_20261127.025007`，manifest 中的 LLVM 是 PS7，x86_64 的 `llvm` 和 `clang` 都是 **22.1.8-2.1**。它的四项下游 revision 正好是各项修复的直接父提交。
+按 187 修正，D 已获准使用 PS7 的公开 Base-Dev 快照。四项下游修复的对照保留用于解读后续 QB。公开索引的最新项为 `tizen-base-dev_20261127.025007`，manifest 中的 LLVM 是 PS7，x86_64 的 `llvm` 和 `clang` 都是 **22.1.8-2.1**。它的四项下游 revision 正好是各项修复的直接父提交。
 
 | 包 | 快照实际 revision | 已合入修复 |
 |---|---|---|
@@ -50,7 +56,7 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 | zlib | `76eff23c` | 361329 `219215ee` |
 | ncurses | `22e6dddb` | 361325 `2423b921` |
 
-从 snapshot 的 `repodata/repomd.xml` 取得摘要命名的 `build.conf.gz`，核对压缩 SHA256 后解压。D 已观察配置为 9,024 B，SHA256 `8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a`。摘录供核对，D 的入口等待满足日期与修复条件的快照。T 的固定快照同时包含四项修复，clang/llvm 为 **22.1.8-2.3**。其 build.conf 为 11,448 B，SHA256 `8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf`。T 使用同一 82 号入口配置方式与新根目录。D 合格后复用同一入口，只替换项目、快照、build.conf 和根目录，训练输入仍为同一组 23 项。 [Base-Dev 公开索引](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/) · [D 快照收据](../../tools/bolt/results/task187/snapshots/D-snapshot.json) · [T 快照收据](../../tools/bolt/results/task187/snapshots/T-snapshot.json) · [Gerrit 读回](../../tools/bolt/results/task187/snapshots/downstream-gerrit.jsonl)
+从 snapshot 的 `repodata/repomd.xml` 取得摘要命名的 `build.conf.gz`，核对压缩 SHA256 后解压。D 已观察配置为 9,024 B，SHA256 `8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a`。D 的生成和验证均使用这份配置。T 的固定快照同时包含四项修复，clang/llvm 为 **22.1.8-2.3**。其 build.conf 为 11,448 B，SHA256 `8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf`。T 使用同一 82 号入口配置方式与新根目录。D 复用同一入口，只替换项目、快照、build.conf 和根目录，训练输入仍为同一组 23 项。G1-D 和 G4-D 从各自实际构建根记录 clang --version 与 rpm -qa 的包名、版本、release、架构。 [Base-Dev 公开索引](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/) · [D 快照收据](../../tools/bolt/results/task187/snapshots/D-snapshot.json) · [T 快照收据](../../tools/bolt/results/task187/snapshots/T-snapshot.json) · [Gerrit 读回](../../tools/bolt/results/task187/snapshots/downstream-gerrit.jsonl)
 
 <!-- task187-dynamic -->
 ## Q · QB 审计
@@ -75,16 +81,16 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 
 计划包含 3195 个目录，du 合计 202,291,916,800 B。文件硬链接和同机占用变化使该数值与 df 增量可能不同。 [逐目录计划及佐证](../../tools/bolt/results/task187/cleanup-plan.tsv) · [root 残留](../../tools/bolt/results/task187/root-residuals.tsv) · [保留原因](../../tools/bolt/results/task187/cleanup-held.tsv)
 23 个训练输入、177 个留出 TU 和 T 的原始/压缩 profile 共 204 个文件核对身份，与删除计划交集为零。 [保留项核对](../../tools/bolt/results/task187/retention-before.json)
-清理须等 Q 到终态或到期，且计划已经推送。
+已按修正启动清理，逐项复核占用。Q 独立监测。
 
-完整构建磁盘线为 **336,578,967,135 B**，C 停止线为 **443,953,149,535 B**，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
+完整构建磁盘线为 **336,578,967,135 B**，C 复核并处理全部计划目录，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
 
 ## D 与 V · 阶段、门禁和准入
 
-D 状态：STOP。公开 Base-Dev 最新快照 tizen-base-dev_20261127.025007 的 clang/llvm 为 22.1.8-2.1，LLVM 为 PS7，但四个包均停在各修复的直接父提交，且公开目录无 11 月 27 日之后的快照。G1–G8-D 和 V-D 保持未启动。 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
-本次报告更新时间的 /home 可用空间为 213,276,000,256 B，MemAvailable 为 22,764,625,920 B。V-T 构建和相关门禁尚无实测结果。
+D 状态：QUEUED。The approved PS7 Base-Dev snapshot is usable for D profile generation. Cleanup precedes G1-D; Q runs independently. [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+本次报告更新时间的 /home 可用空间为 504,156,143,616 B，MemAvailable 为 24,519,827,456 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
 
-首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。
+首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。按 187 修正，以文件 birth time 对上专用单元启动时间、确认无打开句柄后删除该工作区外日志。 [删除核对](../../tools/bolt/results/task187/chromium-log-cleanup.txt)
 
-**明天的 QB。** Toolchain 使用 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 的 `c2dadebafcfa02aef7f82635c889d77640580036`，快照固定为 `tizen-base-toolchain_20261127.122133`。Base-Dev 等包含实际 D 成对映射的同一分支新 head 和 D 配置确认后再触发。 [Toolchain 快照依据](184_llvm_base_check.md)
+**明天的 QB。** Toolchain 使用 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 的 `c2dadebafcfa02aef7f82635c889d77640580036`，快照固定为 `tizen-base-toolchain_20261127.122133`。Base-Dev 固定使用 `tizen-base-dev_20261127.025007`，待候选分支 head 含 D 成对映射后触发。 [Toolchain 快照依据](184_llvm_base_check.md)
