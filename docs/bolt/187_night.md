@@ -1,7 +1,7 @@
 # 187 · 批次 2 变基、D profile 和验证
 
 <!-- task187-summary -->
-**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 状态与证据已更新。 C 完成，/home 可用 515,066,503,168 B。 V-T PASS。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
+**R 已通过并推送。** 当前候选为 `c2dadebafcfa02aef7f82635c889d77640580036`，包含 T 的两行 profile。 Q 已归档 1246202 和 1246604。 C 完成，/home 可用 515,066,503,168 B。 D STOP。 V-T PASS。 [远端核对](../../tools/bolt/results/task187/r-remote.tsv)
 <!-- /task187-summary -->
 
 ## 182 与 D 状态
@@ -115,6 +115,13 @@ x86_64 的 `PGO_NINJA_CHECK` 为 0 违规（25,940 边、6,236 条编译边，�
 ## D 与 V · 阶段、门禁和准入
 
 D 状态：STOP。G2-D: /home/linhao/Toolchain/development/llvm-optimize/archive/workspace-cleanup-135/recovered-training/A/A.cpp:2:10: fatal error: 'algorithm' file not found [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+
+| 阶段 | 结论 | 耗时（秒） | MemoryMax（B） |
+|---|---|---|---|
+| G1-D | PASS | 1823 | 15393841152 |
+| G2-D | FAIL | 25 | 15761670144 |
+
+[G1-D 实际安装的 RPM 与 EVR](../../tools/bolt/results/task187/G1-D-bootstrap-rpms.tsv) · [实际 clang --version](../../tools/bolt/results/task187/G1-D-bootstrap-clang.txt)
 V-T **PASS**。 [准入采样](../../tools/bolt/results/task187/v-t-admission.jsonl) · [门禁原文、RPM 与清理记录](../../tools/bolt/results/task187/v-t-result.json)
 BOLT stale 实测 R=0.010176%，S/N=0.005088%，N/M/S/U/Q 分别为 19654/164410/1/1/600。
 strip 通过，移动的段为 #0 (0x6)、#7 (0x1)、#10 (0x6474e550)。
