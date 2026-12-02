@@ -33,6 +33,19 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 
 仅有 T 行的候选若需对 D 安全，最小方案是在 spec 识别原始构建项目之后，只在有资格的 T 上派生开启 `llvm_pgo_enabled`。D 继续执行 PGO 关闭分支，BOLT 自己的开关仍可开启并沿用 Source1200。显式以 `_without_clang_pgo 1` 展开 D x86_64 已验证该配方路径。D manifest 就绪后再启用 D 的 PGO 和成对 Source。该方案只记录于此。
 
+## Base-Dev 快照核对
+
+日期和四项修复的条件独立核对。公开索引的最新项为 `tizen-base-dev_20261127.025007`，manifest 中的 LLVM 是 PS7，x86_64 的 `llvm` 和 `clang` 都是 **22.1.8-2.1**。它的四项下游 revision 正好是各项修复的直接父提交。
+
+| 包 | 快照实际 revision | 已合入修复 |
+|---|---|---|
+| libtirpc | `7623cb04` | 361320 `5d861c14` |
+| elfutils | `77b87fd5` | 361323 `0c7a6942` |
+| zlib | `76eff23c` | 361329 `219215ee` |
+| ncurses | `22e6dddb` | 361325 `2423b921` |
+
+从 snapshot 的 `repodata/repomd.xml` 取得摘要命名的 `build.conf.gz`，核对压缩 SHA256 后解压。D 已观察配置为 9,024 B，SHA256 `8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a`。摘录供核对，D 的入口等待满足日期与修复条件的快照。T 的固定快照同时包含四项修复，clang/llvm 为 **22.1.8-2.3**。其 build.conf 为 11,448 B，SHA256 `8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf`。T 使用同一 82 号入口配置方式与新根目录。D 合格后复用同一入口，只替换项目、快照、build.conf 和根目录，训练输入仍为同一组 23 项。 [Base-Dev 公开索引](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/) · [D 快照收据](../../tools/bolt/results/task187/snapshots/D-snapshot.json) · [T 快照收据](../../tools/bolt/results/task187/snapshots/T-snapshot.json) · [Gerrit 读回](../../tools/bolt/results/task187/snapshots/downstream-gerrit.jsonl)
+
 <!-- task187-dynamic -->
 ## Q · QB 审计
 
@@ -40,14 +53,17 @@ BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)
 
 ## C · 工作区清理
 
+计划包含 3195 个目录，du 合计 202,291,916,800 B。文件硬链接和同机占用变化使该数值与 df 增量可能不同。 [逐目录计划及佐证](../../tools/bolt/results/task187/cleanup-plan.tsv) · [root 残留](../../tools/bolt/results/task187/root-residuals.tsv) · [保留原因](../../tools/bolt/results/task187/cleanup-held.tsv)
 清理须等 Q 到终态或到期，且计划已经推送。
 
 完整构建磁盘线为 **336,578,967,135 B**，C 停止线为 **443,953,149,535 B**，看门狗为 **42,949,672,960 B**。构建 MemoryMax 按页取整，先扣除 8 GiB，再封顶 20 GiB。
 
 ## D 与 V · 阶段、门禁和准入
 
-D 尚无配方交接、收据或成对文件。V-D 依赖该结果。
-本次报告更新时间的 /home 可用空间为 217,527,758,848 B，MemAvailable 为 23,651,123,200 B。V-T 构建和相关门禁尚无实测结果。
+D 状态：STOP。公开 Base-Dev 最新快照 tizen-base-dev_20261127.025007 的 clang/llvm 为 22.1.8-2.1，LLVM 为 PS7，但四个包均停在各修复的直接父提交，且公开目录无 11 月 27 日之后的快照。G1–G8-D 和 V-D 保持未启动。 [Base-Dev 快照和 build.conf 校验](../../tools/bolt/results/task187/snapshots/D-snapshot.json)
+本次报告更新时间的 /home 可用空间为 217,722,990,592 B，MemAvailable 为 24,494,989,312 B。V-T 构建和相关门禁尚无实测结果。
 <!-- /task187-dynamic -->
+
+首次尝试启动专用 QB 窗口调用了本机 Chromium 包装器。该包装器会在 `/tmp/chromium-nosnap.log` 重定向输出，并自带默认 Chromium 的清理逻辑。发现后改为直接启动本任务专用的 Chromium 进程与 W 内的浏览器状态目录，后续只复用这个会话进行 QB GET。
 
 **明天的 QB。** Toolchain 使用 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 的 `c2dadebafcfa02aef7f82635c889d77640580036`，快照固定为 `tizen-base-toolchain_20261127.122133`。Base-Dev 等包含实际 D 成对映射的同一分支新 head 和 D 配置确认后再触发。 [Toolchain 快照依据](184_llvm_base_check.md)
