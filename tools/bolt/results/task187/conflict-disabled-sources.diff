@@ -1,0 +1,48 @@
+diff --cc packaging/llvm.spec
+index d0adfa07ddf3,1bd947f333ae..000000000000
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@@ -75,35 -78,16 +78,38 @@@ License:   NCS
+  Source0:   %{name}-%{version}.tar.gz
+  Source1001: llvm.manifest
+  
+ -# Bundled MLGO AOT assets for the inliner and regalloc models.
+ +# Bundled MLGO AOT assets, split by component and target architecture.
+  # These override build-time AOT compilation, avoiding the need for TensorFlow
+  # Python in GBS.
+ -Source1002: mlgo_arm_model.tar.gz
+ -Source1003: mlgo_aarch_model.tar.gz
+ -Source1004: mlgo_x86_model.tar.gz
+ +# The combined inliner requires -ml-inliner-model-selector whenever
+ +# -enable-ml-inliner=release is used; without it, compilation fails with
+ +# "A model selector was not specified". The "official" selector uses the
+ +# MLGO-provided model, and "custom" uses the model trained in-house on
+ +# linux-rpi data.
+ +Source1002: mlgo_inliner_armv7l.tar.gz
+ +Source1003: mlgo_inliner_aarch64.tar.gz
+ +Source1004: mlgo_inliner_x86_64.tar.gz
+  Source1005: llvm-static-archives-native.py
+++<<<<<<< HEAD
+ +Source1006: mlgo_regalloc_armv7l.tar.gz
+ +Source1007: mlgo_regalloc_aarch64.tar.gz
+ +Source1008: mlgo_regalloc_x86_64.tar.gz
+ +Source1009: mlgo_runtime_armv7l.tar.gz
+ +Source1010: mlgo_runtime_aarch64.tar.gz
+ +Source1011: mlgo_runtime_x86_64.tar.gz
+ +Source1029: verify-mlgo-inputs.py
+ +Source1030: mlgo-input-checksums.json
+ +
+ +%if %{llvm_pgo_enabled}
+ +Source1202: clang-pgo.profdata.xz
+ +Source1203: clang-pgo.fdata.xz
+ +Source1204: llvm-profiles.manifest
+ +%endif
+++=======
+++>>>>>>> 84e89e572c8d (packaging: keep disabled PGO source expansion stable)
+  Source1200: clang-bolt-v2.fdata.xz
+  Source1201: clang-bolt-helper.py
+- 
++ %{?llvm_pgo_sources}
+  %ifarch x86_64
+  BuildRequires: util-linux
+  %endif

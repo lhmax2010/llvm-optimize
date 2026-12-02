@@ -1,0 +1,87 @@
+{
+  "expansions": [
+    {
+      "arch": "x86_64",
+      "requested_pgo": true,
+      "pgo_prepare": [
+        "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/clang-bolt-helper.py pgo-prepare \"/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/llvm-profiles.manifest\" D \"$PWD/pgo-profiles\" \"/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/T-clang.profdata.xz\" --bolt-profile \"/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/T-clang.fdata.xz\" || exit 1"
+      ],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz"
+      ]
+    },
+    {
+      "arch": "x86_64",
+      "requested_pgo": false,
+      "pgo_prepare": [],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz",
+        "python3 -B /home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/clang-bolt-helper.py unpack /home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/clang-bolt-v2.fdata.xz \"$BOLT_WORK/profile.fdata\" || bolt_status_exit $?"
+      ]
+    },
+    {
+      "arch": "aarch64",
+      "requested_pgo": true,
+      "pgo_prepare": [],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz"
+      ]
+    },
+    {
+      "arch": "aarch64",
+      "requested_pgo": false,
+      "pgo_prepare": [],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz"
+      ]
+    },
+    {
+      "arch": "armv7l",
+      "requested_pgo": true,
+      "pgo_prepare": [],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz"
+      ]
+    },
+    {
+      "arch": "armv7l",
+      "requested_pgo": false,
+      "pgo_prepare": [],
+      "bolt_source_or_command": [
+        "Source1200: clang-bolt-v2.fdata.xz"
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/clang-bolt-helper.py",
+        "pgo-prepare",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/llvm-profiles.manifest",
+        "D",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/D-static/profile-bolt1",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/T-clang.profdata.xz",
+        "--bolt-profile",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/T-clang.fdata.xz"
+      ],
+      "returncode": 1,
+      "stderr": "BOLT_GATE_FAILED: missing profile mapping: ('D', True, True)\n"
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/clang-bolt-helper.py",
+        "pgo-prepare",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/llvm-profiles.manifest",
+        "D",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/D-static/profile-bolt0",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task187/candidate/packaging/T-clang.profdata.xz"
+      ],
+      "returncode": 1,
+      "stderr": "BOLT_GATE_FAILED: missing profile mapping: ('D', True, False)\n"
+    }
+  ]
+}
