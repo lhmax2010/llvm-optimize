@@ -47,11 +47,13 @@ G4-D 的 PGO Ninja 门禁通过，扫描 25,940 条边，违规为 0。Ninja 已
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
 | G4-preflight | PASS | 2026-12-03T06:48:40-08:00 | 15614795776 | 467.464 |
-| G4-D | RUNNING | 2026-12-03T06:48:45-08:00 | 16572624896 | — |
+| G4-D | PASS | 2026-12-03T08:03:25-08:00 | 16572624896 | 4474.481 |
 | fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
 
 [GBS 导出和初始化收据](../../tools/bolt/results/task193/G4-preflight-proof.json)
 
 [G4-D 完整命令](../../tools/bolt/results/task193/G4-command.json)
+
+[G4-D 门禁与 RPM](../../tools/bolt/results/task193/G4-D-packages.json)
 
 [回退候选远端核对](../../tools/bolt/results/task193/fallback-push.json)
