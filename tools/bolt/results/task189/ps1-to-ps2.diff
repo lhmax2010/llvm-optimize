@@ -1,5 +1,5 @@
 diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
-index 18fd7ab3123cea5679ef4acfb560f938fccd8a7c..de51af817636c7ac2bffc427b3c838a63b7897ab 100644
+index 18fd7ab3123cea5679ef4acfb560f938fccd8a7c..a4c5fe60cb704056283ae63db154f0be0952d5bb 100644
 --- a/packaging/clang-bolt-helper.py
 +++ b/packaging/clang-bolt-helper.py
 @@ -891,7 +891,8 @@ def strip_layout(path):
@@ -11,17 +11,6 @@ index 18fd7ab3123cea5679ef4acfb560f938fccd8a7c..de51af817636c7ac2bffc427b3c838a6
 +                        cursor = high
                  digest.update(image[cursor:end])
              return digest.hexdigest()
- 
-@@ -937,8 +938,8 @@ def verify_strip_layout(before, after):
-                 'strip-all changed LOAD %d content' % index)
-     left, right = original['allocated_sections'], stripped['allocated_sections']
-     require(left.keys() == right.keys(), 'strip-all changed the allocated section set')
--    for name in left:
--        require(left[name] == right[name], 'strip-all changed allocated section: '+name)
-+    for name, section in left.items():
-+        require(section == right[name], 'strip-all changed allocated section: '+name)
-     return {'preserved': True, 'segments': segments, 'allocated_sections': len(left)}
- 
  
 @@ -1874,7 +1875,7 @@ def disk_diagnose(step, log, error=None, build=None, work=None, root=None):
      cause = 'disk' if evidence else ('unconfirmed' if available else 'unknown')
