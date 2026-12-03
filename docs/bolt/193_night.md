@@ -48,8 +48,14 @@ G4-D 的 PGO Ninja 门禁通过，扫描 25,940 条边，违规为 0。Ninja 已
 |---|---|---|---:|---:|
 | G4-preflight | PASS | 2026-12-03T06:48:40-08:00 | 15614795776 | 467.464 |
 | G4-D | PASS | 2026-12-03T08:03:25-08:00 | 16572624896 | 4474.481 |
-| G5-D | RUNNING | 2026-12-03T08:03:31-08:00 | 16594522112 | — |
+| G5-D | STOP | 2026-12-03T08:05:53-08:00 | 16594522112 | 137.376 |
 | fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
+
+G5-D 首错。
+
+~~~text
+RuntimeError: unexpected runtime dependency: 	/lib64/ld-linux-x86-64.so.2 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2 (0x000073e7d3512000)
+~~~
 
 [GBS 导出和初始化收据](../../tools/bolt/results/task193/G4-preflight-proof.json)
 
