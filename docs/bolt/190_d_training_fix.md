@@ -1,7 +1,7 @@
 # 190 · Base-Dev 训练修复与成对 profile
 
 <!-- summary -->
-**G1-D 可复用，A.cpp 冒烟通过。** D 成对 profile 尚在生成流程中。G2-D 按任务 187 的准入规则执行。当前 MemAvailable 为 13,757,100,032 B，MemoryMax 为 5,167,165,440 B。 [冒烟收据](../../tools/bolt/results/task190/A-smoke.json)
+**G2-D 正在执行。** G1-D 已复用，A.cpp 冒烟通过。当前 MemAvailable 为 13,411,266,560 B，MemoryMax 为 6,442,450,944 B。 [冒烟收据](../../tools/bolt/results/task190/A-smoke.json)
 <!-- /summary -->
 
 ## 失败单元
@@ -20,17 +20,19 @@ G1-D 的 x86_64 根已安装 `gcc-c++-14.2.0-1.14` 和 `libstdc++-devel-14.2.0-1
 
 候选基线为 `c2dadebafcfa02aef7f82635c889d77640580036`。阶段从 G2-D 连续执行到 G8-D。G4 仅通过 `gbs build` 使用 GBS 已有权限，使用快照 `tizen-base-dev_20261127.025007`。G4 的临时配方复用并行调度脚本，G5 在同一构建根中复用物件。G7 保持 `-stale-threshold=5` 及 R、S/N 的 5% 上限。任一阶段失败时保留首错并停止。独立产出 D 的 UNQUALIFIED 清单后只对现有候选分支提交一次普通快进推送。 [187 资源与快照依据](187_night.md)
 
-MemoryMax 为 MemAvailable 减 8 GiB 后封顶 20 GiB，按页取整。最低档为 2/2/1（10 GiB），4/4/1 需要 14 GiB，G6 需要 16 GiB。完整构建的磁盘准入为 336,578,967,135 B，运行中磁盘看门狗为 42,949,672,960 B。
+G2-D 和 G3-D 串行执行，主机 MemAvailable 至少 8 GiB 才启动，MemoryMax 为 MemAvailable 减 4 GiB 后封顶 6 GiB。G4-D 起按原规则计算，MemAvailable 减 8 GiB 后封顶 20 GiB，按页取整。最低档为 2/2/1（10 GiB），4/4/1 需要 14 GiB，G6 需要 16 GiB。完整构建的磁盘准入为 336,578,967,135 B，运行中磁盘看门狗为 42,949,672,960 B。等待中每 10 分钟重测，进入等待、启动阶段和阶段完成分别提交并推送。 [内存边界验证](../../tools/bolt/results/task190/memory-policy.json)
 <!-- stages -->
 ## 阶段与资源
 
 | 阶段 | 结论 | 耗时（秒） | MemoryMax（B） | 证据 |
 |---|---|---:|---:|---|
 | G1-D | REUSED | 1,823（187） | — | [插桩 clang SHA256](../../tools/bolt/results/task190/G1-D.json) |
-| G2-D | WAITING | — | — | — |
+| G2-D | RUNNING | — | 6442450944 | — |
 | G3-D | 待执行 | — | — | — |
 | G4-D | 待执行 | — | — | — |
 | G5-D | 待执行 | — | — | — |
 | G6-D | 待执行 | — | — | — |
 | G7-D | 待执行 | — | — | — |
 | G8-D | 待执行 | — | — | — |
+
+[阶段状态变化及准入测量](../../tools/bolt/results/task190/transitions.jsonl)
