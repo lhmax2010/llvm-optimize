@@ -34,4 +34,10 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
-| G4-preflight | RUNNING | 2026-12-03T06:35:49-08:00 | 16015466496 | — |
+| G4-preflight | STOP | 2026-12-03T06:38:38-08:00 | 16015466496 | 169.634 |
+
+G4-preflight 首错。
+
+~~~text
+error: BUG: failed to parse all 'Source' tags!
+~~~
