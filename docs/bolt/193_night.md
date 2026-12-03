@@ -39,6 +39,8 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 
 正式 G4 完成 CMake 配置，记录的编译、ThinLTO 和链接并行度为 4/4/1。旧预检日志按原 SHA256 留存，包构建收据以 GBS 的成功归档为准。 [日志归档记录](../../tools/bolt/results/task193/G4-log-selection.json)
 
+G4-D 的 PGO Ninja 门禁通过，扫描 25,940 条边，违规为 0。Ninja 已开始编译。G5 的输入图与调度脚本存在，23 项训练输入 SHA256 重新核对通过。 [门禁原文](../../tools/bolt/results/task193/G4-D-ninja-gate.json)
+
 <!-- dynamic -->
 ## 阶段与资源
 
