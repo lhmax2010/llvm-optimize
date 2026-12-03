@@ -43,6 +43,7 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
 | G4-preflight | PASS | 2026-12-03T06:48:40-08:00 | 15614795776 | 467.464 |
+| G4-D | RUNNING | 2026-12-03T06:48:45-08:00 | 16572624896 | — |
 | fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
 
 [GBS 导出和初始化收据](../../tools/bolt/results/task193/G4-preflight-proof.json)
