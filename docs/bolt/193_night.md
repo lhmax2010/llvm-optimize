@@ -31,6 +31,10 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 完整构建按 336,578,967,135 B 的磁盘线准入，磁盘看门狗为 42,949,672,960 B。内存按用户给定公式和并发档位准入，G6-D 至少 16 GiB。D 失败或 2026-12-04 04:00 PST 仍未完成时启用回退，运行中的 D 继续完成并追加 D 行。
 首次预检导出完成，预期比对遗漏了 GBS 在 spec 中追加的 `VCS: #<提交>`。已确认它是唯一的导出文本差异，修正比对后复用同一次 native 导出继续初始化。 [首次预检记录](../../tools/bolt/results/task193/G4-preflight-first.json)
 
+回退候选 `df59b817e0fccc98cecfd6f630070d02240b61a2` 在本地通过三架构展开、8/8 argv、helper 393/393、ASCII 和对外文本扫描。它保留 187 回退的 helper 和 spec，并把历史 T 清单元数据中的本机路径换成可移植标识。T 的 profile 条目、大小和 SHA256 经核对相同。缺 D 项目映射时，两种 BOLT 开关组合均按基线通过。有 T 行但资产损坏的夹具仍以非零退出。独立计时器 `llvm-opt-task193-deadline.timer` 的下次触发为 2026-12-04 04:00 PST。 [回退收据](../../tools/bolt/results/task193/fallback-prepared.json) · [语义夹具](../../tools/bolt/results/task193/fallback-static/fallback-cases.json)
+
+追加 D 行的两条路径（从初始候选或从回退继续）均通过本地合成静态夹具。原配方展开也核对了 D profile 选择、运行库排除和 BOLT 关闭。 [追加路径夹具](../../tools/bolt/results/task193/integration-path-fixture.json) · [G4 展开](../../tools/bolt/results/task193/G4-expanded-preflight.json)
+
 <!-- dynamic -->
 ## 阶段与资源
 
