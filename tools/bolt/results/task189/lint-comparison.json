@@ -1,0 +1,49 @@
+{
+  "pycodestyle_version": "2.14.0",
+  "pylint_version": "3.3.9",
+  "reviewbot_server_configuration_available": false,
+  "config": "Tool defaults with explicit empty config files, same settings on PS1 and the candidate",
+  "pycodestyle": {
+    "ps1": 1352,
+    "candidate": 1350,
+    "added": {},
+    "removed": {
+      "E231": 1,
+      "E702": 1
+    }
+  },
+  "pylint": {
+    "ps1": 585,
+    "candidate": 584,
+    "added": [
+      {
+        "type": "refactor",
+        "module": "clang-bolt-helper",
+        "obj": "verify_strip_layout",
+        "line": 917,
+        "column": 0,
+        "endLine": 917,
+        "endColumn": 23,
+        "path": "product/packaging/clang-bolt-helper.py",
+        "symbol": "too-many-locals",
+        "message": "Too many local variables (16/15)",
+        "message-id": "R0914"
+      }
+    ],
+    "removed": [
+      [
+        "C0321",
+        "multiple-statements",
+        "strip_layout.region_sha256",
+        1
+      ],
+      [
+        "C0206",
+        "consider-using-dict-items",
+        "verify_strip_layout",
+        1
+      ]
+    ]
+  },
+  "same_syntax_tree_for_whitespace_fixes": true
+}
