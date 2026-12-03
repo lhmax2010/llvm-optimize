@@ -1,0 +1,26 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index a4c5fe60cb704056283ae63db154f0be0952d5bb..bf6c87a2c01e645c7bc728a5d96347782002c1a4 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -917,8 +917,8 @@ def strip_layout(path):
+ def verify_strip_layout(before, after):
+     original, stripped = strip_layout(before), strip_layout(after)
+     require(original['entry'] == stripped['entry'], 'strip-all changed the ELF entry address')
+-    for key in ('elf_header_sha256', 'elf_header_mapping'):
+-        require(original[key] == stripped[key], 'strip-all changed ELF header: '+key)
++    for name in ('elf_header_sha256', 'elf_header_mapping'):
++        require(original[name] == stripped[name], 'strip-all changed ELF header: '+name)
+     old, new = original['program_headers'], stripped['program_headers']
+     require(len(old) == len(new), 'strip-all changed the program header count')
+     segments = []
+@@ -938,8 +938,8 @@ def verify_strip_layout(before, after):
+                 'strip-all changed LOAD %d content' % index)
+     left, right = original['allocated_sections'], stripped['allocated_sections']
+     require(left.keys() == right.keys(), 'strip-all changed the allocated section set')
+-    for name in left:
+-        require(left[name] == right[name], 'strip-all changed allocated section: '+name)
++    for name, value in left.items():
++        require(value == right[name], 'strip-all changed allocated section: '+name)
+     return {'preserved': True, 'segments': segments, 'allocated_sections': len(left)}
+ 
+ 
