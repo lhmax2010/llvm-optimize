@@ -29,16 +29,12 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 本次先做 native export，并填充 GBS profile 期望的目录。预检用一次性 spec 在实际编译开始前输出标记并退出。正式 G4 恢复 `36986ea8` 的原始 spec，沿用同一份 52,530,384 B profdata 和原门禁。只通过 `gbs build` 使用已有的 GBS 权限。 [三个完整 argv 和配置](../../tools/bolt/results/task193/gbs-command-comparison.json) · [190 G3 收据](../../tools/bolt/results/task190/G3-D-profdata.json)
 
 完整构建按 336,578,967,135 B 的磁盘线准入，磁盘看门狗为 42,949,672,960 B。内存按用户给定公式和并发档位准入，G6-D 至少 16 GiB。D 失败或 2026-12-04 04:00 PST 仍未完成时启用回退，运行中的 D 继续完成并追加 D 行。
+首次预检导出完成，预期比对遗漏了 GBS 在 spec 中追加的 `VCS: #<提交>`。已确认它是唯一的导出文本差异，修正比对后复用同一次 native 导出继续初始化。 [首次预检记录](../../tools/bolt/results/task193/G4-preflight-first.json)
+
 <!-- dynamic -->
 ## 阶段与资源
 
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
-| G4-preflight | STOP | 2026-12-03T06:38:38-08:00 | 16015466496 | 169.634 |
+| G4-preflight | RUNNING | 2026-12-03T06:39:37-08:00 | 15614795776 | — |
 | fallback | RUNNING | 2026-12-03T06:38:44-08:00 | — | — |
-
-G4-preflight 首错。
-
-~~~text
-error: BUG: failed to parse all 'Source' tags!
-~~~
