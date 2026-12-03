@@ -37,6 +37,8 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 
 预检已通过实测。GBS 成功走到 `%prep` 和 `%build` 的预检标记，随后按设计退出 86，没有进入编译。GBS 将日志移到本地仓库的 fail 归档，初版校验只查临时 `.build.log`，因此把这次完成误判为失败。已从归档核实标记、源目录以及恢复后的原 spec，复用已初始化的根进入正式 G4。 [预检标记](../../tools/bolt/results/task193/G4-preflight-sentinel.txt) · [旧校验记录](../../tools/bolt/results/task193/G4-preflight-log-check.json)
 
+正式 G4 完成 CMake 配置，记录的编译、ThinLTO 和链接并行度为 4/4/1。旧预检日志按原 SHA256 留存，包构建收据以 GBS 的成功归档为准。 [日志归档记录](../../tools/bolt/results/task193/G4-log-selection.json)
+
 <!-- dynamic -->
 ## 阶段与资源
 
@@ -47,5 +49,7 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 | fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
 
 [GBS 导出和初始化收据](../../tools/bolt/results/task193/G4-preflight-proof.json)
+
+[G4-D 完整命令](../../tools/bolt/results/task193/G4-command.json)
 
 [回退候选远端核对](../../tools/bolt/results/task193/fallback-push.json)
