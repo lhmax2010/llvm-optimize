@@ -40,5 +40,11 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
-| G4-preflight | RUNNING | 2026-12-03T06:39:37-08:00 | 15614795776 | — |
+| G4-preflight | STOP | 2026-12-03T06:47:30-08:00 | 15614795776 | 467.464 |
 | fallback | PREPARED | 2026-12-03T06:43:34-08:00 | — | — |
+
+G4-preflight 首错。
+
+~~~text
+[  456s] error: Bad exit status from /var/tmp/rpm-tmp.TVKgaN (%build)
+~~~
