@@ -1,7 +1,7 @@
 # 190 · Base-Dev 训练修复与成对 profile
 
 <!-- summary -->
-**G4-D 正在执行。** G1-D 已复用，A.cpp 冒烟通过。当前 MemAvailable 为 19,843,739,648 B，MemoryMax 为 11,253,805,056 B。 [冒烟收据](../../tools/bolt/results/task190/A-smoke.json)
+**G4-D STOP。** 成对 D profile 尚未推送。下面保留阶段首错及测量值。
 <!-- /summary -->
 
 ## 失败单元
@@ -29,10 +29,16 @@ G2-D 和 G3-D 串行执行，主机 MemAvailable 至少 8 GiB 才启动，Memory
 | G1-D | REUSED | 1,823（187） | — | [插桩 clang SHA256](../../tools/bolt/results/task190/G1-D.json) |
 | G2-D | PASS | 206.322 | 6442450944 | [阶段收据](../../tools/bolt/results/task190/G2-D.json) |
 | G3-D | PASS | 12.245 | 6442450944 | [阶段收据](../../tools/bolt/results/task190/G3-D.json) |
-| G4-D | RUNNING | — | 11253805056 | — |
+| G4-D | STOP | 28.668 | 11253805056 | [阶段收据](../../tools/bolt/results/task190/G4-D.json) |
 | G5-D | 待执行 | — | — | — |
 | G6-D | 待执行 | — | — | — |
 | G7-D | 待执行 | — | — | — |
 | G8-D | 待执行 | — | — | — |
 
 [阶段状态变化及准入测量](../../tools/bolt/results/task190/transitions.jsonl)
+
+首错原文。
+
+```text
+subprocess.CalledProcessError: Command '['/usr/bin/gbs', '-c', '/home/linhao/Toolchain/development/llvm-optimize/archive/task190/run/G4/gbs.conf', 'build', '-A', 'x86_64', '-B', '/home/linhao/Toolchain/development/llvm-optimize/archive/task190/run/G4/gbs-root', '-c', '36986ea8fb29d0a85fb48ff99494e4a060c30ed6', '--threads=1', '--define', 'jobs 2', '--define', '_smp_mflags -j2', '--define', '_costomized_smp_mflags -j2', '--define', 'mlgo_build_jobs 2', '--define', '_with_clang_pgo 1', '--define', '_without_clang_bolt 1', '--baselibs', '--style=tar', '--no-patch-export', '--upstream-branch', 'task190-generation-export', '--upstream-tag', 'upstream/22.1.8', '--spec', 'llvm.spec', '/home/linhao/Toolchain/development/llvm-optimize/archive/task190/run/G4-source']' returned non-zero exit status 1.
+```
