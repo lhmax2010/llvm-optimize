@@ -35,18 +35,16 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 
 追加 D 行的两条路径（从初始候选或从回退继续）均通过本地合成静态夹具。原配方展开也核对了 D profile 选择、运行库排除和 BOLT 关闭。 [追加路径夹具](../../tools/bolt/results/task193/integration-path-fixture.json) · [G4 展开](../../tools/bolt/results/task193/G4-expanded-preflight.json)
 
+预检已通过实测。GBS 成功走到 `%prep` 和 `%build` 的预检标记，随后按设计退出 86，没有进入编译。GBS 将日志移到本地仓库的 fail 归档，初版校验只查临时 `.build.log`，因此把这次完成误判为失败。已从归档核实标记、源目录以及恢复后的原 spec，复用已初始化的根进入正式 G4。 [预检标记](../../tools/bolt/results/task193/G4-preflight-sentinel.txt) · [旧校验记录](../../tools/bolt/results/task193/G4-preflight-log-check.json)
+
 <!-- dynamic -->
 ## 阶段与资源
 
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
-| G4-preflight | STOP | 2026-12-03T06:47:30-08:00 | 15614795776 | 467.464 |
+| G4-preflight | PASS | 2026-12-03T06:48:40-08:00 | 15614795776 | 467.464 |
 | fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
 
-G4-preflight 首错。
-
-~~~text
-[  456s] error: Bad exit status from /var/tmp/rpm-tmp.TVKgaN (%build)
-~~~
+[GBS 导出和初始化收据](../../tools/bolt/results/task193/G4-preflight-proof.json)
 
 [回退候选远端核对](../../tools/bolt/results/task193/fallback-push.json)
