@@ -1,7 +1,7 @@
 # 190 · Base-Dev 训练修复与成对 profile
 
 <!-- summary -->
-**G3-D 已通过。** G1-D 已复用，A.cpp 冒烟通过。当前 MemAvailable 为 13,983,199,232 B，MemoryMax 为 6,442,450,944 B。 [冒烟收据](../../tools/bolt/results/task190/A-smoke.json)
+**G4-D 等待准入。** G1-D 已复用，A.cpp 冒烟通过。当前 MemAvailable 为 13,675,446,272 B，MemoryMax 为 5,085,511,680 B。 [冒烟收据](../../tools/bolt/results/task190/A-smoke.json)
 <!-- /summary -->
 
 ## 失败单元
@@ -29,7 +29,7 @@ G2-D 和 G3-D 串行执行，主机 MemAvailable 至少 8 GiB 才启动，Memory
 | G1-D | REUSED | 1,823（187） | — | [插桩 clang SHA256](../../tools/bolt/results/task190/G1-D.json) |
 | G2-D | PASS | 206.322 | 6442450944 | [阶段收据](../../tools/bolt/results/task190/G2-D.json) |
 | G3-D | PASS | 12.245 | 6442450944 | [阶段收据](../../tools/bolt/results/task190/G3-D.json) |
-| G4-D | 待执行 | — | — | — |
+| G4-D | WAITING | — | 5085511680 | — |
 | G5-D | 待执行 | — | — | — |
 | G6-D | 待执行 | — | — | — |
 | G7-D | 待执行 | — | — | — |
