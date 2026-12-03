@@ -1,7 +1,7 @@
 # 193 · Base-Dev 成对 profile 夜间接续
 
 <!-- summary -->
-**D 生成链正在处理，初始候选为仅 T 行。** 候选 head `c2dadebafcfa02aef7f82635c889d77640580036`，分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`。明天 Toolchain QB 用 `tizen-base-toolchain_20261127.122133` 并加入 Gerrit 361324（keyutils）。Base-Dev QB 用 `tizen-base-dev_20261127.025007`。 Base-Dev 等 D 行或回退推送后触发。
+**仅 T 行的回退已通过验证并快进推送。** 候选 head `df59b817e0fccc98cecfd6f630070d02240b61a2`，分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`。明天 Toolchain QB 用 `tizen-base-toolchain_20261127.122133` 并加入 Gerrit 361324（keyutils）。Base-Dev QB 用 `tizen-base-dev_20261127.025007`。 此时 Base-Dev 按批次 1 构建。
 <!-- /summary -->
 
 ## 身份核对
@@ -41,10 +41,12 @@ GBS 2.1.1 已取得 repo 元数据并解析依赖。tar 模式随后试图进入
 | 阶段 | 状态 | 时间（PST） | MemoryMax（B） | 耗时（秒） |
 |---|---|---|---:|---:|
 | G4-preflight | STOP | 2026-12-03T06:47:30-08:00 | 15614795776 | 467.464 |
-| fallback | RUNNING | 2026-12-03T06:47:36-08:00 | — | — |
+| fallback | PASS | 2026-12-03T06:47:59-08:00 | — | — |
 
 G4-preflight 首错。
 
 ~~~text
 [  456s] error: Bad exit status from /var/tmp/rpm-tmp.TVKgaN (%build)
 ~~~
+
+[回退候选远端核对](../../tools/bolt/results/task193/fallback-push.json)
