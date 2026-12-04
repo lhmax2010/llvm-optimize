@@ -11,6 +11,8 @@ Regenerate after an LLVM version update, a change to source, recipe, toolchain i
 
 ## Refresh after an LLVM update
 
+Use `scripts/refresh.py` to compare pinned inputs, preflight each project, run or resume the eight capped stages, integrate the profile assets and verify the candidate. Start with [refresh.example.json](refresh.example.json) and the [maintainer workflow](../../../docs/workflow/llvm-pgo-bolt-refresh.md). The refresh driver uses the current rollout resource policy, including the separate single-threaded BOLT training budget. Its dry-run lists commands without starting GBS.
+
 1. **Choose the refresh scope.** Start from the existing manifest, compiler identity and pinned build inputs. Record version, source, recipe, toolchain and flag changes or the failed gate. Reuse assets only after the corresponding project checks pass.
 2. **Rebase and inspect.** Apply the profile recipe and integration series on the current release baseline. Inspect every overlap, preserve independent packaging fixes, and record the new commit and tree. Stop for an unresolved behavioral choice or failed static comparison.
 3. **Preflight.** Measure disk and available memory using [resource-budget.md](references/resource-budget.md), validate the staged profile and training identities, and run the helper argv switch matrix and three-architecture spec expansion. Fix input, resource or argument failures before starting the heavy build.

@@ -1,0 +1,527 @@
+#!/usr/bin/env python3
+"""Refresh independent Tizen LLVM PGO/BOLT profile pairs."""
+
+import argparse
+import configparser
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+import check_helper_argv
+from build_cleanup import remove_tree
+import manifest
+import pgo_pair
+from refresh_native import gbs_argv, inspect_runtime, native_probe, scoped
+
+
+GIB = 2**30
+DISK_BUILD, DISK_STOP = 336_578_967_135, 42_949_672_960
+HEAVY = {'instrumented-build', 'pgo-build'}
+SHORT = {'bolt-tools-relink', 'bolt-match', 'manifest'}
+BOLT_TRAIN = 'bolt-instrument-train-merge'
+STAGES = pgo_pair.STAGES
+GIT, SYSTEMD, CTL = '/usr/bin/git', '/usr/bin/systemd-run', '/usr/bin/systemctl'
+REGEN_KEYS = ('llvm_version', 'source_tree', 'recipe_sha256', 'build_conf_sha256',
+              'snapshot', 'compiler_flags', 'training_sha256')
+
+
+def admission(stage, available, disk, page=4096):
+    if stage in HEAVY:
+        reserve, maximum, floor, required = 8, 20, 10, DISK_BUILD
+    elif stage == BOLT_TRAIN:
+        reserve, maximum, floor, required = 2, 20, 16, DISK_STOP
+    elif stage in SHORT:
+        reserve, maximum, floor, required = 4, 20, 8, DISK_STOP
+    else:
+        reserve, maximum, floor, required = 4, 6, 1, DISK_STOP
+    cap = max(0, min(available - reserve * GIB, maximum * GIB)) // page * page
+    jobs = (4 if cap >= 14 * GIB else 2) if stage in HEAVY else 2 if stage in SHORT else 1
+    return {'admitted': cap >= floor * GIB and disk >= required, 'memory_max': cap,
+            'memory_floor': floor * GIB, 'memory_available': available, 'disk_available': disk,
+            'disk_required': required, 'jobs': jobs, 'thinlto_jobs': jobs, 'link_jobs': 1}
+
+
+def changes(before, after, failed):
+    missing = sorted({key for key in REGEN_KEYS if key not in before or key not in after})
+    reasons = [f'changed:{key}' for key in REGEN_KEYS if before.get(key) != after.get(key)]
+    return [*map(lambda key: f'unrecorded:{key}', missing), *reasons, *[f'failed:{name}' for name in failed]]
+
+
+def git(repo, *args):
+    argv = [GIT, '-C', str(repo), *map(str, args)]
+    for attempt in range(12):
+        result = subprocess.run(argv, text=True, capture_output=True)
+        if result.returncode == 0:
+            return result.stdout.strip()
+        if 'index.lock' not in result.stderr or attempt == 11:
+            raise RuntimeError(result.stderr.strip() or f'Git {args[0]} returned {result.returncode}')
+        time.sleep(5)
+
+
+def git_identity(repo, expected):
+    for key, value in zip(('user.name', 'user.email'), expected, strict=True):
+        if git(repo, 'config', '--local', '--get', key) != value or git(repo, 'config', '--get', key) != value:
+            raise RuntimeError(f'Incorrect repository Git identity: {key}')
+    for variable in ('GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'):
+        if not git(repo, 'var', variable).startswith(f'{expected[0]} <{expected[1]}> '):
+            raise RuntimeError(f'Effective {variable} differs from the repository identity')
+
+
+def require_ascii(packaging):
+    result = check_helper_argv.scan_packaging_ascii(packaging)
+    if result['hits']:
+        raise RuntimeError(f"Non-ASCII packaging text: {result['hits']}")
+    return result
+
+
+def verify_sysroots(rows):
+    for row in rows:
+        roots = [Path(arg.split('=', 1)[1]) for arg in row['compiler_args'] if arg.startswith('--sysroot=')]
+        if len(roots) != 1 or not any(
+            any(root.glob(pattern)) for root in roots
+            for pattern in ('usr/include/c++/*/algorithm', 'usr/include/c++/algorithm',
+                            'usr/*/include/c++/*/algorithm', 'usr/lib/gcc/*/*/include/c++/algorithm')
+        ):
+            raise RuntimeError(f"Training sysroot lacks libstdc++ headers for {row['target']}: {roots}")
+
+
+def fallback_allowed(doc, project):
+    return not any(row['project'] == project for row in doc['profiles'])
+
+
+class RefreshPipeline(pgo_pair.Pipeline):
+    """Use the existing gate and checkpoint implementation inside one capped worker."""
+
+    def __init__(self, config, output, training, contract, workspace):
+        super().__init__({**config, 'refresh_contract': contract}, output, training)
+        self.contract, self.workspace = contract, workspace
+        self.current_stage = None
+        self.approved = None
+        self.stop_disk = DISK_STOP
+
+    def admit(self, selected=(), available=None):
+        actual = self.cgroup_memory_max()
+        if self.approved is None or not self.approved['memory_floor'] <= actual <= self.approved['memory_max']:
+            raise RuntimeError('Worker cgroup MemoryMax differs from the approved allocation')
+        self.set_parallelism({key: self.approved[key] for key in ('jobs', 'thinlto_jobs', 'link_jobs')})
+        self.end = time.monotonic() + self.resources['max_seconds']
+        return True
+
+    def watchdog(self):
+        if time.monotonic() >= self.end:
+            raise RuntimeError('Stage time limit reached')
+        measured = self.measure()
+        if min(measured['disk'].values()) < DISK_STOP:
+            self.status['watchdog'] = measured
+            raise RuntimeError('Stage crossed the disk stop line')
+
+    def stage(self, name, attempt):
+        self.current_stage = name
+        if name == 'ir-train':
+            verify_sysroots(self.rows)
+            first = self.train('ir')[0]
+            scratch = attempt / 'smoke'
+            scratch.mkdir()
+            argv = first['argv'][:]
+            argv[argv.index('-o') + 1] = str(scratch / 'smoke.o')
+            receipt = {**first, 'argv': argv, 'cwd': str(scratch),
+                       'extra_env': {'LLVM_PROFILE_FILE': str(scratch / '%m-%p.profraw')}}
+            self.run(attempt, 'single-input-smoke', receipt)
+            raw = list(scratch.glob('*.profraw'))
+            if len(raw) != 1 or not raw[0].stat().st_size:
+                raise RuntimeError('Single training input did not emit a nonempty profraw')
+        outputs = super().stage(name, attempt)
+        if name in HEAVY and not (attempt / 'preflight-rpm.log').is_file():
+            raise RuntimeError('No native tar-mode build-root sentinel verified')
+        if name == 'bolt-tools-relink':
+            contract = self.contract['runtime']
+            deps = inspect_runtime(self.workspace, contract['root'], contract['programs'],
+                                   set(contract['allowed_sonames']), attempt)
+            path = attempt / 'in-root-loader.json'
+            pgo_pair.save(path, deps)
+            outputs.append(path)
+        return outputs
+
+    def run(self, attempt, label, action):
+        settings = self.contract['native'].get(self.current_stage)
+        if settings and action['argv'][0] == settings['gbs']:
+            if (attempt / 'preflight-rpm.log').exists():
+                raise RuntimeError('A stage may invoke only one native GBS build')
+            native_probe(self.workspace, settings, action['argv'], self.approved['jobs'], attempt)
+        return super().run(attempt, label, action)
+
+
+def timestamp():
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Workflow:
+    def __init__(self, path, project):
+        self.path = path.resolve()
+        self.site = pgo_pair.read(self.path)
+        self.workspace = Path(self.site['workspace']).resolve(strict=True)
+        self.work = scoped(self.workspace, self.site['state_directory'])
+        self.project, self.contract = project, self.site['projects'][project]
+        self.output = scoped(self.workspace, self.contract['output'])
+        self.state = self.work / f'{project}.json'
+        self.config = pgo_pair.read(Path(self.contract['pipeline_config']))
+        if self.config['project'] != project or self.config['snapshot'] != self.contract['qb_snapshot']:
+            raise ValueError('Project or generation/QB snapshot mismatch')
+        path = (Path(__file__).resolve().parents[1] / 'references/training-set.json'
+                if self.config['training'] == 'bundled' else Path(self.config['training']))
+        self.pipeline = RefreshPipeline(self.config, self.output, pgo_pair.read(path), self.contract, self.workspace)
+        self.digest = hashlib.sha256(json.dumps(self.site, sort_keys=True).encode()).hexdigest()
+        self.history = {'project': project, 'snapshot': self.config['snapshot'], 'config': self.digest, 'events': []}
+        if self.state.is_file():
+            self.history = pgo_pair.read(self.state)
+            if self.history['config'] != self.digest:
+                raise RuntimeError('Refresh configuration changed since the first recorded transition')
+
+    def preflight(self, dry):
+        mem, disk = pgo_pair.free_memory(), shutil.disk_usage(self.workspace).free
+        result = {'project': self.project, 'snapshot': self.config['snapshot'], 'dry_run': dry,
+                  'admission': {step: admission(step, mem, disk) for step in STAGES}}
+        if dry:
+            result['pending_checks'] = ['build configuration SHA256', 'local Git identity', 'packaging ASCII',
+                                        'training input SHA256 and libstdc++ headers']
+            return result
+        conf = Path(self.contract['build_conf'])
+        if manifest.file_identity(conf)['sha256'] != self.contract['build_conf_sha256']:
+            raise RuntimeError('Pinned build.conf SHA256 mismatch')
+        gbs_path = Path(self.pipeline.paths['gbs_config'])
+        gbs_text = gbs_path.read_text()
+        if self.config['snapshot'] not in gbs_text:
+            raise RuntimeError('GBS configuration does not mention the pinned snapshot')
+        gbs_config = configparser.ConfigParser(interpolation=None)
+        gbs_config.read_string(gbs_text)
+        used = gbs_config[gbs_config['general']['profile']]['buildconf']
+        if Path(used).resolve(strict=True) != conf.resolve(strict=True):
+            raise RuntimeError('GBS buildconf does not point at the file with the verified digest')
+        source = scoped(self.workspace, self.pipeline.paths['llvm'])
+        git_identity(source, self.site['identity'])
+        result['packaging'] = require_ascii(source / 'packaging')
+        self.pipeline.verify_inputs()
+        verify_sysroots(self.pipeline.rows)
+        return result
+
+    def plan(self):
+        result = self.pipeline.dry_run(STAGES, True)
+        result['preflight'] = self.preflight(True)
+        for stage in result['stages']:
+            name = stage['stage']
+            limit = result['preflight']['admission'][name]
+            self.pipeline.set_parallelism({k: limit[k] for k in ('jobs', 'thinlto_jobs', 'link_jobs')})
+            stage['commands'] = self.pipeline.plan()[name]
+        result['native_preflight'] = {}
+        for name, settings in self.contract.get('native', {}).items():
+            values = {'revision': '<prepared-commit>', 'checkout': settings['checkout'], 'root': settings['root'],
+                      'export': '<attempt-directory>/native-export'}
+            jobs = result['preflight']['admission'][name]['jobs']
+            result['native_preflight'][name] = {op: gbs_argv(settings, values, op, jobs) for op in ('export', 'build')}
+        result['runtime_contract'] = self.contract.get('runtime')
+        result['deadline'] = self.site.get('deadline')
+        return result
+
+    def transition(self, stage, status, **data):
+        self.history['events'].append({'at': timestamp(), 'stage': stage, 'status': status, **data})
+        pgo_pair.save(self.state, self.history, replace=True)
+        if 'evidence' in self.site:
+            self.evidence()
+
+    def evidence(self):
+        config = self.site['evidence']
+        repo = scoped(self.workspace, config['repository'])
+        ref = config['branch']
+        if git(repo, 'branch', '--show-current') != ref or git(repo, 'diff', '--cached', '--name-only'):
+            raise RuntimeError('Evidence must use a dedicated checkout without staged changes')
+        target = scoped(self.workspace, str(repo / config['directory'] / self.state.name))
+        if not target.is_relative_to(repo):
+            raise RuntimeError('Evidence path outside the dedicated checkout')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.state, target)
+        git(repo, 'add', '--', target)
+        git(repo, 'commit', '-m', f'Record {self.project} offline profile status')
+        for attempt in range(6):
+            git(repo, 'fetch', '--no-tags', config['remote'], f'refs/heads/{ref}')
+            git(repo, 'rebase', 'FETCH_HEAD')
+            try:
+                git(repo, 'push', config['remote'], f'HEAD:refs/heads/{ref}')
+                return
+            except RuntimeError as error:
+                text = str(error)
+                if attempt == 5 or not any(word in text for word in ('cannot lock ref', 'non-fast-forward', 'fetch first')):
+                    raise
+
+    def run_unit(self, stage, settings, attempt):
+        token = hashlib.sha256(str(self.state).encode()).hexdigest()[:10]
+        name = f'llvm-profile-refresh-{token}-{self.project.lower()}-{STAGES.index(stage)+1}-{attempt}.service'
+        log = self.work / f'{name}.{time.time_ns()}.log'
+        allocated = log.with_suffix('.json')
+        pgo_pair.save(allocated, settings)
+        argv = [SYSTEMD, '--user', '--wait', '--pipe', '--collect', f'--unit={name}',
+                f'--property=WorkingDirectory={self.workspace}', f'--property=MemoryMax={settings["memory_max"]}',
+                '--property=MemorySwapMax=0', '--property=CPUQuota=800%', '--property=Nice=10',
+                '--property=CPUWeight=50', '--property=IOSchedulingClass=idle', '--property=OOMPolicy=kill',
+                '--property=KillMode=control-group', sys.executable, '-B', str(Path(__file__).resolve()),
+                '--config', str(self.path), '_worker', '--project', self.project, stage, str(allocated)]
+        with log.open('xb') as out:
+            with subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, 'LC_ALL': 'C'}) as p:
+                while True:
+                    try:
+                        code = p.wait(timeout=30)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if shutil.disk_usage(self.workspace).free < DISK_STOP:
+                            subprocess.run([CTL, '--user', 'stop', name], check=True)
+                            return 'INTERRUPTED', log
+        if not code:
+            return 'PASS', log
+        oom = 'Finished with result: oom-kill' in log.read_text(errors='replace').splitlines()
+        return ('OOM' if oom else 'STOP'), log
+
+    def handle_deadline(self):
+        when = self.site.get('deadline')
+        if not when or datetime.now(timezone.utc) < datetime.fromisoformat(when):
+            return False
+        record = self.site.get('fallback')
+        if record and not any(row['stage'] == 'deadline' for row in self.history['events']):
+            source = scoped(self.workspace, record['repository'])
+            git_identity(source, self.site['identity'])
+            head = record['head']
+            if git(source, 'rev-parse', head + '^') != record['expected_parent']:
+                raise RuntimeError('Approved fallback is not a direct fast-forward of the expected head')
+            fallback_doc = json.loads(git(source, 'show', f'{head}:packaging/llvm-profiles.manifest'))
+            if not fallback_allowed(fallback_doc, self.project):
+                raise RuntimeError('Approved fallback has a profile row for the waiting project')
+            self.transition('deadline', 'FALLBACK_PREPARED', candidate=head)
+            if record.get('publish'):
+                branch = record['ref']
+                current = git(source, 'ls-remote', '--exit-code', record['remote'], branch).split()[0]
+                if current != record['expected_parent'] or not branch.startswith('refs/heads/'):
+                    raise RuntimeError('Fallback branch precondition changed')
+                git(source, 'push', record['remote'], f'{head}:{branch}')
+                if git(source, 'ls-remote', '--exit-code', record['remote'], branch).split()[0] != head:
+                    raise RuntimeError('Fallback push was not verified')
+                self.transition('deadline', 'FALLBACK_PUBLISHED', candidate=head)
+        return True
+
+    def clean_retry(self, stage):
+        locations = self.contract.get('retry_outputs', {})
+        if stage == 'bolt-tools-relink' and stage not in locations:
+            raise RuntimeError('G5 retry requires explicit paths for partial stage outputs')
+        defaults = {'bolt-match': ['clang-bolt-qualified', 'bolt-match.json'],
+                    'manifest': ['provenance.json', 'llvm-profiles.manifest',
+                                 f'{self.project}-clang.profdata.xz', f'{self.project}-clang.fdata.xz']}
+        paths = locations.get(stage, [str(self.output / x) for x in defaults.get(stage, [])])
+        keep = self.work / f'oom-{self.project}-{stage}-{time.time_ns()}'
+        keep.mkdir()
+        for i, item in enumerate(paths):
+            product = scoped(self.workspace, item)
+            if not product.is_relative_to(self.output) or product == self.output:
+                raise RuntimeError(f'Retry path is not a private stage output: {product}')
+            if product.exists():
+                product.rename(keep / f'{i}-{product.name}')
+
+    def generate(self):
+        self.preflight(False)
+        self.work.mkdir(parents=True, exist_ok=True)
+        self.output.parent.mkdir(parents=True, exist_ok=True)
+        lock = scoped(self.workspace, self.pipeline.resources['lock_path'])
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with pgo_pair.owned_lock(self.work / f'{self.project}.refresh.lock'):
+            for stage in STAGES:
+                if self.pipeline.checkpoint(stage):
+                    continue
+                prior = [row for row in self.history['events'] if row['stage'] == stage]
+                if prior and prior[-1]['status'] in ('STOP', 'INTERRUPTED', 'RUNNING', 'PASS'):
+                    raise RuntimeError(f'Inspect the incomplete {stage} receipt before resuming')
+                attempt = 2 if any(row['status'] == 'OOM' for row in prior) else 1
+                retry_memory = next((row['retry_after'] for row in reversed(prior) if row['status'] == 'OOM'), 0)
+                if attempt == 2 and prior[-1]['status'] == 'OOM':
+                    self.clean_retry(stage)
+                waiting = False
+                while True:
+                    if self.handle_deadline():
+                        self.transition(stage, 'DEADLINE')
+                        return self.history
+                    memory = pgo_pair.free_memory()
+                    settings = admission(stage, memory, shutil.disk_usage(self.workspace).free,
+                                         os.sysconf('SC_PAGESIZE'))
+                    if not settings['admitted'] or memory <= retry_memory:
+                        if not waiting:
+                            self.transition(stage, 'WAITING', allocation=settings, retry_after=retry_memory)
+                            waiting = True
+                        time.sleep(600)
+                        continue
+                    self.transition(stage, 'RUNNING', attempt=attempt, allocation=settings)
+                    status, log = self.run_unit(stage, settings, attempt)
+                    if status == 'PASS' and not self.pipeline.checkpoint(stage):
+                        status = 'STOP'
+                    if status == 'OOM' and attempt == 1 and stage in SHORT:
+                        retry_memory = max(memory, pgo_pair.free_memory())
+                        self.transition(stage, 'OOM', log=str(log), retry_after=retry_memory)
+                        self.clean_retry(stage)
+                        attempt, waiting = 2, False
+                        continue
+                    self.transition(stage, status if status != 'OOM' else 'STOP', log=str(log), attempt=attempt)
+                    cleanup = self.contract.get('watchdog_cleanup', {}).get(stage)
+                    if status == 'INTERRUPTED' and cleanup and stage in HEAVY:
+                        path = scoped(self.workspace, cleanup)
+                        if path.exists():
+                            remove_tree(self.workspace, path)
+                            self.transition(stage, 'CLEANUP', path=str(path))
+                    if status != 'PASS':
+                        return self.history
+                    break
+        return self.history
+
+    def verify(self, dry):
+        repo = scoped(self.workspace, self.contract['integration_repository'])
+        pkg = repo / 'packaging'
+        settings = self.site['verification']
+        if dry:
+            return dict(architectures=['x86_64', 'aarch64', 'armv7l'], argv_cases=8,
+                        helper_tests=settings['helper_tests'], strip_replay=settings['strip_replay'],
+                        profiles='compressed and expanded SHA256; strict T/D modes and fallback')
+        git_identity(repo, self.site['identity'])
+        require_ascii(pkg)
+        spec, helper = pkg / 'llvm.spec', pkg / 'clang-bolt-helper.py'
+        for path in pkg.rglob('*.py'):
+            compile(path.read_bytes(), str(path), 'exec')
+        cfg = pgo_pair.read(Path(settings['rpm_config']))
+        work = self.work / f'verify-{time.time_ns()}'
+        work.mkdir(parents=True)
+        for arch in ('x86_64', 'aarch64', 'armv7l'):
+            for project in ('T', 'D'):
+                macro = ['--define', '_toolchain clang'] if project == 'T' else ['--undefine', '_toolchain']
+                command = [*cfg['argv'], *cfg['base_args'], '--target', f'{arch}-tizen-linux', *macro,
+                           '--define', f'_sourcedir {pkg}', '-P', str(spec)]
+                data = subprocess.check_output(command, env={**os.environ, **cfg.get('env', {})})
+                sources = re.findall(rb'(?mi)^Source(\d*):', data)
+                if len(set(sources)) != len(sources):
+                    raise RuntimeError(f'Duplicate Source macro in {project} {arch}')
+                (work / f'{project}-{arch}.spec').write_bytes(data)
+        doc = pgo_pair.read(pkg / 'llvm-profiles.manifest')
+        for project in ('T', 'D'):
+            missing = fallback_allowed(doc, project)
+            for bolt in (False, True):
+                if not missing:
+                    manifest.validate(doc, pkg, project, True, bolt, allow_unqualified=True)
+            source_project = 'T' if missing else project
+            matrix = check_helper_argv.check(spec, helper, cfg, work / f'argv-{project}',
+                                            f'{source_project}-clang.profdata.xz', f'{source_project}-clang.fdata.xz',
+                                            'llvm-profiles.manifest')['matrix']
+            if len([key for key in matrix if key.startswith(project)]) != 4 or any(
+                    value['errors'] for key, value in matrix.items() if key.startswith(project)):
+                raise RuntimeError(f'Unexpected helper argv for {project}')
+        self.fallback_fixture(doc, pkg, helper, work)
+        for key in ('helper_tests', 'strip_replay'):
+            argv = [arg.format(repository=repo, work=work) for arg in settings[key]]
+            with (work / f'{key}.log').open('xb') as out:
+                subprocess.run(argv, cwd=repo, stdout=out, stderr=subprocess.STDOUT, check=True)
+        return {'status': 'PASS', 'project': self.project, 'work': str(work), 'argv': '8/8'}
+
+    def fallback_fixture(self, doc, pkg, helper, work):
+        absent = work / 'only-toolchain.json'
+        pgo_pair.save(absent, {**doc, 'status': 'READY', 'profiles': [row for row in doc['profiles'] if row['project'] == 'T']})
+        original = pkg / 'T-clang.profdata.xz'
+        for suffix in ('PGO', 'BOLT'):
+            output = work / f'fallback-{suffix}'
+            args = ['--bolt-profile', str(pkg / 'T-clang.fdata.xz')] if suffix == 'BOLT' else []
+            p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'D', output,
+                                original, *args], capture_output=True, check=True)
+            if b'PGO_PROFILE_FALLBACK' not in p.stdout or not (output / 'no-project-profile').is_file():
+                raise RuntimeError('Missing D mapping did not use the released baseline options')
+        corrupt = work / 'corrupt-profdata.xz'
+        corrupt.write_bytes(b'corrupt profile')
+        out = work / 'rejected-T'
+        p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'T', out, corrupt],
+                           capture_output=True)
+        if p.returncode == 0 or (out / 'no-project-profile').exists():
+            raise RuntimeError('Bad asset was accepted or treated as a missing row')
+
+    def integrate(self, dry):
+        source = scoped(self.workspace, self.contract['integration_repository'])
+        if dry:
+            return {'project': self.project, 'snapshot': self.config['snapshot'], 'tree': str(source),
+                    'manifest_status': 'UNQUALIFIED', 'remote_write': False}
+        if not all(self.pipeline.checkpoint(stage) for stage in STAGES):
+            raise RuntimeError('Integration requires all eight validated stage checkpoints')
+        git_identity(source, self.site['identity'])
+        if git(source, 'status', '--porcelain'):
+            raise RuntimeError('Integration requires a clean local checkout')
+        pkg = source / 'packaging'
+        path = pkg / 'llvm-profiles.manifest'
+        pair = pgo_pair.read(self.output / path.name)
+        if pair['status'] != 'UNQUALIFIED' or {row['project'] for row in pair['profiles']} != {self.project}:
+            raise RuntimeError('Expected an unqualified project-specific pair')
+        for bolt in (False, True):
+            manifest.validate(pair, self.output, self.project, True, bolt, allow_unqualified=True)
+        old = pgo_pair.read(path)
+        old['profiles'] = [row for row in old['profiles'] if row['project'] != self.project] + pair['profiles']
+        old['status'] = 'UNQUALIFIED'
+        old.setdefault('project_provenance', {})[self.project] = {key: pair['provenance'][key] for key in (
+            'source_identity', 'bolt_match', 'pgo_match', 'bolt_input', 'bolt_runtime')}
+        names = [f'{self.project}-clang.profdata.xz', f'{self.project}-clang.fdata.xz']
+        spec = (pkg / 'llvm.spec').read_text()
+        if any(name not in spec for name in names):
+            raise RuntimeError('The recipe must declare both project Sources')
+        for name in names:
+            shutil.copyfile(self.output / name, pkg / name)
+        pgo_pair.save(path, old, replace=True)
+        self.verify(False)
+        git(source, 'add', '--', path, *[pkg / name for name in names])
+        git(source, 'commit', '-m', f'Refresh the {self.project} LLVM PGO and BOLT profiles')
+        return {'status': 'PASS', 'revision': git(source, 'rev-parse', 'HEAD')}
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--config', type=Path)
+    sub = args.add_subparsers(dest='action', required=True)
+    check = sub.add_parser('check')
+    check.add_argument('--previous', type=Path, required=True)
+    check.add_argument('--current', type=Path, required=True)
+    check.add_argument('--failed-gate', action='append', default=[])
+    for name in ('preflight', 'generate', 'integrate', 'verify', 'report', '_worker'):
+        command = sub.add_parser(name)
+        command.add_argument('--project', choices=('T', 'D'), required=True)
+        command.add_argument('--dry-run', action='store_true')
+        if name == '_worker':
+            command.add_argument('stage', choices=STAGES)
+            command.add_argument('allocation', type=Path)
+    opts = args.parse_args()
+    try:
+        if opts.action == 'check':
+            reasons = changes(pgo_pair.read(opts.previous), pgo_pair.read(opts.current), opts.failed_gate)
+            result = {'regenerate_or_requalify': bool(reasons), 'reasons': reasons}
+        else:
+            if not opts.config:
+                args.error('--config is required for this subcommand')
+            workflow = Workflow(opts.config, opts.project)
+            if opts.action == 'generate':
+                result = workflow.plan() if opts.dry_run else workflow.generate()
+            elif opts.action == 'report':
+                result = workflow.history
+            elif opts.action == '_worker':
+                workflow.pipeline.approved = pgo_pair.read(opts.allocation)
+                workflow.pipeline.execute([opts.stage], True)
+                return
+            else:
+                result = getattr(workflow, opts.action)(opts.dry_run)
+        print(json.dumps(result, indent=2))
+        if opts.action == 'generate' and not opts.dry_run and not all(workflow.pipeline.checkpoint(s) for s in STAGES):
+            raise SystemExit(1)
+    except (OSError, RuntimeError, KeyError, ValueError, subprocess.SubprocessError) as error:
+        args.exit(1, f'STOP: {error}\n')
+
+
+if __name__ == '__main__':
+    main()

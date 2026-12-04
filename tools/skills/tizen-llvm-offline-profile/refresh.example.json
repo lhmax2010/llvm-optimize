@@ -1,0 +1,52 @@
+{
+  "workspace": "/path/to/workspace",
+  "state_directory": "/path/to/workspace/refresh-state",
+  "identity": ["Release Maintainer", "maintainer@example.invalid"],
+  "projects": {
+    "T": {
+      "pipeline_config": "/path/to/workspace/toolchain.pipeline.json",
+      "output": "/path/to/workspace/toolchain/profiles",
+      "integration_repository": "/path/to/workspace/release-source",
+      "qb_snapshot": "pinned-toolchain-snapshot",
+      "build_conf": "/path/to/workspace/toolchain/build.conf",
+      "build_conf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "native": {
+        "instrumented-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "/path/to/workspace/toolchain/gbs.conf",
+          "checkout": "/path/to/workspace/toolchain/instrumented-source",
+          "root": "/path/to/workspace/toolchain/instrumented-root",
+          "profile": "tizen_base_toolchain_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": ["mlgo_build_jobs {jobs}", "_with_clang_instrumented 1"]
+        },
+        "pgo-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "/path/to/workspace/toolchain/gbs.conf",
+          "checkout": "/path/to/workspace/toolchain/pgo-source",
+          "root": "/path/to/workspace/toolchain/pgo-root",
+          "profile": "tizen_base_toolchain_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": ["mlgo_build_jobs {jobs}", "_with_clang_pgo 1", "_without_clang_bolt 1"]
+        }
+      },
+      "runtime": {
+        "root": "/path/to/workspace/toolchain/pgo-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "programs": ["/home/abuild/offline/clang-with-relocs", "/home/abuild/offline/llvm-bolt", "/home/abuild/offline/merge-fdata"],
+        "allowed_sonames": ["ld-linux-x86-64.so.2", "libc.so.6", "libdl.so.2", "libgcc_s.so.1", "libm.so.6", "librt.so.1", "libstdc++.so.6", "libz.so.1"]
+      },
+      "retry_outputs": {
+        "bolt-tools-relink": ["/path/to/workspace/toolchain/profiles/link.original", "/path/to/workspace/toolchain/profiles/clang-with-relocs"]
+      }
+    }
+  },
+  "verification": {
+    "rpm_config": "/path/to/workspace/tizen-rpm-config.json",
+    "helper_tests": ["/usr/bin/python3", "-B", "/path/to/workspace/validation/helper-tests.py", "{repository}"],
+    "strip_replay": ["/usr/bin/python3", "-B", "/path/to/workspace/validation/strip-replay.py", "{repository}", "{work}"]
+  }
+}
