@@ -26,11 +26,24 @@ RUN = A / 'run'
 OLD_E = OLD / 'report-worktree/tools/bolt/results/task193'
 EXPECTED_HEAD = 'df59b817e0fccc98cecfd6f630070d02240b61a2'
 STAGES = ('G5-D', 'G6-D', 'G7-D', 'G8-D')
+OOM_RETRY_STAGES = frozenset(('G5-D', 'G7-D', 'G8-D'))
+GIB = 2**30
 RELINK = Path('/home/abuild/133n-bolt/clang-with-relocs')
 OVERLAY = Path('/home/abuild/133n-bolt/link.original')
 PROGRAMS = (RELINK, Path('/') / BUILD / 'bin/llvm-bolt', Path('/') / BUILD / 'bin/merge-fdata')
-PY, read, save, identity, sample, now = (common.PY, common.read, common.save, common.identity,
-                                        common.sample, common.now)
+PY, read, save, identity, now = common.PY, common.read, common.save, common.identity, common.now
+
+
+def allocation(stage, available, page):
+    cap = max(0, min(available - 4 * GIB, 20 * GIB)) // page * page
+    minimum = (16 if stage == 'G6-D' else 8) * GIB
+    return {'memory_max': cap, 'minimum': minimum, 'jobs': 2, 'thinlto_jobs': 2, 'link_jobs': 1}
+
+
+def sample(stage):
+    data = common.sample(stage)
+    data.update(allocation(stage, data['available_memory'], os.sysconf('SC_PAGESIZE')))
+    return data
 
 
 def render():
@@ -253,21 +266,24 @@ def g5():
          'private_runtime_traces': private_traces, 'reused_193_relink': True})
 
 
-def select_head():
+def integrate():
+    intent_path = E / 'D-push-intent.json'
     head = common.remote_head()
     if head != EXPECTED_HEAD:
-        raise RuntimeError(f'Candidate head changed from {EXPECTED_HEAD} to {head}')
-    return head
-
-
-def integrate():
-    select_head()
+        if not intent_path.is_file() or read(intent_path)['head'] != head:
+            raise RuntimeError(f'Candidate head changed from {EXPECTED_HEAD} to {head}')
+        save(E / 'D-push.json', {**read(intent_path), 'time': now(), 'verified_after_retry': True})
+        return
     original_push = profile.ff_push
     original_verify = profile.verify
 
     def push(source, previous, revision, log):
         if previous != EXPECTED_HEAD:
             raise RuntimeError(f'Expected {EXPECTED_HEAD} as the immediate parent, got {previous}')
+        pair = read(profile.RUN / 'paired/llvm-profiles.manifest')
+        save(intent_path, {'head': revision, 'parent': previous, 'branch': common.BRANCH,
+                          'manifest_status': pair['status'], 'D_profiles': pair['profiles'],
+                          'matching': read(E / 'G7-D-stale.json')['counts']})
         original_push(source, previous, revision, log)
 
     def verify(source, document, scratch, receipts):
@@ -288,28 +304,31 @@ def integrate():
     profile.stage_action('G8-D', 1)
 
 
-def worker(stage, jobs):
+def worker(stage, jobs, attempt):
     if stage == 'G5-D':
         g5()
         return
     profile.A, profile.RUN, profile.E = A, RUN, E
     profile.G, profile.CONFIG = RUN / 'G-profiles', RUN / 'G-config'
     if stage == 'G8-D':
+        profile.RUN = RUN / f'G8-D-attempt-{attempt}'
+        profile.RUN.mkdir()
         integrate()
     else:
         profile.stage_action(stage, jobs)
 
 
-def admission(stage):
+def admission(stage, attempt, after_oom):
     waiting = False
     with (RUN / f'{stage}-samples.jsonl').open('a') as log:
         while True:
             s = sample(stage)
             print(json.dumps(s), file=log, flush=True)
-            if s['memory_max'] >= s['minimum'] and s['disk'] >= s['disk_required']:
+            grown = after_oom is None or s['available_memory'] > after_oom
+            if grown and s['memory_max'] >= s['minimum'] and s['disk'] >= s['disk_required']:
                 return s
             if not waiting:
-                update(stage, 'WAITING', sample=s)
+                update(stage, 'WAITING', sample=s, attempt=attempt, after_oom_available=after_oom)
                 waiting = True
             time.sleep(600)
 
@@ -329,20 +348,28 @@ def first_error(stage, worker_log):
     return '\n'.join(worker_log.read_text(errors='replace').splitlines()[-12:])
 
 
-def run_stage(stage):
-    allocation = admission(stage)
-    unit = f'llvm-opt-task194-{stage.lower()}.service'
+def oom_result(path):
+    with path.open(errors='replace') as stream:
+        return next((line.strip() for line in stream if line.strip() == 'Finished with result: oom-kill'), None)
+
+
+def run_stage(stage, attempt=1, after_oom=None):
+    allocation = admission(stage, attempt, after_oom)
+    suffix = '-retry' if attempt == 2 else ''
+    unit = f'llvm-opt-task194-{stage.lower()}{suffix}.service'
     command = ['/usr/bin/systemd-run', '--user', '--wait', '--collect', '--pipe', f'--unit={unit}',
                f'--property=WorkingDirectory={A}', f'--property=MemoryMax={allocation["memory_max"]}',
                '--property=MemorySwapMax=0', '--property=CPUQuota=800%', '--property=Nice=10',
                '--property=CPUWeight=50', '--property=IOSchedulingClass=idle', '--property=KillMode=control-group',
-               PY, '-uB', str(Path(__file__).resolve()), 'worker', stage, str(allocation['jobs'])]
-    update(stage, 'RUNNING', sample=allocation, unit=unit)
+               '--property=OOMPolicy=kill',
+               PY, '-uB', str(Path(__file__).resolve()), 'worker', stage, str(allocation['jobs']), str(attempt)]
+    update(stage, 'RUNNING', sample=allocation, unit=unit, attempt=attempt)
     start = time.monotonic()
-    log = RUN / f'{stage}.service.log'
+    log = RUN / f'{stage}{suffix}.service.log'
     hit = None
     with log.open('xb') as out:
-        proc = subprocess.Popen(command, cwd=A, stdout=out, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(command, cwd=A, stdout=out, stderr=subprocess.STDOUT,
+                                env={**os.environ, 'LC_ALL': 'C'})
         while True:
             try:
                 rc = proc.wait(timeout=30)
@@ -353,17 +380,36 @@ def run_stage(stage):
                     hit = s
                     subprocess.run(['/usr/bin/systemctl', '--user', 'stop', unit], check=True)
     row = {'sample': allocation, 'unit': unit, 'log': identity(log), 'returncode': rc,
-           'seconds': round(time.monotonic() - start, 3), 'watchdog': hit}
+           'seconds': round(time.monotonic() - start, 3), 'watchdog': hit, 'attempt': attempt}
     if hit:
         status = 'INTERRUPTED'
         row['first_error'] = f"Disk watchdog: {hit['disk']} B < {common.DISK_WATCHDOG} B"
+    elif rc and (oom := oom_result(log)):
+        row['first_error'] = oom
+        row['oom_sample'] = sample(stage)
+        status = 'OOM' if stage in OOM_RETRY_STAGES and attempt == 1 else 'STOP'
     elif rc:
         status = 'STOP'
         row['first_error'] = first_error(stage, log)
     else:
         status = 'PASS'
     update(stage, status, **row)
-    return status
+    return status, row
+
+
+def preserve_oom_outputs(stage):
+    # Keep original evidence and free the usual output names for the sole retry.
+    archive = RUN / 'oom-attempts' / stage
+    archive.mkdir(parents=True)
+    outputs = {
+        'G5-D': (RUN / 'G-config', RUN / 'G-profiles'),
+        'G7-D': (RUN / 'G-profiles/clang-bolt-qualified', RUN / 'G-profiles/bolt-match.log',
+                 E / 'G7-D-stale.json'),
+        'G8-D': (),  # Each attempt has its own worktree and output directory.
+    }
+    for path in outputs[stage]:
+        if path.exists():
+            path.rename(archive / path.name)
 
 
 def main():
@@ -372,7 +418,13 @@ def main():
         if (state := E / f'{stage}-state.json').is_file() and read(state)['status'] == 'PASS':
             continue
         try:
-            if run_stage(stage) != 'PASS':
+            status, row = run_stage(stage)
+            if status == 'OOM':
+                save(E / f'{stage}-first-oom.json', row)
+                preserve_oom_outputs(stage)
+                threshold = max(row['sample']['available_memory'], row['oom_sample']['available_memory'])
+                status, _ = run_stage(stage, attempt=2, after_oom=threshold)
+            if status != 'PASS':
                 return
         except Exception as error:
             update(stage, 'STOP', first_error=str(error))
@@ -383,6 +435,6 @@ if __name__ == '__main__':
     if sys.argv[1] == 'diagnose':
         diagnose()
     elif sys.argv[1] == 'worker':
-        worker(sys.argv[2], int(sys.argv[3]))
+        worker(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
     else:
         main()

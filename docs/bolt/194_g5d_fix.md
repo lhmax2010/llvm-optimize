@@ -1,7 +1,7 @@
 # 194 · G5-D 运行时依赖核对与 D profile 接续
 
 <!-- summary -->
-**G5-D WAITING。** 当前候选仍为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
+**G5-D RUNNING。** 当前候选仍为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
 <!-- /summary -->
 
 ## 193 的失败原因
@@ -20,11 +20,11 @@ T 实物正例通过。D 的 clang、llvm-bolt、merge-fdata 各自解析的依�
 
 193 的 G4-D 收据登记了 clang RPM 的 SHA256，没有单独登记构建目录中的 clang ELF 全文件 SHA256。194 复核该 RPM 和成功日志的 SHA256，并把 RPM 提取的 clang-22 与构建树内 clang-22 的 `.text` 大小和 SHA256 逐项核对。实际将用于 BOLT 的 `clang-with-relocs` 用 193 独立重链收据核对全文件 SHA256，同时核对两个 BOLT 工具及插桩归档。G5 复用这些成品，只接续依赖收集。 [G4 与重链产物收据](../../tools/bolt/results/task194/G4-D-reuse.json)
 
-G5 至 G8 串行，按 193 规则保留 8 GiB 并按页对齐，MemoryMax 上限 20 GiB，G5、G7、G8 下限 10 GiB，G6 下限 16 GiB 且仅用一个 BOLT 插桩线程。工作单元 swap 为 0，CPUQuota 800%，Nice 10，CPUWeight 50，IO idle。磁盘看门狗 42,949,672,960 B。每次等候、开始、完成或停止都记录状态。候选集成只允许以已核对的回退 head 为直接父提交，D 行维持 `UNQUALIFIED`，T 行逐项不变。
+G5 至 G8 串行。按 194 修正，MemoryMax 从 MemAvailable 中扣除 4 GiB 后按页向下对齐，上限 20 GiB。G5、G7、G8 下限 8 GiB，编译、ThinLTO、链接并行度为 2/2/1。只有 systemd 确认的 cgroup OOM 才保留首轮产物与原始日志，等 MemAvailable 超过该轮开始和退出时的读数后重试一次。G6 下限 16 GiB，即主机至少 20 GiB，BOLT 插桩只用一个线程。 [实际 cgroup OOM 夹具](../../tools/bolt/results/task194/cgroup-oom-fixture.txt)工作单元 swap 为 0，CPUQuota 800%，Nice 10，CPUWeight 50，IO idle。磁盘看门狗 42,949,672,960 B。每次等候、开始、完成或停止都记录状态。候选集成只允许以已核对的回退 head 为直接父提交，D 行维持 `UNQUALIFIED`，T 行逐项不变。
 
 <!-- dynamic -->
 ## 阶段状态
 
 | 阶段 | 状态 | PST 时间 | MemAvailable（B） | MemoryMax（B） | 可用磁盘（B） | 耗时（秒） |
 |---|---|---|---:|---:|---:|---:|
-| G5-D | WAITING | 2026-12-03T19:35:20-08:00 | 17244782592 | 8654848000 | 325980708864 | — |
+| G5-D | RUNNING | 2026-12-03T20:02:57-08:00 | 16476311552 | 12181344256 | 310551965696 | — |
