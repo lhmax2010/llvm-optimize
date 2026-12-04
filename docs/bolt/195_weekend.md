@@ -1,7 +1,7 @@
 # 195 · Base-Dev profile 与批次 2 周末计划
 
 <!-- summary -->
-D 成对 profile 已快进推送，head `2cc2f3c439f087f54492d2aa6802d7d68a53149a`。 周一用户需要在 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 上按此 head 核对构建。Toolchain 快照 `tizen-base-toolchain_20261127.122133`，加入 Gerrit 361324。Base-Dev 快照 `tizen-base-dev_20261127.025007`。 B 完成后使用这里更新的最终 head。
+最终基线候选已推送，head `6b06e0a95b49faecbe305481784e7f077a0e116b`。 周一用户需要在 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` 上按此 head 核对构建。Toolchain 快照 `tizen-base-toolchain_20261127.122133`，加入 Gerrit 361324。Base-Dev 快照 `tizen-base-dev_20261127.025007`。
 <!-- /summary -->
 
 195 接管 194 的等待时，194 的 G5-D 已通过，G6-D 尚未开始。195 重用原合并 profdata `0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b`、重链 clang 和同构建根的私有运行库。两个接续服务没有重叠运行。 [194 的 G5 和准入记录](194_g5d_fix.md)
@@ -27,7 +27,7 @@ G7-D `-stale-threshold=5`，R=0.005088%，S/N=0.000000%。
 
 ## B：最终基线
 
-状态 **RUNNING**。
+状态 **PASS**。
 
 基线 `d690b3a182db27ea100b574c5b31c352ffc90aef`，对照旧基线 `c30757b915c42602195df330a15fd8d1aad9142f`。
 
@@ -36,6 +36,9 @@ G7-D `-stale-threshold=5`，R=0.005088%，S/N=0.000000%。
 
 No Clang build-input changes; no new V-T build needed on the baseline delta alone.
 [完整基线差异](../../tools/bolt/results/task195/baseline.diff)
+
+旧 head `2cc2f3c439f087f54492d2aa6802d7d68a53149a` 保存在 `refs/retained/llvm-pgo-bolt-2cc2f3c4`。
+[B 静态检查](../../tools/bolt/results/task195/candidate-static-checks.json) · [带 lease 的推送结果](../../tools/bolt/results/task195/B-published.json)
 
 ## C：评审材料
 
