@@ -42,26 +42,7 @@ No Clang build-input changes; no new V-T build needed on the baseline delta alon
 
 ## C：评审材料
 
-状态 **STOP**。
-
-C 首错
-
-~~~text
-Running as unit: llvm-opt-task195-c.service; invocation ID: 609185a80e6a42f99b3867d251828a3d
-Traceback (most recent call last):
-  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task195/release195.py", line 221, in <module>
-    {'baseline': lambda: print(json.dumps(baseline(), indent=2)), 'B': publish_candidate, 'C': prep}[sys.argv[1]]()
-  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task195/release195.py", line 191, in prep
-    assert git(src, 'diff', '--name-only', test + '^', test) == 'packaging/llvm.spec'
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError
-Finished with result: exit-code
-Main processes terminated with: code=exited/status=1
-Service runtime: 255ms
-CPU time consumed: 244ms
-Memory peak: 512.0K
-Memory swap peak: 0B
-~~~
+状态 **RUNNING**。
 
 ## D：LLVM 更新工作流
 
