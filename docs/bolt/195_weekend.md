@@ -29,6 +29,14 @@ G7-D `-stale-threshold=5`，R=0.005088%，S/N=0.000000%。
 
 状态 **RUNNING**。
 
+基线 `d690b3a182db27ea100b574c5b31c352ffc90aef`，对照旧基线 `c30757b915c42602195df330a15fd8d1aad9142f`。
+
+- Gerrit 364463 PS3 `d8c2616de0e78918ea0c8540f26262b1b430f1fc`，MERGED。
+- Gerrit 363570 PS4 `d690b3a182db27ea100b574c5b31c352ffc90aef`，MERGED。
+
+No Clang build-input changes; no new V-T build needed on the baseline delta alone.
+[完整基线差异](../../tools/bolt/results/task195/baseline.diff)
+
 ## C：评审材料
 
 状态 **等待 B**。

@@ -1,0 +1,45 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 18fd7ab3123c..bf6c87a2c01e 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -891,7 +891,8 @@ def strip_layout(path):
+                     low, high = max(start, low), min(end, high)
+                     if low < high:
+                         digest.update(image[cursor:low])
+-                        digest.update(b'\0'*(high-low)); cursor = high
++                        digest.update(b'\0'*(high-low))
++                        cursor = high
+                 digest.update(image[cursor:end])
+             return digest.hexdigest()
+ 
+@@ -916,8 +917,8 @@ def strip_layout(path):
+ def verify_strip_layout(before, after):
+     original, stripped = strip_layout(before), strip_layout(after)
+     require(original['entry'] == stripped['entry'], 'strip-all changed the ELF entry address')
+-    for key in ('elf_header_sha256', 'elf_header_mapping'):
+-        require(original[key] == stripped[key], 'strip-all changed ELF header: '+key)
++    for name in ('elf_header_sha256', 'elf_header_mapping'):
++        require(original[name] == stripped[name], 'strip-all changed ELF header: '+name)
+     old, new = original['program_headers'], stripped['program_headers']
+     require(len(old) == len(new), 'strip-all changed the program header count')
+     segments = []
+@@ -937,8 +938,8 @@ def verify_strip_layout(before, after):
+                 'strip-all changed LOAD %d content' % index)
+     left, right = original['allocated_sections'], stripped['allocated_sections']
+     require(left.keys() == right.keys(), 'strip-all changed the allocated section set')
+-    for name in left:
+-        require(left[name] == right[name], 'strip-all changed allocated section: '+name)
++    for name, value in left.items():
++        require(value == right[name], 'strip-all changed allocated section: '+name)
+     return {'preserved': True, 'segments': segments, 'allocated_sections': len(left)}
+ 
+ 
+@@ -1874,7 +1875,7 @@ def disk_diagnose(step, log, error=None, build=None, work=None, root=None):
+     cause = 'disk' if evidence else ('unconfirmed' if available else 'unknown')
+     value = {'cause': cause, 'step': step, 'free_bytes': None}
+     if cause == 'unknown':
+-        value.update(used_bytes=None,reason='log unavailable; cause cannot be determined')
++        value.update(used_bytes=None, reason='log unavailable; cause cannot be determined')
+     try:
+         build, work, root = disk_context(build, work, root)
+         target = root/'usr/bin' if root and step == 'install' else work
