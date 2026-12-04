@@ -10,6 +10,15 @@
 
 G6-D 保留 2 GiB、需要至少 16 GiB MemoryMax、BOLT 单线程。G7 和 G8 保留 4 GiB、至少 8 GiB。B 在 A 已推送时开始。若 A 至 2026-12-06 20:00 PST 尚未推送，B 以届时候选开始，并保留原 head。只做静态检查，不启动 V-T。C 只准备本地发布系列。
 
+
+G6-D 的实测 cgroup 峰值约 15.9 GiB，23 项训练均得到样本。G8 添加了 D 的两种 PGO 开关映射，保持 `UNQUALIFIED`。T 行不变，删除 D 行的临时夹具仍按批次 1，错误资产仍被拒绝。D 的原始 profdata 为 52,530,384 B，fdata 为 190,871,634 B。 [八组合与回退证据](../../tools/bolt/results/task194/integration-1/D-integration-static.json) · [A 收据](../../tools/bolt/results/task194/D-push.json)
+
+记录控制进程曾因 `bolt-v4` 并发写入和低内存配额退出。已加入远端 ref 冲突重试，并接管原 B 子单元继续收集证据。C 首轮前置核对漏计了 QB 测试提交对 helper 状态策略的改动。重放回退提交时恢复 READY 检查，保留缺项目行回退，再以两种 manifest 状态和完整静态套件验证。 [C 首轮原文](../../tools/bolt/results/task195/C-first-attempt.log)
+
+刷新工作流通过 82 项单测。T/D 各完成八阶段 dry-run，含 G1/G4 原生导出及预检计划，没有启动 GBS。新刷新驱动的实际完整构建未在本任务执行。 [dry-run 汇总](../../tools/bolt/results/task195/workflow-dry-run.json) · [工作流提交与测试收据](../../tools/bolt/results/task195/workflow-verification.json)
+
+本周末没有访问 QB。周一待 QB 和基准测试通过后，才使用本地独立 READY 提交。按本次基线 diff 判断，无需因这几处 helper 风格变动单独做 V-T。
+
 <!-- dynamic -->
 ## A：D 生成
 
@@ -49,4 +58,5 @@ No Clang build-input changes; no new V-T build needed on the baseline delta alon
 
 ## D：LLVM 更新工作流
 
-刷新工具和离线夹具在开发中。
+刷新工具、英文维护手册和离线夹具已交付。
+[工作流](../workflow/llvm-pgo-bolt-refresh.md) · [测试原文](../../tools/bolt/results/task195/workflow-tests.log)
