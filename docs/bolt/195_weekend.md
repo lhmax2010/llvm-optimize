@@ -42,7 +42,7 @@ No Clang build-input changes; no new V-T build needed on the baseline delta alon
 
 ## C：评审材料
 
-状态 **等待 B**。
+状态 **RUNNING**。
 
 ## D：LLVM 更新工作流
 
