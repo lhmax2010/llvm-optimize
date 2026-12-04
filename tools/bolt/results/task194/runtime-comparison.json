@@ -1,0 +1,318 @@
+{
+  "old_D_trace": {
+    "argv": [
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "--library-path",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+      "--list",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G-profiles/clang-with-relocs"
+    ],
+    "stdout": "\tlinux-vdso.so.1 (0x00007605c6674000)\n\tlibrt.so.1 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/librt.so.1 (0x00007605c6667000)\n\tlibdl.so.2 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libdl.so.2 (0x00007605c6662000)\n\tlibm.so.6 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libm.so.6 (0x00007605bed50000)\n\tlibz.so.1 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libz.so.1 (0x00007605bed36000)\n\tlibstdc++.so.6 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libstdc++.so.6 (0x00007605bea00000)\n\tlibgcc_s.so.1 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libgcc_s.so.1 (0x00007605bed09000)\n\tlibc.so.6 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libc.so.6 (0x00007605be852000)\n\t/lib64/ld-linux-x86-64.so.2 => /home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2 (0x00007605c6676000)\n"
+  },
+  "t_receipt": {
+    "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G5/runtime-artifacts.json",
+    "bytes": 1880,
+    "sha256": "9f21417d07574148fd4ecb38628a9190b224b5932b86c8c6db2597416b752672"
+  },
+  "T_positive_trace": {
+    "argv": [
+      "/usr/bin/bwrap",
+      "--unshare-user",
+      "--uid",
+      "1000",
+      "--gid",
+      "1000",
+      "--cap-drop",
+      "ALL",
+      "--unshare-pid",
+      "--unshare-net",
+      "--ro-bind",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0",
+      "/",
+      "--proc",
+      "/proc",
+      "--dev",
+      "/dev",
+      "--ro-bind",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-profiles/clang-with-relocs",
+      "/home/abuild/133n-bolt/link.original",
+      "--ro-bind",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs",
+      "/usr/lib64",
+      "--chdir",
+      "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build",
+      "--clearenv",
+      "--setenv",
+      "LC_ALL",
+      "C",
+      "/usr/lib64/ld-linux-x86-64.so.2",
+      "--inhibit-cache",
+      "--library-path",
+      "/usr/lib64",
+      "--list",
+      "/home/abuild/133n-bolt/link.original"
+    ],
+    "stdout": "\tlinux-vdso.so.1 (0x00007848f8995000)\n\tlibrt.so.1 => /usr/lib64/librt.so.1 (0x00007848f8988000)\n\tlibdl.so.2 => /usr/lib64/libdl.so.2 (0x00007848f8983000)\n\tlibm.so.6 => /usr/lib64/libm.so.6 (0x00007848f88a0000)\n\tlibz.so.1 => /usr/lib64/libz.so.1 (0x00007848f8889000)\n\tlibstdc++.so.6 => /usr/lib64/libstdc++.so.6 (0x00007848f0c00000)\n\tlibgcc_s.so.1 => /usr/lib64/libgcc_s.so.1 (0x00007848f885b000)\n\tlibc.so.6 => /usr/lib64/libc.so.6 (0x00007848f0a24000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007848f8997000)\n",
+    "stderr": "",
+    "returncode": 0
+  },
+  "D_namespace_traces": [
+    {
+      "argv": [
+        "/usr/bin/bwrap",
+        "--unshare-user",
+        "--uid",
+        "1000",
+        "--gid",
+        "1000",
+        "--cap-drop",
+        "ALL",
+        "--unshare-pid",
+        "--unshare-net",
+        "--ro-bind",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "/",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--chdir",
+        "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build",
+        "--clearenv",
+        "--setenv",
+        "LC_ALL",
+        "C",
+        "/usr/lib64/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--library-path",
+        "/usr/lib64",
+        "--list",
+        "/home/abuild/133n-bolt/clang-with-relocs"
+      ],
+      "stdout": "\tlinux-vdso.so.1 (0x000074c5d6a2b000)\n\tlibrt.so.1 => /usr/lib64/librt.so.1 (0x000074c5d6a1e000)\n\tlibdl.so.2 => /usr/lib64/libdl.so.2 (0x000074c5d6a19000)\n\tlibm.so.6 => /usr/lib64/libm.so.6 (0x000074c5d6969000)\n\tlibz.so.1 => /usr/lib64/libz.so.1 (0x000074c5d694f000)\n\tlibstdc++.so.6 => /usr/lib64/libstdc++.so.6 (0x000074c5cec00000)\n\tlibgcc_s.so.1 => /usr/lib64/libgcc_s.so.1 (0x000074c5d6920000)\n\tlibc.so.6 => /usr/lib64/libc.so.6 (0x000074c5cea52000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x000074c5d6a2d000)\n",
+      "stderr": "",
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/usr/bin/bwrap",
+        "--unshare-user",
+        "--uid",
+        "1000",
+        "--gid",
+        "1000",
+        "--cap-drop",
+        "ALL",
+        "--unshare-pid",
+        "--unshare-net",
+        "--ro-bind",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "/",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--chdir",
+        "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build",
+        "--clearenv",
+        "--setenv",
+        "LC_ALL",
+        "C",
+        "/usr/lib64/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--library-path",
+        "/usr/lib64",
+        "--list",
+        "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/bin/llvm-bolt"
+      ],
+      "stdout": "\tlinux-vdso.so.1 (0x000078a25968a000)\n\tlibrt.so.1 => /usr/lib64/librt.so.1 (0x000078a25967d000)\n\tlibdl.so.2 => /usr/lib64/libdl.so.2 (0x000078a259678000)\n\tlibm.so.6 => /usr/lib64/libm.so.6 (0x000078a256f50000)\n\tlibz.so.1 => /usr/lib64/libz.so.1 (0x000078a25965e000)\n\tlibstdc++.so.6 => /usr/lib64/libstdc++.so.6 (0x000078a256c00000)\n\tlibgcc_s.so.1 => /usr/lib64/libgcc_s.so.1 (0x000078a25962f000)\n\tlibc.so.6 => /usr/lib64/libc.so.6 (0x000078a256a52000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x000078a25968c000)\n",
+      "stderr": "",
+      "returncode": 0
+    },
+    {
+      "argv": [
+        "/usr/bin/bwrap",
+        "--unshare-user",
+        "--uid",
+        "1000",
+        "--gid",
+        "1000",
+        "--cap-drop",
+        "ALL",
+        "--unshare-pid",
+        "--unshare-net",
+        "--ro-bind",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "/",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--chdir",
+        "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build",
+        "--clearenv",
+        "--setenv",
+        "LC_ALL",
+        "C",
+        "/usr/lib64/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--library-path",
+        "/usr/lib64",
+        "--list",
+        "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/bin/merge-fdata"
+      ],
+      "stdout": "\tlinux-vdso.so.1 (0x00007af8aa9d3000)\n\tlibrt.so.1 => /usr/lib64/librt.so.1 (0x00007af8aa927000)\n\tlibdl.so.2 => /usr/lib64/libdl.so.2 (0x00007af8aa922000)\n\tlibm.so.6 => /usr/lib64/libm.so.6 (0x00007af8aa872000)\n\tlibz.so.1 => /usr/lib64/libz.so.1 (0x00007af8aa858000)\n\tlibstdc++.so.6 => /usr/lib64/libstdc++.so.6 (0x00007af8aa400000)\n\tlibgcc_s.so.1 => /usr/lib64/libgcc_s.so.1 (0x00007af8aa829000)\n\tlibc.so.6 => /usr/lib64/libc.so.6 (0x00007af8aa67b000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007af8aa9d5000)\n",
+      "stderr": "",
+      "returncode": 0
+    }
+  ],
+  "libraries": {
+    "ld-linux-x86-64.so.2": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/ld-linux-x86-64.so.2",
+        "bytes": 251728,
+        "sha256": "7f937712d3dbebe4dce08fda30c8699c8245a3d5ddf45aebf1b211f7cc1b4ab1"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+        "bytes": 251728,
+        "sha256": "53bcc512d32cb9606c01ffb752bdde16fb40701f7f5d627dc2f3ef1b38e1a7d7"
+      },
+      "same_sha256": false
+    },
+    "libc.so.6": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libc.so.6",
+        "bytes": 1921456,
+        "sha256": "b85a14200fb945687c994f2c9b859533909beb2c0a1d334ab104340e43608c2f"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libc.so.6",
+        "bytes": 1728864,
+        "sha256": "a86b5fed28ab02188873efa52b0220f4af9c4b80fbd974db4b03bf3acffee254"
+      },
+      "same_sha256": false
+    },
+    "libdl.so.2": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libdl.so.2",
+        "bytes": 14384,
+        "sha256": "cfbbd33d6abc0e8af5848811fb66c6d0e7f5ae01a47d91ebd2e0b7997f46cd48"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libdl.so.2",
+        "bytes": 14384,
+        "sha256": "a317a42ea2116546f84d90c92915d69957b3bc84d4bfd230979e40eb2f5bc135"
+      },
+      "same_sha256": false
+    },
+    "libgcc_s.so.1": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libgcc_s.so.1",
+        "bytes": 179440,
+        "sha256": "38103b33a959160e9b597183596584ce618168a13c70b476e8a5537cb685a03b"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libgcc_s.so.1",
+        "bytes": 178800,
+        "sha256": "06c7f757ce4996f3a2f3d8a008415d82e21e346af8b64e943eff214d4a2e025a"
+      },
+      "same_sha256": false
+    },
+    "libm.so.6": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libm.so.6",
+        "bytes": 923832,
+        "sha256": "4a97789c8e201292b6cdf64b192531040891cd24ac3839f3cbbae7de14617f78"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libm.so.6",
+        "bytes": 714936,
+        "sha256": "1e12231e8b658821178b54ef702ae185993c52d1896a35f321f5c79061e1ea86"
+      },
+      "same_sha256": false
+    },
+    "librt.so.1": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/librt.so.1",
+        "bytes": 14520,
+        "sha256": "a5ae46ce1071f63ef8de7cde80ad00ef4d8714a8e456efe80413d62a810b00e2"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/librt.so.1",
+        "bytes": 14520,
+        "sha256": "20a5eaac178cde046481e49562e987716617ddeec715b1d02fc060ee30922185"
+      },
+      "same_sha256": false
+    },
+    "libstdc++.so.6": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libstdc++.so.6",
+        "bytes": 2497424,
+        "sha256": "cb5a7ba954d6c0793e72255af0e3703cab94cb2fb320ec9cc1838439a657a4a8"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libstdc++.so.6.0.33",
+        "bytes": 2497424,
+        "sha256": "11a8a7c2902270a611db7251d7720d740c3836639a0458f38cd1b7b3e4a854c9"
+      },
+      "same_sha256": false
+    },
+    "libz.so.1": {
+      "T": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libz.so.1",
+        "bytes": 92040,
+        "sha256": "dd2dcabb489dc13a5bf9c195de8a6dce10fe1983e62270a4727b7341a182fe39"
+      },
+      "D": {
+        "path": "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/libz.so.1.3.1",
+        "bytes": 100464,
+        "sha256": "f8af46c4095346f21a005d0159a1b157522068c8c9cb1b6ee052e1e46c95a49e"
+      },
+      "same_sha256": false
+    }
+  },
+  "negative_NEEDED": "\nDynamic section at offset 0x2f20 contains 9 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libtinfo.so.6]\n 0x0000000000000004 (HASH)               0x400220\n 0x000000006ffffef5 (GNU_HASH)           0x400230\n 0x0000000000000005 (STRTAB)             0x400268\n 0x0000000000000006 (SYMTAB)             0x400250\n 0x000000000000000a (STRSZ)              15 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000015 (DEBUG)              0x0\n 0x0000000000000000 (NULL)               0x0\n",
+  "negative": {
+    "argv": [
+      "/usr/bin/bwrap",
+      "--unshare-user",
+      "--uid",
+      "1000",
+      "--gid",
+      "1000",
+      "--cap-drop",
+      "ALL",
+      "--unshare-pid",
+      "--unshare-net",
+      "--ro-bind",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task193/run/G4/gbs-root/local/BUILD-ROOTS/scratch.x86_64.0",
+      "/",
+      "--proc",
+      "/proc",
+      "--dev",
+      "/dev",
+      "--ro-bind",
+      "/home/linhao/Toolchain/development/llvm-optimize/archive/task194/verify/negative-elf",
+      "/home/abuild/133n-bolt/link.original",
+      "--chdir",
+      "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build",
+      "--clearenv",
+      "--setenv",
+      "LC_ALL",
+      "C",
+      "/usr/lib64/ld-linux-x86-64.so.2",
+      "--inhibit-cache",
+      "--library-path",
+      "/usr/lib64",
+      "--list",
+      "/home/abuild/133n-bolt/link.original"
+    ],
+    "stdout": "\tlinux-vdso.so.1 (0x00007791a473c000)\n\tlibtinfo.so.6 => /usr/lib64/libtinfo.so.6 (0x00007791a4700000)\n\tlibc.so.6 => /usr/lib64/libc.so.6 (0x00007791a4552000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007791a473e000)\n",
+    "stderr": "",
+    "returncode": 0,
+    "rejection": "Unexpected runtime dependency: \tlibtinfo.so.6 => /usr/lib64/libtinfo.so.6 (0x00007791a4700000)"
+  },
+  "escape_rejection": "Runtime dependency escapes the build root: libz.so.1 => /usr/lib64/libz.so.1 (0x1)",
+  "external_rejection": "Unexpected runtime dependency: libz.so.1 => /home/linhao/Toolchain/development/llvm-optimize/archive/task160/run/G-config/bolt-runtime-libs/libz.so.1 (0x1)"
+}
