@@ -42,7 +42,10 @@ No Clang build-input changes; no new V-T build needed on the baseline delta alon
 
 ## C：评审材料
 
-状态 **RUNNING**。
+状态 **PASS**。
+
+本地 `final-prep` 为 `57e376feb51430564c7ecc57dfdcb14428dcaba5`。READY 提交为 `3cf736384fb9b0fe8c63103f7ddf9500f674ccd8`。
+[评审材料](195_review_packet.md)
 
 ## D：LLVM 更新工作流
 
