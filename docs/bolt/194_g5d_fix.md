@@ -1,7 +1,7 @@
 # 194 · G5-D 运行时依赖核对与 D profile 接续
 
 <!-- summary -->
-**本地运行时依赖检查已验证。** 当前候选为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
+**G5-D WAITING。** 当前候选仍为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
 <!-- /summary -->
 
 ## 193 的失败原因
@@ -27,3 +27,4 @@ G5 至 G8 串行，按 193 规则保留 8 GiB 并按页对齐，MemoryMax 上限
 
 | 阶段 | 状态 | PST 时间 | MemAvailable（B） | MemoryMax（B） | 可用磁盘（B） | 耗时（秒） |
 |---|---|---|---:|---:|---:|---:|
+| G5-D | WAITING | 2026-12-03T19:35:20-08:00 | 17244782592 | 8654848000 | 325980708864 | — |
