@@ -1,7 +1,7 @@
 # 194 · G5-D 运行时依赖核对与 D profile 接续
 
 <!-- summary -->
-**G7-D RUNNING。** 当前候选仍为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
+**G7-D PASS。** 当前候选仍为仅 T 行的回退 `df59b817e0fccc98cecfd6f630070d02240b61a2`。 Base-Dev QB 分支 `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2`，快照 `tizen-base-dev_20261127.025007`。 当前 head 的 Base-Dev 使用批次 1 配置。
 <!-- /summary -->
 
 ## 193 的失败原因
@@ -29,8 +29,12 @@ G5 至 G8 串行。按 194 修正，MemoryMax 从 MemAvailable 中扣除 4 GiB �
 |---|---|---|---:|---:|---:|---:|
 | G5-D | PASS | 2026-12-03T20:03:10-08:00 | 16476311552 | 12181344256 | 310551965696 | 3.766 |
 | G6-D | PASS | 2026-12-04T07:34:31-08:00 | 24280797184 | 21474836480 | 134363238400 | 360.471 |
-| G7-D | RUNNING | 2026-12-04T07:34:37-08:00 | 25553170432 | 21258203136 | 131295555584 | — |
+| G7-D | PASS | 2026-12-04T07:35:24-08:00 | 25553170432 | 21258203136 | 131295555584 | 41.903 |
 
 [G5 产物与运行时库](../../tools/bolt/results/task194/G5-D-handoff.json)
 
 [G6 合并收据](../../tools/bolt/results/task194/G6-D-fdata.json)
+
+[G7 过期门禁](../../tools/bolt/results/task194/G7-D-stale.json)
+
+BOLT stale 门禁 `-stale-threshold=5`，R=0.005088%，S/N=0.000000%。
