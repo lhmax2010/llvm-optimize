@@ -1,12 +1,12 @@
 # 205 · 四组 QuickBuild 审计
 
-四组实际构建审计 0 PASS、0 FAIL、4 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
+四组实际构建审计 0 PASS、1 FAIL、3 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
 
 | QB | 项目 | 模式 | QB 状态 | 实际构建审计 | x86_64 LLVM 门禁 | 指定输入 |
 |---|---|---|---|---|---|---|
 | [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
-| [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | 未核实 | 待核实 | 触发输入符合预期，待核实实际提交 |
+| [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | FAIL | 未运行 | PASS |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Running | 运行中 | 待核实 | 触发输入符合预期，待核实实际提交 |
 
 实际构建审计按冻结的实际输入、三架构包结果及 x86_64 门禁判断。指定输入一列另核对预期的 361324 PS6。 阶段性结果中的待核实不算通过。
@@ -38,7 +38,27 @@
 
 ## QB 1252646 · Tizen-Base-Dev
 
-审计证据待补齐。GBS Reports matrix unavailable。
+QB 概览总时长 `10 minutes 57 seconds`。 [日志 SHA256 与输入证据](../../tools/bolt/results/task205/1252646/audit.json)
+
+QB 构建控制日志第 128 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@16e6e0a9032eff0090b9a677aa595fdee01788eb`，`platform/upstream/llvm@ada9d62ef21896ec5cd5516a43ffb7a0912c0180`，`platform/upstream/patchelf@c3c65fdd0e57a845cdef3b0c6dc74c5288130aa4`。 同类 4 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252651/log)
+
+QB 构建控制日志第 1635 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@16e6e0a9032eff0090b9a677aa595fdee01788eb`，`platform/upstream/llvm@ada9d62ef21896ec5cd5516a43ffb7a0912c0180`，`platform/upstream/patchelf@c3c65fdd0e57a845cdef3b0c6dc74c5288130aa4`。 同类 2 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252646/log)
+
+**FAIL · QB 基础设施。** 三架构共享的 NGBS 初始化在下载快照构建根时退出。 控制日志显示 `download_ngbs_root` 中的 HTTP 读取被重置，随后结果服务拒绝连接，因此本组没有三架构的包级矩阵。LLVM 包构建未开始，PGO、BOLT、归档转换与 ARM 加速包均无本组结果。
+
+首错第 477 行，出现在归档分卷 `archive_ngbs_root.tar.zst_011` 的下载阶段。 [首错前后各 40 行原文](../../tools/bolt/results/task205/1252646/errors/ngbs-root-download.txt) · [控制日志](https://quickbuild.tizen.org/build/1252651/log)
+
+```text
+17:04:37,083 WARN  - ConnectionResetError: [Errno 104] Connection reset by peer
+```
+
+| 架构 | 包构建 | 失败、阻塞及无法解析包 |
+|---|---|---|
+| x86_64 | 未开始 | QB 未生成包级结果 |
+| aarch64 | 未开始 | QB 未生成包级结果 |
+| armv7l | 未开始 | QB 未生成包级结果 |
+
+随后对同一归档分卷做只读 HEAD 请求，返回 HTTP 200。 [HEAD 响应摘要](../../tools/bolt/results/task205/1252646/snapshot-archive-head.txt)
 
 ## QB 1252647 · Tizen-Base-Dev
 
