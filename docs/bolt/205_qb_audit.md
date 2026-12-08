@@ -1,11 +1,11 @@
 # 205 · 四组 QuickBuild 审计
 
-四组实际构建审计 2 PASS、1 FAIL、1 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
+四组实际构建审计 3 PASS、1 FAIL、0 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
 
 | QB | 项目 | 模式 | QB 状态 | 实际构建审计 | x86_64 LLVM 门禁 | 指定输入 |
 |---|---|---|---|---|---|---|
 | [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Successful | PASS | PASS | FAIL（361324 实际为 PS3） |
-| [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
+| [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Successful | PASS | PASS | FAIL（361324 实际为 PS3） |
 | [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | FAIL | 未运行 | PASS |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Successful | PASS | PASS | PASS |
 
@@ -89,7 +89,47 @@ strip 门禁 PASS，BOLT post 门禁 PASS，归档转换器重试 1 次。 参�
 
 ## QB 1252645 · Tizen-Base-Toolchain
 
-等待终态和包构建报告。
+QB 概览总时长 `6 hours 35 minutes 35 seconds`。 [GBS Reports](https://quickbuild.tizen.org/download/1252645/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/index.html) · [含日志 SHA256、行号与门禁原文的审计记录](../../tools/bolt/results/task205/1252645/audit.json)
+
+QB 构建控制日志第 128 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@0a9e43517f714749ef64c40865789ce6a78d6707`，`platform/upstream/llvm@5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，`platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197`。 同类 4 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252650/log)
+
+QB 构建控制日志第 1736 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@0a9e43517f714749ef64c40865789ce6a78d6707`，`platform/upstream/llvm@5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，`platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197`。 同类 2 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252645/log)
+
+发布 manifest `tizen-base-toolchain_20261208.165238` 中 LLVM 为 `5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，keyutils 为 `0a9e43517f714749ef64c40865789ce6a78d6707`。 [匹配的发布 manifest](../../tools/bolt/results/task205/1252645/manifest.xml)
+
+| 架构 | LLVM 包 | 成功包数 | 失败 | 阻塞 | 无法解析 |
+|---|---|---:|---|---|---|
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+| 架构 | 对照 QB | 新失败 | 已修复 | 共同失败 | 原失败但本次未成功或失败 |
+|---|---|---|---|---|---|
+| x86_64 | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | `elfutils`、`keyutils`、`libtirpc`、`ncurses`、`procps-ng`、`python3`、`util-linux`、`zlib` | 无 | 无 |
+| x86_64 | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+| aarch64 | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | 无 | 无 | 无 |
+| aarch64 | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+| armv7l | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | 无 | 无 | 无 |
+| armv7l | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+
+### x86_64 LLVM
+
+包构建耗时 11133 秒，取 worker 日志结束时间戳。 [原始日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165238/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt)。
+- `[    0s] 2900a364e172 started "build llvm.spec" at Tue Dec  8 19:20:04 UTC 2026.`
+- `[11133s] 2900a364e172 finished "build llvm.spec" at Tue Dec  8 22:25:37 UTC 2026.`
+
+`PGO_PROFILE_FALLBACK` 出现。配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
+
+| BOLT | N | M | S | U | Q | R | S/N |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 23592 | 144038 | 1 | 1 | 383 | 0.008477% | 0.004239% |
+
+strip 门禁 PASS，BOLT post 门禁 PASS，归档转换器重试 0 次。
+
+### ARM 加速包和失败日志
+
+- aarch64 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-2.2`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165238/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-aarch64.buildlog.txt)
+- armv7l 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-2.2`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165238/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-armv7l.buildlog.txt)
 
 ## QB 1252646 · Tizen-Base-Dev
 
