@@ -1,0 +1,2949 @@
+diff --git a/compiler-rt/CMakeLists.txt b/compiler-rt/CMakeLists.txt
+index a92258ae1244601b7c93b9130e98cc4ce34957ab..f10737ed9abbe1bf5178f0e84ea4074e50cee6c5 100644
+--- a/compiler-rt/CMakeLists.txt
++++ b/compiler-rt/CMakeLists.txt
+@@ -6,6 +6,17 @@
+ cmake_minimum_required(VERSION 3.20.0)
+ set(LLVM_SUBPROJECT_TITLE "Compiler-RT")
+ 
++# The main LLVM build consumes its IR profile; runtime libraries must not.
++if(TIZEN_PGO_EXCLUDE_RUNTIMES AND LLVM_PROFDATA_FILE)
++  foreach(flag_var CMAKE_C_FLAGS CMAKE_CXX_FLAGS CMAKE_ASM_FLAGS
++          CMAKE_EXE_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS)
++    string(REPLACE "-fprofile-instr-use=\"${LLVM_PROFDATA_FILE}\"" ""
++           stripped_flags "${${flag_var}}")
++    set(${flag_var} "${stripped_flags}")
++  endforeach()
++  set(LLVM_PROFDATA_FILE "")
++endif()
++
+ if(NOT DEFINED LLVM_COMMON_CMAKE_UTILS)
+   set(LLVM_COMMON_CMAKE_UTILS ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
+ endif()
+diff --git a/openmp/CMakeLists.txt b/openmp/CMakeLists.txt
+index cfe01daaa80d599e8a373618a8e10bc44892b9ed..b08b5867c545c5a6094aa8139e91a25af7cfcacf 100644
+--- a/openmp/CMakeLists.txt
++++ b/openmp/CMakeLists.txt
+@@ -1,6 +1,17 @@
+ cmake_minimum_required(VERSION 3.20.0)
+ set(LLVM_SUBPROJECT_TITLE "OpenMP")
+ 
++# The main LLVM build consumes its IR profile; runtime libraries must not.
++if(TIZEN_PGO_EXCLUDE_RUNTIMES AND LLVM_PROFDATA_FILE)
++  foreach(flag_var CMAKE_C_FLAGS CMAKE_CXX_FLAGS CMAKE_ASM_FLAGS
++          CMAKE_EXE_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS)
++    string(REPLACE "-fprofile-instr-use=\"${LLVM_PROFDATA_FILE}\"" ""
++           stripped_flags "${${flag_var}}")
++    set(${flag_var} "${stripped_flags}")
++  endforeach()
++  set(LLVM_PROFDATA_FILE "")
++endif()
++
+ set(LLVM_COMMON_CMAKE_UTILS ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
+ 
+ # Add path for custom modules
+diff --git a/packaging/D-clang.fdata.xz b/packaging/D-clang.fdata.xz
+new file mode 100644
+index 0000000000000000000000000000000000000000..44f9d77d7eefd03ce077393d7587de3ec267fe77
+Binary files /dev/null and b/packaging/D-clang.fdata.xz differ
+diff --git a/packaging/D-clang.profdata.xz b/packaging/D-clang.profdata.xz
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf16d3d301aa01e672449a8d183d61014a65def8
+Binary files /dev/null and b/packaging/D-clang.profdata.xz differ
+diff --git a/packaging/T-clang.fdata.xz b/packaging/T-clang.fdata.xz
+new file mode 100644
+index 0000000000000000000000000000000000000000..b177c67cba926460e3b94ab171d7e43c11d134d7
+Binary files /dev/null and b/packaging/T-clang.fdata.xz differ
+diff --git a/packaging/T-clang.profdata.xz b/packaging/T-clang.profdata.xz
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f88a32f29fb495b590d0097902a41852e3092d0
+Binary files /dev/null and b/packaging/T-clang.profdata.xz differ
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index bf6c87a2c01e645c7bc728a5d96347782002c1a4..34e09f87a61d5de86ac822b4242d24d842d2d4d2 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -95,10 +95,533 @@ def certified():
+                                              'tf_refresh': len(TF_REFRESH_DESCRIPTIONS)}}
+ 
+ 
+-def profile_identity(path):
++def profile_identity(path, paired=None):
++    expected = paired['sha256'] if paired is not None else PROFILE_SHA
+     actual = digest(path)
+-    require(actual == PROFILE_SHA, 'profile SHA actual=%s expected=%s; remedy: first verify the Source identity; '
+-            'do not assume the profile is stale' % (actual, PROFILE_SHA))
++    require(actual == expected, 'profile SHA actual=%s expected=%s; remedy: first verify the Source identity; '
++            'do not assume the profile is stale' % (actual, expected))
++    size = Path(path).stat().st_size
++    if paired is not None:
++        require(size == paired['bytes'], 'paired BOLT profile size mismatch: '+str(path))
++    return {'sha256': actual, 'bytes': size}
++
++
++def _unique_manifest_fields(pairs):
++    result = {}
++    for key, value in pairs:
++        require(key not in result, 'duplicate profile manifest field: '+key)
++        result[key] = value
++    return result
++
++
++def profile_asset(info, filename=None):
++    require(isinstance(info, dict), 'invalid profile asset object')
++    name = info.get('file')
++    require(isinstance(name, str) and name == Path(name).name and name.endswith('.xz'),
++            'invalid compressed profile filename')
++    if filename is not None:
++        require(name == filename, 'profile mapping refers to the wrong project asset: '+name)
++    for key in ('sha256', 'xz_sha256'):
++        value = info.get(key)
++        require(isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value), 'invalid profile digest '+key)
++    for key in ('bytes', 'xz_bytes'):
++        value = info.get(key)
++        require(type(value) is int and value > 0, 'invalid profile size '+key)
++
++
++def manifest_pairs(doc):
++    require(isinstance(doc, dict), 'profile manifest must be an object')
++    status = doc.get('status')
++    require(status in ('READY', 'UNQUALIFIED'), 'invalid profile manifest status: '+repr(status))
++    require(type(doc.get('format')) is int and doc.get('format') == 1
++            and doc.get('llvm_version') == CERTIFIED['llvm_version'],
++            'unsupported profile manifest format or LLVM version')
++    records = doc.get('profiles')
++    require(isinstance(records, list), 'profile manifest profiles must be an array')
++    pairs = {}
++    for row in records:
++        require(isinstance(row, dict) and row.get('project') in ('T', 'D') and row.get('pgo') is True
++                and type(row.get('bolt')) is bool, 'invalid profile mapping key')
++        project, bolt = row['project'], row['bolt']
++        key = project, bolt
++        required = {'project', 'pgo', 'bolt', 'profdata'} | ({'bolt_profile'} if bolt else set())
++        require(required <= row.keys(), 'missing profile mapping fields: '+repr(sorted(required-row.keys())))
++        require(row.keys() <= required | {'status'}, 'unknown profile mapping fields: '+repr(key))
++        require(row.get('status', status) in ('READY', 'UNQUALIFIED'), 'invalid profile row status: '+repr(key))
++        require(key not in pairs, 'duplicate profile mapping: '+repr(key))
++        profile_asset(row['profdata'], project+'-clang.profdata.xz')
++        if bolt:
++            profile_asset(row['bolt_profile'], project+'-clang.fdata.xz')
++        pairs[key] = row
++    return pairs
++
++
++def select_pgo_profile(manifest, project, pgo, bolt, *, allow_missing_project=False):
++    if not pgo:
++        return None if not bolt else {'baseline': True, 'sha256': PROFILE_SHA}
++    require(project in ('T', 'D'), 'unknown profile build project: '+repr(project))
++    doc = json.loads(Path(manifest).read_text(encoding='utf-8'), object_pairs_hook=_unique_manifest_fields)
++    pairs = manifest_pairs(doc)
++    if allow_missing_project and not any(key[0] == project for key in pairs):
++        return None
++    key = project, bolt
++    require(key in pairs, 'missing profile mapping: '+repr(key))
++    row = pairs[key]
++    status = row.get('status', doc['status'])
++    require(status == 'READY', 'selected profile row status is '+status+'; expected READY')
++    return row
++
++
++def unpack_pgo_asset(source, dest, info):
++    profile_asset(info)
++    source, dest = Path(source), Path(dest)
++    require(source.name == info['file'] and source.stat().st_size == info['xz_bytes']
++            and digest(source) == info['xz_sha256'], 'compressed profile identity mismatch: '+str(source))
++    marker = b'PLACEHOLDER'
++    with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as packed:
++        tmp = Path(packed.name)
++        try:
++            size = 0
++            tail = b''
++            sha = hashlib.sha256()
++            with lzma.open(source, 'rb') as src:
++                for block in iter(lambda: src.read(1024*1024), b''):
++                    check_cancel()
++                    require(marker not in tail + block, 'placeholder profile payload')
++                    tail = block[-(len(marker)-1):]
++                    size += len(block)
++                    require(size <= info['bytes'], 'profile exceeds declared size')
++                    sha.update(block)
++                    require(packed.write(block) == len(block), 'short profile write')
++            packed.flush()
++            require(size == info['bytes'] and sha.hexdigest() == info['sha256'],
++                    'uncompressed profile identity mismatch: '+str(source))
++            os.replace(tmp, dest)
++        finally:
++            tmp.unlink(missing_ok=True)
++
++
++def pgo_workspace(build):
++    work = Path(build).resolve()/'pgo-profiles'
++    require(not work.is_symlink(), 'PGO work directory must not be a symlink')
++    return work
++
++
++def expected_pgo_state(manifest, project, work, bolt):
++    row = select_pgo_profile(manifest, project, True, bolt, allow_missing_project=True)
++    result = {'mode': 'baseline' if row is None else 'enabled', 'project': project, 'bolt_enabled': bolt,
++              'manifest_sha256': digest(manifest), 'build': str(work.parent)}
++    if row is not None:
++        for key, asset, path in (('profdata','profdata','clang.profdata'), ('bolt','bolt_profile','clang.fdata')):
++            if asset in row:
++                result[key] = {'path': str(work/path), **{name: row[asset][name] for name in ('sha256','bytes')}}
++    return row, result
++
++
++def prepare_pgo(manifest, project, work, profile, bolt_profile=None):
++    work = Path(work)
++    require(work.resolve() == pgo_workspace(work.parent), 'PGO work directory must be build/pgo-profiles')
++    work = work.resolve()
++    row, result = expected_pgo_state(manifest, project, work, bolt_profile is not None)
++    # Do not read paths from a previous receipt. Replace this private directory as one transaction.
++    with tempfile.TemporaryDirectory(prefix='.pgo-stage-', dir=work.parent) as tmp:
++        temporary = Path(tmp)
++        new = temporary/'new'
++        new.mkdir()
++        if row is not None:
++            unpack_pgo_asset(profile, new/'clang.profdata', row['profdata'])
++            if bolt_profile is not None:
++                unpack_pgo_asset(bolt_profile, new/'clang.fdata', row['bolt_profile'])
++        save(new/'state.json', result)
++        backup = temporary/'previous'
++        if work.exists():
++            require(work.is_dir() and not work.is_symlink(), 'invalid existing PGO work directory')
++            work.rename(backup)
++        try:
++            new.rename(work)
++        except OSError:
++            if backup.exists():
++                backup.rename(work)
++            raise
++    if row is None:
++        print(f'PGO_PROFILE_FALLBACK: no manifest rows for project {project}; using baseline build options', flush=True)
++    return result
++
++
++def load_pgo_state(build, manifest, project, bolt):
++    work = pgo_workspace(build)
++    state_path = work/'state.json'
++    require(state_path.is_file() and not state_path.is_symlink(), 'missing PGO state: '+str(state_path))
++    require(not (work/'no-project-profile').exists(), 'conflicting legacy PGO fallback marker')
++    _, expected = expected_pgo_state(manifest, project, work, bolt)
++    actual = json.loads(state_path.read_text(), object_pairs_hook=_unique_manifest_fields)
++    require(actual == expected, 'PGO state does not match the selected project, manifest or build')
++    return expected
++
++
++PGO_RUNTIME_COMPONENTS = frozenset(('compiler-rt', 'openmp', 'offload', 'runtimes'))
++PGO_OPTION = re.compile(r'(?:-f(?:no-)?(?:cs-)?(?:profile|auto-profile|coverage)|--coverage(?:$|=)|-(?:f(?:no-)?test-coverage|p|pg)$)')
++PGO_COMPILER = re.compile(r'(?:[\w.+-]+-)?(?:clang\+\+|clang|gcc|g\+\+|cc|c\+\+)(?:-\d+(?:\.\d+)*)?')
++PGO_COMPILE_RULE = re.compile(r'(?:^|_)(?:C|CXX|OBJC|OBJCXX)_COMPILER(?:_|$)')
++
++
++def pgo_runtime_target(value):
++    path = Path(value)
++    parts = path.parts
++    if path.name.startswith(('clang_rt.', 'libclang_rt.')):
++        return True
++    if any(part in PGO_RUNTIME_COMPONENTS and not (part == 'openmp' and i and parts[i-1] == 'clang-tidy')
++           for i, part in enumerate(parts)):
++        return True
++    return any(re.fullmatch(r'lib(?:64)?', lib) and clang == 'clang'
++               and re.fullmatch(r'[0-9][0-9.]*', version) and resource == 'lib'
++               for lib, clang, version, resource in zip(parts, parts[1:], parts[2:], parts[3:]))
++
++
++def ninja_segments(command):
++    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|')
++    lexer.whitespace_split = True
++    lexer.commenters = ''
++    segment = []
++    for word in lexer:
++        if word in (';', '&&', '||', '|', '&'):
++            if segment:
++                yield segment
++                segment = []
++        else:
++            segment.append(word)
++    if segment:
++        yield segment
++
++
++def compiler_arguments(segment):
++    index = 0
++    while index < len(segment):
++        word = segment[index]
++        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word) or Path(word).name in ('env', 'ccache', 'sccache'):
++            index += 1
++        elif PGO_COMPILER.fullmatch(Path(word).name):
++            return segment[index+1:]
++        elif '__run_co_compile' in segment[index:] and Path(word).name == 'cmake' and '--' in segment[index:]:
++            index = segment.index('--', index)+1
++        else:
++            break
++    return None
++
++
++def output_option(argv):
++    return argv[argv.index('-o')+1] if '-o' in argv[:-1] else ''
++
++
++def scan_pgo_commands(commands, expected):
++    counts = {'edges': 0, 'compile': 0, 'profile_use': 0, 'runtime_compile': 0}
++    violations = []
++    required = ['-fprofile-instr-use='+str(expected)]
++    for edge, row in enumerate(commands, 1):
++        counts['edges'] += 1
++        output, command = row.get('output', ''), row['command']
++
++        def reject(reason, options=()):
++            violations.append({'edge': edge, 'output': output, 'reason': reason, 'options': list(options),
++                               'command': command})
++
++        discovered = False
++        row_runtime = any(pgo_runtime_target(path) for path in (output, row.get('file',''), row.get('directory','')))
++        try:
++            segments = list(ninja_segments(command))
++        except ValueError as error:
++            reject('invalid Ninja command: '+str(error))
++            continue
++        for segment in segments:
++            if segment[0] == 'cd' and len(segment) == 2:
++                row_runtime = row_runtime or pgo_runtime_target(segment[1])
++            args = compiler_arguments(segment)
++            if args is None:
++                continue
++            out = output_option(args)
++            runtime = row_runtime or pgo_runtime_target(out)
++            flags = [word for word in args if PGO_OPTION.match(word)]
++            forwarded = any(args[index-1] in ('-Xclang', '-Xlinker', '-mllvm')
++                            for index, word in enumerate(args) if index and PGO_OPTION.match(word))
++            if any(word.startswith('@') for word in args):
++                reject('unexpanded compiler response file', flags)
++                continue
++            compiles = '-c' in args
++            links = bool(out) and not {'-c', '-E', '-S', '-fsyntax-only'}.intersection(args)
++            # A compile-only invocation with an explicit assembler input is outside PGO.
++            asm = any(Path(word).suffix in ('.s', '.S') for word in args if not word.startswith('-'))
++            asm = asm or ('-x' in args[:-1] and args[args.index('-x')+1].startswith('assembler'))
++            if compiles:
++                discovered = True
++                if not asm:
++                    counts['compile'] += 1
++                    counts['runtime_compile'] += int(runtime)
++            if runtime or asm:
++                if flags:
++                    reject('unexpected PGO option in a runtime or assembler invocation', flags)
++            elif compiles:
++                if flags == required and not forwarded:
++                    counts['profile_use'] += 1
++                else:
++                    reject('main compile requires exactly one expected profile-use option', flags)
++            elif flags and (not links or forwarded or flags not in (required, required*2)):
++                reject('unexpected PGO option in a non-compiling invocation', flags)
++        if PGO_COMPILE_RULE.search(row.get('rule','')) and not discovered:
++            reject('unclassifiable Ninja compiler edge')
++    return {**counts, 'violation_count': len(violations), 'violations': violations}
++
++
++def pgo_tool(argv, log, deadline, cwd=None):
++    remaining = deadline-time.monotonic()
++    require(remaining > 0, 'PGO tool deadline exceeded')
++    call(argv, log, cwd=cwd, timeout=remaining, read_output=False)
++    require(log.stat().st_size <= 256*1024*1024, 'PGO tool output exceeds the inspection limit: '+str(log))
++    return log
++
++
++def ninja_graph(build, logs, deadline):
++    base = ['env', 'LC_ALL=C', 'ninja', '-t']
++    table = pgo_tool(base+['compdb', '-x'], logs/'compdb.json', deadline, build)
++    rows = json.loads(table.read_text())
++    require(isinstance(rows, list) and rows, 'empty or invalid Ninja compilation database')
++    by_output = collections.defaultdict(list)
++    for row in rows:
++        by_output[row['output']].append(row)
++    targets = pgo_tool(base+['targets', 'all'], logs/'targets.txt', deadline, build)
++    with targets.open() as stream:
++        for line in stream:
++            check_cancel()
++            output, sep, rule = line.rstrip('\n').rpartition(': ')
++            require(sep and output and rule, 'invalid Ninja target record: '+line)
++            if output in by_output:
++                for row in by_output[output]:
++                    row['rule'] = rule
++            elif PGO_COMPILE_RULE.search(rule):
++                raise GateError('missing Ninja compiler edge in compdb: '+output)
++    seen = {row['command'] for row in rows}
++    commands = pgo_tool(base+['commands'], logs/'commands.txt', deadline, build)
++    with commands.open() as stream:
++        for line in stream:
++            check_cancel()
++            command = line.rstrip('\n')
++            if not command or command in seen:
++                continue
++            try:
++                segments = list(ninja_segments(command))
++            except ValueError as error:
++                raise GateError('invalid Ninja command: '+repr(command)) from error
++            invocations = [args for part in segments if (args := compiler_arguments(part)) is not None]
++            # With -x, compdb expands the response file for the same compiler output.
++            if invocations and any(word.startswith('@') for args in invocations for word in args):
++                # Match the expanded edge, including its other shell commands.
++                # This prevents the suffix of another command from satisfying the check.
++                key = output_option(invocations[0])
++                candidates = by_output.get(key, ())
++                raw = shlex.split(command)
++                rsp = [i for i, token in enumerate(raw) if token.startswith('@')]
++                if len(rsp) == 1:
++                    i = rsp[0]
++                    head, tail = raw[:i], raw[i+1:]
++                    if any(
++                        (expanded := shlex.split(row['command']))[:i] == head
++                        and (not tail or expanded[-len(tail):] == tail)
++                        and len(expanded) > len(head) + len(tail)
++                        for row in candidates
++                    ):
++                        continue
++            rows.append({'command':command, 'directory':str(build)})
++    return rows
++
++
++def verify_pgo_ninja(build, state):
++    build = Path(build).resolve()
++    require((build/'build.ninja').is_file(), 'missing primary Ninja graph')
++    profile = state['profdata']
++    expected = Path(profile['path'])
++    require(expected.stat().st_size == profile['bytes'] and digest(expected) == profile['sha256'],
++            'configured profdata identity mismatch')
++    logs = Path(tempfile.mkdtemp(prefix='ninja-', dir=pgo_workspace(build)))
++    try:
++        report = scan_pgo_commands(ninja_graph(build, logs, time.monotonic()+120), expected)
++        if report['violations']:
++            print('PGO_NINJA_REPORT', json.dumps(report), flush=True)
++            raise GateError('PGO Ninja check found %d violation(s)' % report['violation_count'])
++        require(report['profile_use'] and report['runtime_compile'], 'PGO check missed main or runtime targets')
++    except (GateError, OSError, ValueError):
++        print('PGO_NINJA_DIAGNOSTICS', logs, flush=True)
++        raise
++    shutil.rmtree(logs)
++    print('PGO_NINJA_CHECK', json.dumps(report), flush=True)
++    print('PGO_MATCH UNKNOWN method-not-qualified', flush=True)
++    return report
++
++
++def pgo_buildroot(root):
++    supplied = os.environ.get('RPM_BUILD_ROOT')
++    require(bool(supplied), 'RPM_BUILD_ROOT is required for PGO payload inspection')
++    actual, expected = Path(root).resolve(strict=True), Path(supplied).resolve(strict=True)
++    require(actual == expected, 'RPM_BUILD_ROOT mismatch: actual=%s expected=%s' % (expected, actual))
++    require(actual != Path('/') and (actual/'usr/bin/clang-22').is_file(),
++            'PGO payload root lacks the installed clang-22: '+str(actual))
++    return actual
++
++
++def walk_error(error):
++    raise error
++
++
++def pgo_payload_elf_type(path, header, stream):
++    relative = str(path)
++    require(len(header) >= 52 and header[4] in (1, 2) and header[5] in (1, 2),
++            'invalid ELF payload header: '+relative)
++    endian = '<' if header[5] == 1 else '>'
++    kind = struct.unpack_from(endian+'H', header, 16)[0]
++    if kind == 1:
++        return 'object'
++    if kind == 2:
++        return 'executable'
++    require(kind == 3, 'unexpected ELF payload type: '+relative)
++    if header[4] == 1:
++        offset = struct.unpack_from(endian+'I', header, 28)[0]
++        entry_size, count = struct.unpack_from(endian+'HH', header, 42)
++        standard_size = 32
++    else:
++        require(len(header) >= 64, 'truncated ELF64 payload header: '+relative)
++        offset = struct.unpack_from(endian+'Q', header, 32)[0]
++        entry_size, count = struct.unpack_from(endian+'HH', header, 54)
++        standard_size = 56
++    require(count > 0 and count < 65535 and entry_size == standard_size
++            and offset + count*entry_size <= os.fstat(stream.fileno()).st_size,
++            'invalid ELF program header table: '+relative)
++    stream.seek(offset)
++    for _ in range(count):
++        record = stream.read(entry_size)
++        if struct.unpack_from(endian+'I', record)[0] == 3:  # PT_INTERP
++            return 'executable'
++    return 'shared_library'
++
++
++def pgo_payload(root):
++    results = {}
++    for current, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
++        dirs[:] = [name for name in dirs if not (Path(current)/name).is_symlink()
++                   and (Path(current)/name).relative_to(root).parts[:3] not in
++                   (('usr','lib','debug'), ('usr','lib64','debug'))]
++        for name in files:
++            check_cancel()
++            path = Path(current)/name
++            if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
++                continue
++            rel = path.relative_to(root).as_posix()
++            with path.open('rb') as stream:
++                head = stream.read(64)
++                if head.startswith(b'!<arch>\n'):
++                    results[rel] = 'archive'
++                elif path.suffix == '.a' or head.startswith(b'!<thin>\n'):
++                    raise GateError('invalid or thin payload archive: '+rel)
++                elif head.startswith(b'\x7fELF') and not path.name.endswith('.debug'):
++                    results[rel] = pgo_payload_elf_type(path, head, stream)
++    require(results.get('usr/bin/clang-22') == 'executable'
++            and {'archive','shared_library'} <= set(results.values()), 'incomplete or empty PGO payload inventory')
++    return results
++
++
++def archive_members(path):
++    with path.open('rb') as stream:
++        require(stream.read(8) == b'!<arch>\n', 'invalid payload archive: '+str(path))
++        count = 0
++        end = path.stat().st_size
++        while stream.tell() < end:
++            check_cancel()
++            header = stream.read(60)
++            require(len(header) == 60 and header[-2:] == b'`\n', 'invalid archive member header: '+str(path))
++            name = header[:16].strip()
++            size = int(header[48:58])
++            require(size >= 0 and stream.tell()+size+(size%2) <= end, 'truncated archive member: '+str(path))
++            if name not in (b'/', b'//', b'/SYM64/'):
++                count += 1
++            stream.seek(size+(size%2), os.SEEK_CUR)
++        return count
++
++
++PGO_RUNTIME_PROVIDERS = frozenset(('libclang_rt.profile-x86_64.a', 'libclang_rt.profile-i386.a'))
++
++
++def pgo_provider(relative):
++    path = Path(relative)
++    return (path.name in PGO_RUNTIME_PROVIDERS and path.parts[:1] == ('usr',)
++            and path.parts[1:2] in (('lib',), ('lib64',))
++            and path.parts[2:-1] == ('clang', CERTIFIED['llvm_version'].split('.')[0], 'lib', 'linux'))
++
++
++def check_runtime_path(relative, kind, log, expected_members):
++    marker = re.compile(r'(?<![A-Za-z0-9_])(?:_?_llvm_prf_[A-Za-z0-9_]+|__llvm_profile_[A-Za-z0-9_]+)')
++    needed = re.compile(r'\(NEEDED\).*?\[libclang_rt\.profile[^]]*\]')
++    headers = members = 0
++    member = None
++    findings = []
++    with log.open(errors='replace') as lines:
++        for line in lines:
++            check_cancel()
++            if line.startswith('File:'):
++                member = line.split(':', 1)[1].strip()
++                members += 1
++            elif line.lstrip().startswith('ELF Header:'):
++                headers += 1
++            if (needed.search(line) or (marker.search(line) and not (kind == 'archive' and pgo_provider(relative)))
++                    or re.search(r'readelf: (?:Error|Warning):', line)):
++                if len(findings) < 30:
++                    findings.append({'path':relative, 'member':member, 'line':line.strip()})
++    require(headers == expected_members and (kind != 'archive' or members == expected_members),
++            'could not inspect complete ELF payload: '+relative)
++    return findings
++
++
++def pgo_runtime_dependencies(root, state, inventory):
++    root = pgo_buildroot(root)
++    expected = json.loads(Path(inventory).read_text(), object_pairs_hook=_unique_manifest_fields)
++    files = pgo_payload(root)
++    if files != expected:
++        require(isinstance(expected, dict), 'PGO payload inventory is not an object')
++        diff = sorted(set(files.items()) ^ set(expected.items()))
++        raise GateError('PGO payload inventory differs: '+repr(diff[:30]))
++    counts = collections.Counter(files.values())
++    result = {'status':'PASS', 'archives':counts['archive'], 'objects':counts['object'],
++              'executables':counts['executable'], 'shared_libraries':counts['shared_library'],
++              'archive_members':0, 'findings':[]}
++    deadline = time.monotonic()+600
++    with tempfile.TemporaryDirectory(prefix='pgo-readelf-', dir=state['build']) as tmp:
++        log = Path(tmp)/'readelf.txt'
++        for relative, kind in sorted(files.items()):
++            check_cancel()
++            path = root/relative
++            members = archive_members(path) if kind == 'archive' else 1
++            result['archive_members'] += members if kind == 'archive' else 0
++            if not members:
++                continue
++            pgo_tool(['env','LC_ALL=C','readelf','-W','-h','-S','-s','-d',path], log, deadline)
++            findings = check_runtime_path(relative, kind, log, members)
++            if findings:
++                result['status'] = 'FAIL'
++                result['findings'].extend(findings[:30-len(result['findings'])])
++    require(result['archive_members'] > 0, 'PGO audit did not inspect any archive members')
++    print('PGO_RUNTIME_CHECK', json.dumps(result), flush=True)
++    require(result['status'] == 'PASS', 'PGO runtime dependency gate failed')
++    return result
++
++
++def clean_pgo_outputs(build):
++    build = Path(build).resolve()
++    work = pgo_workspace(build)
++    for name in ('clang.profdata', 'clang.fdata'):
++        (work/name).unlink(missing_ok=True)
++    cache = build/'CMakeCache.txt'
++    if cache.is_file():
++        before = cache.read_text()
++        after = re.sub(r'(?m)^(?:LLVM_PROFDATA_FILE|TIZEN_PGO_EXCLUDE_RUNTIMES):[^\n]*\n', '', before)
++        if before != after:
++            atomic_text(cache, after)
++
+ 
+ OPTIONS = ['-reorder-blocks=ext-tsp', '-reorder-functions=cdsort', '-split-functions',
+            '-split-all-cold', '-split-eh', '-dyno-stats', '--thread-count=1', '-stale-threshold=5', '-use-old-text']
+@@ -209,11 +732,13 @@ def session_kill_mode():
+ 
+ def session_deadline(deadline, members, *, phase='scan'):
+     if deadline is not None and time.monotonic() >= deadline:
+-        raise SessionDeadlineError(
+-            ('session deadline expired; scan incomplete; last observed members: '
+-             if phase == 'scan' else
+-             'session deadline expired while signalling; last observed members: ')+
+-            session_snapshot(members), members)
++        error = SessionDeadlineError(
++            ({'scan': 'session deadline expired; scan incomplete; last observed members: ',
++              'completed-scan': 'session deadline expired after enumeration; scan incomplete at verification; last observed members: ',
++              'signalling': 'session deadline expired while signalling; last observed members: '}[phase])+
++            (session_snapshot(members) or "(none)"), members)
++        error.completed_enumeration = phase == "completed-scan"
++        raise error
+ 
+ 
+ def kill_session_member(sid, pid, starttime, deadline=None):
+@@ -261,9 +786,9 @@ def live_session_members(sid, deadline=None):
+                     members.append(member)
+     except OSError as error:
+         raise SessionInspectionError('cannot enumerate/read process session; scan incomplete: '+str(error), members) from error
+-    session_deadline(deadline, members)
++    session_deadline(deadline, members, phase='completed-scan')
+     if denied:
+-        raise SessionInspectionError('scan incomplete; member read errors: '+'; '.join(denied), members)
++        raise SessionInspectionError('scan incomplete; member read errors: '+format_session_errors(denied), members)
+     return sorted(members)
+ 
+ 
+@@ -276,12 +801,21 @@ def session_snapshot(members):
+         if comm is None:
+             comm = '?'
+         comm = comm.encode('utf-8', 'surrogateescape').decode('utf-8', 'replace')
++        comm = ''.join(char if char.isprintable() else ascii(char)[1:-1] for char in comm)
+         observed.append('%d:%s (%s)' % (pid, comm, state))
+     if len(members) > 20:
+         observed.append('+%d more' % (len(members)-20))
+     return ', '.join(observed)
+ 
+ 
++def format_session_errors(errors):
++    # Limits are per list. Full error observations still drive the decision.
++    visible = [entry if len(entry) <= 512 else entry[:509]+'...' for entry in list(errors)[:20]]
++    if len(errors) > 20:
++        visible.append('+%d more' % (len(errors)-20))
++    return '; '.join(visible)
++
++
+ def wait_session_exit(sid, timeout=10, *, kill=False, deadline=None):
+     # The unreaped session leader pins the SID. Descendants that call setsid()
+     # themselves escape this session and are outside this tracking model.
+@@ -304,7 +838,7 @@ def wait_session_exit(sid, timeout=10, *, kill=False, deadline=None):
+         return 'partial observations: '+partial_snapshot
+ 
+     def expired():
+-        detail = '; errors: '+'; '.join(errors) if errors else ''
++        detail = '; errors: '+format_session_errors(errors) if errors else ''
+         if last_observed:
+             raise LiveDescendantsError(
+                 'process session %d %s deadline; %s%s' %
+@@ -321,7 +855,7 @@ def wait_session_exit(sid, timeout=10, *, kill=False, deadline=None):
+         try:
+             members = live_session_members(sid, deadline)
+         except SessionInspectionError as error:
+-            final_scan_incomplete = True
++            final_scan_incomplete = not getattr(error, 'completed_enumeration', False)
+             errors[str(error)] = None
+             members = error.members
+             partial_snapshot = session_snapshot(members) if members else ''
+@@ -354,7 +888,7 @@ def wait_session_exit(sid, timeout=10, *, kill=False, deadline=None):
+         if not final_scan_incomplete and not members:
+             if errors:
+                 raise GateError('session cleanup/check failed; '+observation_detail()+
+-                                '; errors: '+'; '.join(errors))
++                                '; errors: '+format_session_errors(errors))
+             return
+         if time.monotonic() >= deadline:
+             expired()
+@@ -438,7 +972,7 @@ def reap_child(process, timeout=1):
+         require(time.monotonic() < deadline, 'leader %d was not reaped before deadline' % process.pid)
+         time.sleep(.01)
+ 
+-def call(argv, log, cwd=None, timeout=300):
++def call(argv, log, cwd=None, timeout=300, *, read_output=True):
+     global _ACTIVE_SESSION, _SPAWNING, _DEFERRED_SECOND_SIGNAL
+     log = Path(log); log.parent.mkdir(parents=True, exist_ok=True)
+     process = None; reaped = False; primary = None
+@@ -448,8 +982,16 @@ def call(argv, log, cwd=None, timeout=300):
+         if previous != signal.SIG_DFL:
+             signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+         session_kill_mode()
++        recorded_argv = list(map(str, argv))
++        recorded_cwd = str(cwd) if cwd else None
++        for field, values in (('argv', recorded_argv), ('cwd', [recorded_cwd] if recorded_cwd is not None else [])):
++            for value in values:
++                try:
++                    value.encode('utf-8')
++                except UnicodeEncodeError as error:
++                    raise GateError('command '+field+' contains non-UTF-8 bytes: '+ascii(value)) from error
+         save(log.with_suffix(log.suffix+'.argv.json'),
+-             {'argv': list(map(str, argv)), 'cwd': str(cwd) if cwd else None,
++             {'argv': recorded_argv, 'cwd': recorded_cwd,
+               'SIGCHLD_original': str(previous), 'SIGCHLD_reset_to_default': previous != signal.SIG_DFL})
+         with log.open('wb') as output:
+             check_cancel()
+@@ -486,12 +1028,17 @@ def call(argv, log, cwd=None, timeout=300):
+                 primary = ('COMMAND_ERROR: command exited successfully with live descendants: '+
+                            str(error))
+                 raise GateError(primary) from error
++            except GateError as error:
++                if error.cancel_originated:
++                    raise
++                primary = 'COMMAND_ERROR: command exited successfully; '+str(error)
++                raise GateError(primary) from error
+             # Retire scan/kill authority before a reap can release the SID.
+             _ACTIVE_SESSION = None
+             session_retired = True
+             require(reap_child(process) == rc, 'child exit status changed while reaping')
+             reaped = True
+-        text = log.read_text(errors='replace')
++        text = log.read_text(errors='replace') if read_output else None
+         metadata = log.with_suffix(log.suffix+'.argv.json')
+         invocation = json.loads(metadata.read_bytes().decode('utf-8', errors='surrogateescape'))
+         save(metadata, dict(invocation,completed=True,rc=0))
+@@ -1430,9 +1977,9 @@ def no_bolt_products(root):
+                 require(token not in content, 'BOLT CMake export: '+key+' matched '+token.decode())
+     return {'no_bolt_products': True, 'paths_checked': len(files), 'cmake_files_checked': cmake_count, 'cmake_tokens': [v.decode() for v in tokens]}
+ 
+-def rewrite(bolt, profile, input_elf, output, work):
++def rewrite(bolt, profile, input_elf, output, work, *, paired=None):
+     work = Path(work); work.mkdir(parents=True, exist_ok=True)
+-    profile_identity(profile)
++    profile_receipt = profile_identity(profile, paired)
+     version = call([bolt, '--version'], work/'bolt-version.log')
+     certified_version(version)
+     argv = [bolt, input_elf, '-o', output, '-data='+str(profile)] + OPTIONS
+@@ -1443,9 +1990,12 @@ def rewrite(bolt, profile, input_elf, output, work):
+         elf = e.audit()
+     finally:
+         e.close()
+-    result = {'tool_sha256': digest(bolt), 'profile_sha256': PROFILE_SHA,
++    result = {'tool_sha256': digest(bolt), 'profile_sha256': profile_receipt['sha256'],
+               'input_sha256': digest(input_elf), 'output_sha256': digest(output), 'argv': argv,
+               'counts': counters, 'elf': elf}
++    if paired is not None:
++        result.update(profile_bytes=profile_receipt['bytes'], profile_project=paired['project'],
++                      profile_manifest_sha256=paired['manifest_sha256'])
+     save(work/'rewrite-result.json', result); return result
+ 
+ BOLT_TASK_DESCRIPTIONS = frozenset(('Generating VCSVersion.inc', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/AddressMap.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryBasicBlock.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryContext.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryData.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryEmitter.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryFunction.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryFunctionCallGraph.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinaryFunctionProfile.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/BinarySection.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/CallGraph.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/CallGraphWalker.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/DIEBuilder.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/DebugData.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/DebugNames.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/DynoStats.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/Exceptions.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/FunctionLayout.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/GDBIndex.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/HashUtilities.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/JumpTable.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/MCInstUtils.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/MCPlusBuilder.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/ParallelUtilities.cpp.o', 'Building CXX object tools/bolt/lib/Core/CMakeFiles/LLVMBOLTCore.dir/Relocation.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/AArch64RelaxationPass.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/Aligner.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/AllocCombiner.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/AsmDump.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/BinaryPasses.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/CMOVConversion.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/CacheMetrics.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/DataflowAnalysis.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/DataflowInfoManager.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/FixRISCVCallsPass.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/FixRelaxationPass.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/FrameAnalysis.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/FrameOptimizer.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/HFSort.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/Hugify.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/IdenticalCodeFolding.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/IndirectCallPromotion.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/Inliner.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/Instrumentation.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/JTFootprintReduction.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/LivenessAnalysis.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/LongJmp.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/LoopInversionPass.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/MCF.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PAuthGadgetScanner.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PLTCall.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PatchEntries.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PettisAndHansen.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PointerAuthCFIAnalyzer.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/PointerAuthCFIFixup.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ProfileQualityStats.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/RegAnalysis.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/RegReAssign.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ReorderAlgorithm.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ReorderData.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ReorderFunctions.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/RetpolineInsertion.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ShrinkWrapping.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/SplitFunctions.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/StackAllocationAnalysis.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/StackAvailableExpressions.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/StackPointerTracking.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/StackReachingUses.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/StokeInfo.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/TailDuplication.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ThreeWayBranch.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ValidateInternalCalls.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/ValidateMemRefs.cpp.o', 'Building CXX object tools/bolt/lib/Passes/CMakeFiles/LLVMBOLTPasses.dir/VeneerElimination.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/BoltAddressTranslation.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/DataAggregator.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/DataReader.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/Heatmap.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/StaleProfileMatching.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/YAMLProfileReader.cpp.o', 'Building CXX object tools/bolt/lib/Profile/CMakeFiles/LLVMBOLTProfile.dir/YAMLProfileWriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/BinaryPassManager.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/BoltDiff.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/BuildIDRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/DWARFRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/ExecutableFileMemoryManager.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/GNUPropertyRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/JITLinkLinker.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/LinuxKernelRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/MachORewriteInstance.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/MetadataManager.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/PseudoProbeRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/RSeqRewriter.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/RewriteInstance.cpp.o', 'Building CXX object tools/bolt/lib/Rewrite/CMakeFiles/LLVMBOLTRewrite.dir/SDTRewriter.cpp.o', 'Building CXX object tools/bolt/lib/RuntimeLibs/CMakeFiles/LLVMBOLTRuntimeLibs.dir/HugifyRuntimeLibrary.cpp.o', 'Building CXX object tools/bolt/lib/RuntimeLibs/CMakeFiles/LLVMBOLTRuntimeLibs.dir/InstrumentationRuntimeLibrary.cpp.o', 'Building CXX object tools/bolt/lib/RuntimeLibs/CMakeFiles/LLVMBOLTRuntimeLibs.dir/RuntimeLibrary.cpp.o', 'Building CXX object tools/bolt/lib/Target/X86/CMakeFiles/LLVMBOLTTargetX86.dir/X86MCPlusBuilder.cpp.o', 'Building CXX object tools/bolt/lib/Target/X86/CMakeFiles/LLVMBOLTTargetX86.dir/X86MCSymbolizer.cpp.o', 'Building CXX object tools/bolt/lib/Utils/CMakeFiles/LLVMBOLTUtils.dir/CommandLineOpts.cpp.o', 'Building CXX object tools/bolt/lib/Utils/CMakeFiles/LLVMBOLTUtils.dir/Utils.cpp.o', 'Building CXX object tools/bolt/tools/driver/CMakeFiles/llvm-bolt.dir/llvm-bolt.cpp.o', 'Linking CXX executable bin/llvm-bolt', 'Linking CXX static library lib64/libLLVMBOLTCore.a', 'Linking CXX static library lib64/libLLVMBOLTPasses.a', 'Linking CXX static library lib64/libLLVMBOLTProfile.a', 'Linking CXX static library lib64/libLLVMBOLTRewrite.a', 'Linking CXX static library lib64/libLLVMBOLTRuntimeLibs.a', 'Linking CXX static library lib64/libLLVMBOLTTargetX86.a', 'Linking CXX static library lib64/libLLVMBOLTUtils.a'))
+@@ -1819,7 +2369,10 @@ def disk_prediction(build, work, root, measured, baseline, device):
+                      'build_clang_bytes': file_size(source), 'saved_ordinary_bytes': file_size(ordinary)})
+     add('ordinary-copy', ordinary_size, allocation(ordinary), work)
+     profile = work/'profile.fdata'
+-    if not completed(work/'unpack.log'):
++    if 'profile_size' in _DISK_CONTEXT:
++        formulas.append({'item':'profile-size','formula':'selected manifest expanded size',
++                         'source':_DISK_CONTEXT['selected_profile'], 'decompressed_bytes':_DISK_CONTEXT['profile_size']})
++    elif not completed(work/'unpack.log'):
+         source_name = os.environ.get('BOLT_PROFILE_SOURCE')
+         if source_name:
+             try:
+@@ -1958,7 +2511,7 @@ def run_step(step, log, argv, output=None, success_marker=None):
+         raise
+ 
+ 
+-def pipeline(build, work, bolt, cache=None, debug_symbols=False):
++def pipeline(build, work, bolt, cache=None, debug_symbols=False, *, pgo=None):
+     build, work = Path(build).absolute(), Path(work).absolute()
+     baseline = work/'installed-baseline.json'
+     require(baseline.is_file(), 'installed-baseline missing: '+str(baseline))
+@@ -1969,7 +2522,17 @@ def pipeline(build, work, bolt, cache=None, debug_symbols=False):
+     atomic_text(script,replay_script(edge,reference,work/'reference-relocs.d',cache))
+     call(['/bin/sh',str(script)],work/'reference-relocs.log',cwd=build,timeout=1800)
+     call([str(build/'bin/llvm-strip'),'--strip-debug',str(reference)],work/'reference-strip.log',timeout=600)
+-    result = rewrite(str(bolt),str(work/'profile.fdata'),str(reference),str(work/'clang.bolt'),work/'rewrite')
++    profile = str(work/'profile.fdata')
++    paired = None
++    if pgo is not None and pgo['mode'] == 'enabled':
++        paired = {**pgo['bolt'], 'project':pgo['project'], 'manifest_sha256':pgo['manifest_sha256']}
++        profile = paired['path']
++        _DISK_CONTEXT.update(profile_size=paired['bytes'], selected_profile=profile)
++    rewrite_args = (str(bolt), profile, str(reference), str(work/'clang.bolt'), work/'rewrite')
++    if paired is None:
++        result = rewrite(*rewrite_args)
++    else:
++        result = rewrite(*rewrite_args, paired=paired)
+     tiny_gate(str(work/'ordinary-clang-22'),str(work/'clang.bolt'),work/'prestrip-gate',str(build/'lib64/clang/22'))
+     real_prestrip = real_gate(work/'ordinary-clang-22',work/'clang.bolt',build,work/'prestrip-real',build/'lib64/clang/22')
+     debug_info = separate_debug_symbols(build, work) if debug_symbols else None
+@@ -2132,6 +2695,7 @@ def main():
+     s=sub.add_parser('tool-verify');s.add_argument('build');s.add_argument('plan');s.add_argument('log');s.add_argument('state');s.add_argument('result')
+     s=sub.add_parser('tool-plan');s.add_argument('input')
+     s=sub.add_parser('pipeline');s.add_argument('build');s.add_argument('work');s.add_argument('tool');s.add_argument('--cache-dir');s.add_argument('--debug-symbols',action='store_true')
++    s.add_argument('--pgo-manifest'); s.add_argument('--pgo-project', choices=('T','D'))
+     s=sub.add_parser('strip-all');s.add_argument('tool');s.add_argument('before');s.add_argument('after');s.add_argument('identity')
+     s=sub.add_parser('cache-release');s.add_argument('build');s.add_argument('work')
+     s=sub.add_parser('cache-copy');s.add_argument('edge');s.add_argument('destination');s.add_argument('result')
+@@ -2145,6 +2709,15 @@ def main():
+     s=sub.add_parser('compare-root');s.add_argument('root');s.add_argument('baseline');s.add_argument('after')
+     s=sub.add_parser('install');s.add_argument('root');s.add_argument('candidate');s.add_argument('state');s.add_argument('identity')
+     s=sub.add_parser('post');s.add_argument('root');s.add_argument('state');s.add_argument('ordinary');s.add_argument('work');s.add_argument('--resource-dir');s.add_argument('--debugfiles-list',required=True)
++    s=sub.add_parser('pgo-prepare')
++    s.add_argument('manifest'); s.add_argument('project', choices=('T','D'))
++    s.add_argument('work'); s.add_argument('profile'); s.add_argument('--bolt-profile')
++    for name in ('pgo-mode','pgo-check-ninja','pgo-inventory','pgo-post'):
++        s=sub.add_parser(name)
++        s.add_argument('build'); s.add_argument('manifest'); s.add_argument('project', choices=('T','D'))
++        s.add_argument('--with-bolt', action='store_true')
++        if name in ('pgo-inventory','pgo-post'):
++            s.add_argument('--root', required=True)
+     s=sub.add_parser('disk-report');s.add_argument('stage',choices=['begin','tool-built','pipeline','post']);s.add_argument('--build');s.add_argument('--work');s.add_argument('--root')
+     s=sub.add_parser('disk-diagnose');s.add_argument('step');s.add_argument('log');s.add_argument('--build');s.add_argument('--work');s.add_argument('--root')
+     s=sub.add_parser('run-step');s.add_argument('step');s.add_argument('log');s.add_argument('--output');s.add_argument('--success-marker');s.add_argument('argv',nargs=argparse.REMAINDER)
+@@ -2185,7 +2758,10 @@ def main():
+     elif a.cmd=='tool-verify':
+         result=tool_verify(a.build,json.loads(Path(a.plan).read_text()),Path(a.log).read_text(),json.loads(Path(a.state).read_text()));save(a.result,result)
+     elif a.cmd=='tool-plan':result=tool_plan(Path(a.input).read_text())
+-    elif a.cmd=='pipeline':result=pipeline(a.build,a.work,a.tool,a.cache_dir,a.debug_symbols)
++    elif a.cmd=='pipeline':
++        require(bool(a.pgo_manifest) == bool(a.pgo_project), 'PGO pipeline requires both project and manifest')
++        pgo = load_pgo_state(a.build,a.pgo_manifest,a.pgo_project,True) if a.pgo_manifest else None
++        result = pipeline(a.build,a.work,a.tool,a.cache_dir,a.debug_symbols,pgo=pgo)
+     elif a.cmd=='strip-all':result=strip_all(a.tool,a.before,a.after,a.identity)
+     elif a.cmd=='cache-copy':result=cache_copy(Path(a.edge).read_text(),a.destination,a.result)
+     elif a.cmd=='package-compare':
+@@ -2201,9 +2777,30 @@ def main():
+     elif a.cmd=='compare-root':result=compare_root(a.root,json.loads(Path(a.baseline).read_text()),a.after)
+     elif a.cmd=='install':
+         install_candidate(a.root,a.candidate,a.state,json.loads(Path(a.identity).read_text()),announce=True,identity_path=a.identity);return
++    elif a.cmd=='pgo-prepare':
++        result=prepare_pgo(a.manifest,a.project,a.work,a.profile,a.bolt_profile)
++    elif a.cmd in ('pgo-mode','pgo-check-ninja','pgo-inventory','pgo-post'):
++        pgo = load_pgo_state(a.build,a.manifest,a.project,a.with_bolt)
++        if a.cmd == 'pgo-mode':
++            print(pgo['mode'], flush=True)
++            return
++        if pgo['mode'] == 'baseline':
++            return
++        inventory = pgo_workspace(a.build)/'payload.json'
++        if a.cmd == 'pgo-check-ninja':
++            result = verify_pgo_ninja(a.build,pgo)
++        elif a.cmd == 'pgo-inventory':
++            result = pgo_payload(pgo_buildroot(a.root))
++            save(inventory,result)
++            result = {'files':len(result)}
++        else:
++            try:
++                result = pgo_runtime_dependencies(a.root,pgo,inventory)
++            finally:
++                clean_pgo_outputs(a.build)
+     elif a.cmd=='post':
+         result=post_gate(a.root,json.loads(Path(a.state).read_text()),a.ordinary,a.work,
+-                         a.resource_dir,a.debugfiles_list);save(Path(a.work)/'post-result.json',result)
++                          a.resource_dir,a.debugfiles_list);save(Path(a.work)/'post-result.json',result)
+     print(json.dumps(result,ensure_ascii=False),flush=True)
+ 
+ def cli():
+diff --git a/packaging/llvm-profiles.manifest b/packaging/llvm-profiles.manifest
+new file mode 100644
+index 0000000000000000000000000000000000000000..b88019f4e4fdfe588b6874d497c9d9e6d99fb012
+--- /dev/null
++++ b/packaging/llvm-profiles.manifest
+@@ -0,0 +1,1536 @@
++{
++  "format": 1,
++  "status": "UNQUALIFIED",
++  "llvm_version": "22.1.8",
++  "provenance": {
++    "source_identity": {
++      "commit": "ce627fa087233d9da415887222009155fe8b5029",
++      "tree": "ac5e91939881ecaed9c9780a9314e81e550acd23",
++      "snapshot": "tizen-base-toolchain_20261030.061318",
++      "recipe": {
++        "bytes": 38878,
++        "sha256": "6375b92d598bc36db2944b4a79552518b2007db1e1b57e929251678ae108bbda"
++      },
++      "gbs_config": {
++        "bytes": 656,
++        "sha256": "58d8c1c833be9736594546692e9300ee1546680afd93bb9f60dc0795efcc9bf1"
++      }
++    },
++    "training": [
++      {
++        "name": "A",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "A.cpp",
++        "bytes": 17608,
++        "sha256": "6d4da4ce707bf9973e87c3f3810aefbfc1948572675e603bbae9483c628ce46a",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 1
++        }
++      },
++      {
++        "name": "B",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "B.cpp",
++        "bytes": 460740,
++        "sha256": "7629320d6eb4a64e72d79ce0e62a187fdff200c1ff6e9b090127e75778618fb8",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 2
++        }
++      },
++      {
++        "name": "C",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "C.cpp",
++        "bytes": 425604,
++        "sha256": "914929eb11a5012046d6fc3464c056f1af2f7c0bcbd5afae7c44e9e891dbd0f4",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 2
++        }
++      },
++      {
++        "name": "real_llvm_arm_ARMISelLowering",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_arm_ARMISelLowering.ii",
++        "bytes": 8219975,
++        "sha256": "7925eea21ef52b6119e288fe3ac18d28ee7396af131fd2c7da636d163c6e5d79",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_arm_ARMTargetTransformInfo",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_arm_ARMTargetTransformInfo.ii",
++        "bytes": 7607820,
++        "sha256": "543e13c33c84558f583eeffefc1d4d519eb57bf114556733b50a322bbd6f7843",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_codegen_MachinePipeliner",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_codegen_MachinePipeliner.ii",
++        "bytes": 6557196,
++        "sha256": "ca4fc38ed546c6f80063bf6fae3d5b77f53c475f2df4c1feb696e0b2a18133ac",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_codegen_SelectionDAG",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_codegen_SelectionDAG.ii",
++        "bytes": 6641252,
++        "sha256": "68a05c0780780c3cb31298f0b39a78adc2eb6bd7e5c8d9c9d0e28a2569eac027",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_mc_AsmParser",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_mc_AsmParser.ii",
++        "bytes": 4012457,
++        "sha256": "8738c245d51bfc7e94c0de216d027b2d0d8ddbd77f0147bf76ac52665d0f9b55",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_mc_MasmParser",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_mc_MasmParser.ii",
++        "bytes": 3888311,
++        "sha256": "3951585891114c25ba4fb08e17d2cc203c00ffb65c85465ec268d32d438cc95b",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_sema_SemaExprCXX",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_sema_SemaExprCXX.ii",
++        "bytes": 10179680,
++        "sha256": "c98e3891fdcc47e18244501de4bddea44c1ac73e9c923b764cd53251ce34209d",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_sema_SemaStmt",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_sema_SemaStmt.ii",
++        "bytes": 9090106,
++        "sha256": "6fb42a463b9cec5337665f495094cf29da94bad5fe63d966c165de62be393341",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_transforms_Attributor",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_transforms_Attributor.ii",
++        "bytes": 5485078,
++        "sha256": "cd127657e329281f609418f13a2803f68f0b1b9bccb6dfca65476b6c18662684",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_transforms_WholeProgramDevirt",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_transforms_WholeProgramDevirt.ii",
++        "bytes": 5658860,
++        "sha256": "dd90502c3fb4d6600efba059b36c4c3d1ec0723204e668667ecfa3f19af4db3a",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_arm_ARMISelLowering",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_arm_ARMISelLowering.ii",
++        "bytes": 8218513,
++        "sha256": "607cdc02caa0d60e609ef484009eec36934f8571e1bd3f716b65a7cf54d0d880",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_arm_ARMTargetTransformInfo",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_arm_ARMTargetTransformInfo.ii",
++        "bytes": 7606360,
++        "sha256": "6e24b90e3d215d66afe40777370412789f2c510860cb89cf9fae140aceda9414",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_codegen_MachinePipeliner",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_codegen_MachinePipeliner.ii",
++        "bytes": 6554330,
++        "sha256": "c527c1fdba6d5fbda4c9d5f05977eeab72f57f08ecbf0dc03a88dc5283bac97e",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_codegen_SelectionDAG",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_codegen_SelectionDAG.ii",
++        "bytes": 6639918,
++        "sha256": "9a6284c2a607318eb15d5f6eac2045dea17ee8a0337af3afc8a6ddeb2d8e8ef9",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_mc_AsmParser",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_mc_AsmParser.ii",
++        "bytes": 4011311,
++        "sha256": "065b0315c147b477df749c30774a2c56db37aeba4a61450e0c51e0205ccf4cd4",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_mc_MasmParser",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_mc_MasmParser.ii",
++        "bytes": 3887337,
++        "sha256": "8fecbaf28238e7f1fc994c4b15f1963ee856b83362ad6bd5172fc1df082f50ac",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_sema_SemaExprCXX",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_sema_SemaExprCXX.ii",
++        "bytes": 10178219,
++        "sha256": "b0e3072b0ba360c94c13fc444aedfa34b42a09f8906e243c74483ac1387b7eac",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_sema_SemaStmt",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_sema_SemaStmt.ii",
++        "bytes": 9088683,
++        "sha256": "b6573be55442a2e3cb6d164a8a3c429eb31ad5c2f26fb22032747567c05f62e6",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_transforms_Attributor",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_transforms_Attributor.ii",
++        "bytes": 5483967,
++        "sha256": "5d8197c27f485685feb34e725618d6ac8fba2ba96905f425be84dabdef2f4e85",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_transforms_WholeProgramDevirt",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_transforms_WholeProgramDevirt.ii",
++        "bytes": 5700401,
++        "sha256": "c683df3c5dc31263fafc6a6bdd8605e476d01ea8c79948e013417e5015218ee5",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      }
++    ],
++    "tools": {
++      "instrumented_clang": {
++        "path": "clang-22",
++        "version": "clang version 22.1.8\nTarget: x86_64-tizen-linux-gnu\nThread model: posix",
++        "bytes": 1466952360,
++        "sha256": "381789a9f576f9e6e7affe25ee568e303da6816ba28e64c86135d29c55ea06a7"
++      },
++      "llvm_profdata": {
++        "path": "llvm-profdata",
++        "version": "LLVM (http://llvm.org/):\n  LLVM version 22.1.8\n  Optimized build.",
++        "bytes": 437608,
++        "sha256": "df8c6b4bcf506b11966abaae69d573332121e6603d6c37989dac0fb9356e8f77"
++      },
++      "llvm_bolt": {
++        "path": "llvm-bolt",
++        "bytes": 573015048,
++        "sha256": "a1727cce73252ea5fed83edd25c38c6b7e2100096ff6fdd4611cec224d3106b8",
++        "version": "LLVM (http://llvm.org/):\n  LLVM version 22.1.8\n  Optimized build.\nBOLT revision <unknown>\n\n  Registered Targets:\n    x86    - 32-bit X86: Pentium-Pro and above\n    x86-64 - 64-bit X86: EM64T and AMD64"
++      },
++      "merge_fdata": {
++        "path": "merge-fdata",
++        "bytes": 10909776,
++        "sha256": "16f53a6ec04281951c95f1835c8a74df29f388c25c401b020e06f877a843c8a8",
++        "version": "LLVM (http://llvm.org/):\n  LLVM version 22.1.8\n  Optimized build."
++      }
++    },
++    "bolt_input": {
++      "bytes": 212234128,
++      "sha256": "ebf8581b041d992d285c246cb0ba188baf0f3b6e42a32ff9a0be6c67bd31257d"
++    },
++    "bolt_runtime": {
++      "bytes": 33468,
++      "sha256": "4d00fc0a9c00913892ef2a3851a44a1c0ba39b695c7c9ca463883f317a9916ff"
++    },
++    "bolt_match": {
++      "N": 19654,
++      "M": 164403,
++      "S": 0,
++      "U": 1,
++      "Q": 600,
++      "R": 5.0877639277537524e-05,
++      "S_over_N": 0.0
++    },
++    "pgo_match": "UNKNOWN",
++    "instrumentation_warnings": {
++      "count": 826,
++      "first": {
++        "log": "build-0.txt",
++        "line": "LLVM Profile Warning: Unable to track new values: Running out of static counters.  Consider using option -mllvm -vp-counters-per-site=<n> to allocate more value profile counters at compile time. "
++      },
++      "by_stage": {
++        "instrumented-build": 826,
++        "ir-train": 0
++      }
++    },
++    "ir_source_identity": {
++      "commit": "2b9031dd9ab46e3fb142da13e64624de3896e8be",
++      "tree": "ef9c45fb4f6b01f7ac410271153ff7b08552985a",
++      "snapshot": "tizen-base-toolchain_20261030.061318",
++      "recipe": {
++        "bytes": 38800,
++        "sha256": "a2f314e46e8d63d468c89680a49b1f6bf1fc1fb168b5b629387969fb1b5239d3"
++      },
++      "gbs_config": {
++        "bytes": 656,
++        "sha256": "58d8c1c833be9736594546692e9300ee1546680afd93bb9f60dc0795efcc9bf1"
++      }
++    }
++  },
++  "profiles": [
++    {
++      "project": "T",
++      "pgo": true,
++      "bolt": false,
++      "profdata": {
++        "file": "T-clang.profdata.xz",
++        "bytes": 52530416,
++        "sha256": "39171c4a5fcb6166ac86d6d47ad16c7890527a73e66c26f035fb910288f496aa",
++        "xz_bytes": 6344928,
++        "xz_sha256": "e5a76509871f9f97bfd3f58e23f7d542e4d221dde72b97d164e4699614c03673"
++      }
++    },
++    {
++      "project": "T",
++      "pgo": true,
++      "bolt": true,
++      "profdata": {
++        "file": "T-clang.profdata.xz",
++        "bytes": 52530416,
++        "sha256": "39171c4a5fcb6166ac86d6d47ad16c7890527a73e66c26f035fb910288f496aa",
++        "xz_bytes": 6344928,
++        "xz_sha256": "e5a76509871f9f97bfd3f58e23f7d542e4d221dde72b97d164e4699614c03673"
++      },
++      "bolt_profile": {
++        "file": "T-clang.fdata.xz",
++        "bytes": 190924537,
++        "sha256": "ca204830fa20c451ea9ebec6f50eb31c40f0be1b13445e9be6f90ab253b5f99a",
++        "xz_bytes": 12062836,
++        "xz_sha256": "25ef3f1cfd9f42ce3e7643643591e0e48c1f0a7d514db745dabd3a10cf49fe0f"
++      }
++    },
++    {
++      "project": "D",
++      "pgo": true,
++      "bolt": false,
++      "profdata": {
++        "file": "D-clang.profdata.xz",
++        "bytes": 52530384,
++        "sha256": "0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b",
++        "xz_bytes": 6344988,
++        "xz_sha256": "c951112884461ed7bc5b7333e61fb9fd2e75a94d8e5498ef5f841be98e54c8bd"
++      }
++    },
++    {
++      "project": "D",
++      "pgo": true,
++      "bolt": true,
++      "profdata": {
++        "file": "D-clang.profdata.xz",
++        "bytes": 52530384,
++        "sha256": "0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b",
++        "xz_bytes": 6344988,
++        "xz_sha256": "c951112884461ed7bc5b7333e61fb9fd2e75a94d8e5498ef5f841be98e54c8bd"
++      },
++      "bolt_profile": {
++        "file": "D-clang.fdata.xz",
++        "bytes": 190871634,
++        "sha256": "30a056428480779fe05212b0a63cdc5ad1481ca876692eaa5cda90a71e6e34a0",
++        "xz_bytes": 12057912,
++        "xz_sha256": "ac90b294ba517a166f29891d535e6c4307dcbd0523246faa3cdef2ed0ec7bdf7"
++      }
++    }
++  ],
++  "base_dev_provenance": {
++    "source_identity": {
++      "commit": "c2dadebafcfa02aef7f82635c889d77640580036",
++      "snapshot": "tizen-base-dev_20261127.025007"
++    },
++    "training": [
++      {
++        "name": "A",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "A.cpp",
++        "bytes": 17608,
++        "sha256": "6d4da4ce707bf9973e87c3f3810aefbfc1948572675e603bbae9483c628ce46a",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 1
++        }
++      },
++      {
++        "name": "B",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "B.cpp",
++        "bytes": 460740,
++        "sha256": "7629320d6eb4a64e72d79ce0e62a187fdff200c1ff6e9b090127e75778618fb8",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 2
++        }
++      },
++      {
++        "name": "C",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "C.cpp",
++        "bytes": 425604,
++        "sha256": "914929eb11a5012046d6fc3464c056f1af2f7c0bcbd5afae7c44e9e891dbd0f4",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-std=c++17",
++          "-O2"
++        ],
++        "recipe": {
++          "seed": 73419,
++          "scale": 2
++        }
++      },
++      {
++        "name": "real_llvm_arm_ARMISelLowering",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_arm_ARMISelLowering.ii",
++        "bytes": 8219975,
++        "sha256": "7925eea21ef52b6119e288fe3ac18d28ee7396af131fd2c7da636d163c6e5d79",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_arm_ARMTargetTransformInfo",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_arm_ARMTargetTransformInfo.ii",
++        "bytes": 7607820,
++        "sha256": "543e13c33c84558f583eeffefc1d4d519eb57bf114556733b50a322bbd6f7843",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_codegen_MachinePipeliner",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_codegen_MachinePipeliner.ii",
++        "bytes": 6557196,
++        "sha256": "ca4fc38ed546c6f80063bf6fae3d5b77f53c475f2df4c1feb696e0b2a18133ac",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_codegen_SelectionDAG",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_codegen_SelectionDAG.ii",
++        "bytes": 6641252,
++        "sha256": "68a05c0780780c3cb31298f0b39a78adc2eb6bd7e5c8d9c9d0e28a2569eac027",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_mc_AsmParser",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_mc_AsmParser.ii",
++        "bytes": 4012457,
++        "sha256": "8738c245d51bfc7e94c0de216d027b2d0d8ddbd77f0147bf76ac52665d0f9b55",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_mc_MasmParser",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_mc_MasmParser.ii",
++        "bytes": 3888311,
++        "sha256": "3951585891114c25ba4fb08e17d2cc203c00ffb65c85465ec268d32d438cc95b",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_sema_SemaExprCXX",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_sema_SemaExprCXX.ii",
++        "bytes": 10179680,
++        "sha256": "c98e3891fdcc47e18244501de4bddea44c1ac73e9c923b764cd53251ce34209d",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_sema_SemaStmt",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_sema_SemaStmt.ii",
++        "bytes": 9090106,
++        "sha256": "6fb42a463b9cec5337665f495094cf29da94bad5fe63d966c165de62be393341",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_transforms_Attributor",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_transforms_Attributor.ii",
++        "bytes": 5485078,
++        "sha256": "cd127657e329281f609418f13a2803f68f0b1b9bccb6dfca65476b6c18662684",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_llvm_transforms_WholeProgramDevirt",
++        "target": "armv7l-tizen-linux-gnueabi",
++        "file": "llvm_transforms_WholeProgramDevirt.ii",
++        "bytes": 5658860,
++        "sha256": "dd90502c3fb4d6600efba059b36c4c3d1ec0723204e668667ecfa3f19af4db3a",
++        "compiler_args": [
++          "--target=armv7l-tizen-linux-gnueabi",
++          "--sysroot={sysroot_armv7l}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_arm_ARMISelLowering",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_arm_ARMISelLowering.ii",
++        "bytes": 8218513,
++        "sha256": "607cdc02caa0d60e609ef484009eec36934f8571e1bd3f716b65a7cf54d0d880",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_arm_ARMTargetTransformInfo",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_arm_ARMTargetTransformInfo.ii",
++        "bytes": 7606360,
++        "sha256": "6e24b90e3d215d66afe40777370412789f2c510860cb89cf9fae140aceda9414",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fvisibility=hidden",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_codegen_MachinePipeliner",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_codegen_MachinePipeliner.ii",
++        "bytes": 6554330,
++        "sha256": "c527c1fdba6d5fbda4c9d5f05977eeab72f57f08ecbf0dc03a88dc5283bac97e",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_codegen_SelectionDAG",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_codegen_SelectionDAG.ii",
++        "bytes": 6639918,
++        "sha256": "9a6284c2a607318eb15d5f6eac2045dea17ee8a0337af3afc8a6ddeb2d8e8ef9",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_mc_AsmParser",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_mc_AsmParser.ii",
++        "bytes": 4011311,
++        "sha256": "065b0315c147b477df749c30774a2c56db37aeba4a61450e0c51e0205ccf4cd4",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_mc_MasmParser",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_mc_MasmParser.ii",
++        "bytes": 3887337,
++        "sha256": "8fecbaf28238e7f1fc994c4b15f1963ee856b83362ad6bd5172fc1df082f50ac",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_sema_SemaExprCXX",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_sema_SemaExprCXX.ii",
++        "bytes": 10178219,
++        "sha256": "b0e3072b0ba360c94c13fc444aedfa34b42a09f8906e243c74483ac1387b7eac",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_sema_SemaStmt",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_sema_SemaStmt.ii",
++        "bytes": 9088683,
++        "sha256": "b6573be55442a2e3cb6d164a8a3c429eb31ad5c2f26fb22032747567c05f62e6",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-fno-common",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_transforms_Attributor",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_transforms_Attributor.ii",
++        "bytes": 5483967,
++        "sha256": "5d8197c27f485685feb34e725618d6ac8fba2ba96905f425be84dabdef2f4e85",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      },
++      {
++        "name": "real_aarch64_llvm_transforms_WholeProgramDevirt",
++        "target": "aarch64-tizen-linux-gnu",
++        "file": "llvm_transforms_WholeProgramDevirt.ii",
++        "bytes": 5700401,
++        "sha256": "c683df3c5dc31263fafc6a6bdd8605e476d01ea8c79948e013417e5015218ee5",
++        "compiler_args": [
++          "--target=aarch64-tizen-linux-gnu",
++          "--sysroot={sysroot_aarch64}",
++          "-resource-dir={resource_dir}",
++          "-g2",
++          "-gdwarf-4",
++          "-fexceptions",
++          "-frecord-gcc-switches",
++          "-fasynchronous-unwind-tables",
++          "-g",
++          "-O3",
++          "-fomit-frame-pointer",
++          "-fPIC",
++          "-fno-semantic-interposition",
++          "-fvisibility-inlines-hidden",
++          "-ffunction-sections",
++          "-fdata-sections",
++          "-O3",
++          "-std=c++17",
++          "-fno-exceptions",
++          "-funwind-tables",
++          "-x",
++          "c++-cpp-output"
++        ]
++      }
++    ],
++    "matching": {
++      "N": 19655,
++      "M": 164410,
++      "S": 0,
++      "U": 1,
++      "Q": 601,
++      "R": 5.087505087505087e-05,
++      "S_over_N": 0.0
++    },
++    "build_conf_sha256": "8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a"
++  }
++}
+diff --git a/packaging/llvm-static-archives-native.py b/packaging/llvm-static-archives-native.py
+index c2f74bfe2d01f9f65de90c56739acf719e5de4b7..2c340dea08a1715d68860162525008e94861548b 100644
+--- a/packaging/llvm-static-archives-native.py
++++ b/packaging/llvm-static-archives-native.py
+@@ -275,6 +275,10 @@ def classify_options(argv, arch='x86_64'):
+               or token in ('-frecord-command-line', '-frecord-gcc-switches')
+               or token.startswith('-std=')):
+             category, reason = 'ir', 'function/module attributes, metadata or frontend semantics'
++        elif token.startswith('-fprofile-instr-use=') and token.split('=', 1)[1]:
++            category, reason = 'ir', 'profile-use weights and entry counts already materialized in IR'
++        elif re.match(r'-f(?:no-)?(?:cs-)?(?:profile|auto-profile|coverage-mapping)', token):
++            raise ValueError('uncertified profile option: '+token)
+         elif token == '-flto=thin':
+             category, reason = 'irrelevant', 'pre-link bitcode format already materialized; never replay LTO'
+         elif re.fullmatch(r'--param=ssp-buffer-size=\d+', token):
+@@ -560,6 +564,31 @@ def atomic_json(path, value):
+             os.unlink(name)
+ 
+ 
++class RetryableArchiveMemoryError(RuntimeError):
++    pass
++
++
++LLVM_OOM_BANNER = re.compile(r'(?m)^LLVM ERROR: out of memory\s*$')
++
++
++def archive_memory_error(stderr):
++    if LLVM_OOM_BANNER.search(stderr):
++        return True
++    # Only recognize an allocation or prlimit diagnostic, not a source
++    # line, a killed process, or an arbitrary error quoting ENOMEM.
++    return bool(re.search(
++        r'(?im)^(?:[^\n]*\b(?:mmap|mremap|malloc|calloc|realloc|munmap|allocation|RLIMIT_AS)'
++        r'\b[^\n]*|prlimit: failed to execute [^\n]*):\s*'
++        r'(?:Cannot allocate memory|ENOMEM)\.?\s*$', stderr))
++
++
++def archive_memory_exit(info, stderr):
++    if info.si_code == os.CLD_EXITED:
++        return bool(info.si_status) and archive_memory_error(stderr)
++    return (info.si_code in (os.CLD_KILLED, os.CLD_DUMPED) and info.si_status == signal.SIGABRT
++            and bool(LLVM_OOM_BANNER.search(stderr)))
++
++
+ class Commands:
+     def __init__(self, address_space_bytes=4*1024**3, timeout=600):
+         self.stop = threading.Event()
+@@ -597,7 +626,7 @@ class Commands:
+         if self.stop.is_set():
+             raise RuntimeError('cancelled after: '+self.failure_reason if self.failure_reason else 'cancelled after command failure')
+ 
+-    def run(self, argv, prefix, stdout=None):
++    def run(self, argv, prefix, stdout=None, *, defer_memory_error=False, address_space_bytes=None):
+         # Reap the direct child and stop running members of its process group. Orphaned
+         # grandchildren go to the nearest subreaper or PID 1; members that left the
+         # process group are not signalled. SIGKILL is not awaited. Uninterruptible
+@@ -606,10 +635,12 @@ class Commands:
+         self.check()
+         prefix = Path(prefix)
+         timing, log = prefix.with_suffix('.time'), prefix.with_suffix('.log')
+-        command = ['/usr/bin/prlimit', '--as='+str(self.address_space_bytes), '--core=0',
++        limit = self.address_space_bytes if address_space_bytes is None else address_space_bytes
++        command = ['/usr/bin/prlimit', '--as='+str(limit), '--core=0',
+                    '--', *map(str, argv)]
+         start = time.monotonic()
+         reason, status, usage, observed = None, None, None, False
++        retryable = False
+         with log.open('wb') as err:
+             with self.lock:
+                 if self.stop.is_set() or self.signal_received is not None:
+@@ -640,7 +671,10 @@ class Commands:
+                             observed = True
+                             if info.si_code != os.CLD_EXITED or info.si_status:
+                                 reason = reason or 'command failed'
+-                                self.cancel(reason)  # Includes descendants after the leader exits.
++                                retryable = (defer_memory_error and reason == 'command failed'
++                                             and archive_memory_exit(info, log.read_text(errors='replace')))
++                                if not retryable:
++                                    self.cancel(reason)  # Includes descendants after the leader exits.
+                     if observed and (not self.stop.is_set() or now-self.cancelled_at >= 3):
+                         break
+                     time.sleep(0.05)
+@@ -672,8 +706,11 @@ class Commands:
+         timing.write_text(record['time_raw'])
+         atomic_json(prefix.with_suffix('.json'), record)
+         if rc or reason:
++            message = f'{reason or "command failed"} ({rc}): {argv}; see {log}'
++            if retryable and not self.stop.is_set() and self.signal_received is None:
++                raise RetryableArchiveMemoryError(message)
+             self.cancel()
+-            raise RuntimeError(f'{reason or "command failed"} ({rc}): {argv}; see {log}')
++            raise RuntimeError(message)
+         self.check()
+         return record
+ 
+@@ -802,10 +839,12 @@ def cleanup_evidence(output):
+             path.unlink()
+ 
+ def convert(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs=4,
+-            address_space_bytes=4*1024**3, command=None, debug_info=None):
++            address_space_bytes=4*1024**3, command=None, debug_info=None, *, retry_address_space_bytes=None):
+     root, output, build = Path(root).resolve(), Path(output).resolve(), Path(build).resolve()
+     if arch not in CERTIFIED_OPTIMIZATION or jobs < 1 or address_space_bytes < 1:
+         raise ValueError('invalid architecture or resource parameters')
++    if retry_address_space_bytes is not None and retry_address_space_bytes <= address_space_bytes:
++        raise ValueError('retry address space must exceed the initial limit')
+     if debug_info not in ('yes', 'no'):
+         raise ValueError('debug-info expected=yes|no found='+str(debug_info))
+     reset_evidence(root, output, build)
+@@ -855,7 +894,7 @@ def convert(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs
+                         raise ValueError('extracted member SHA mismatch')
+                     (source if member['kind'] == 'bitcode' else target).write_bytes(payload)
+                     paths.append((member, source, target))
+-            def process(item):
++            def process(item, *, retry=False):
+                 member, source, target = item
+                 command.check()
+                 if member['kind'] == 'machine':
+@@ -865,14 +904,27 @@ def convert(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs
+                     atomic_json(source.parent/'relocations.json', relocs)
+                     return dict(ordinal=member['ordinal'], name=member['name'], preserved=True,
+                                 relocation_check=relocs)
+-                text_ir = source.with_suffix('.ll')
+-                with text_ir.open('wb') as out:
+-                    command.run([disassembler, str(source), '-o', '-'], source.parent/'disassemble', stdout=out)
+-                with text_ir.open() as lines:
+-                    settings = ir_settings(lines, arch=arch, debug_info=debug_info)
+-                atomic_json(source.parent/'ir-settings.json', settings)
+-                text_ir.unlink()
+-                record = command.run([compiler, *settings['flags'], str(source), '-o', str(target)], source.parent/'convert')
++                settings_path = source.parent/'ir-settings.json'
++                if retry:
++                    settings = json.loads(settings_path.read_text())
++                    target.unlink(missing_ok=True)
++                    label = 'convert-retry'
++                else:
++                    text_ir = source.with_suffix('.ll')
++                    with text_ir.open('wb') as out:
++                        command.run([disassembler, str(source), '-o', '-'], source.parent/'disassemble', stdout=out)
++                    with text_ir.open() as lines:
++                        settings = ir_settings(lines, arch=arch, debug_info=debug_info)
++                    atomic_json(settings_path, settings)
++                    text_ir.unlink()
++                    label = 'convert'
++                argv = [compiler, *settings['flags'], str(source), '-o', str(target)]
++                if retry:
++                    record = command.run(argv, source.parent/label, address_space_bytes=retry_address_space_bytes)
++                elif retry_address_space_bytes is not None:
++                    record = command.run(argv, source.parent/label, defer_memory_error=True)
++                else:
++                    record = command.run(argv, source.parent/label)
+                 data = target.read_bytes()
+                 if settings['policy']['dwarf'] is None and elf_details(data)[1]:
+                     raise ValueError('release conversion unexpectedly emitted debug sections')
+@@ -883,25 +935,39 @@ def convert(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs
+                 symbols = check_symbols(nm, source, target, command)
+                 return dict(ordinal=member['ordinal'], name=member['name'], preserved=False,
+                             settings=settings, conversion=record, symbols=symbols, sha256=sha(target))
+-            results = []
++            results, retries = [], []
+             iterator = iter(paths)
+             with ThreadPoolExecutor(max_workers=jobs) as pool:
+-                pending = {pool.submit(process, item) for item in list(next(iterator, None) for _ in range(jobs)) if item is not None}
++                pending = {pool.submit(process, item): item
++                           for item in list(next(iterator, None) for _ in range(jobs)) if item is not None}
+                 try:
+                     while pending:
+                         command.check()
+-                        done, pending = wait(pending, timeout=0.05, return_when=FIRST_COMPLETED)
++                        done, _ = wait(pending, timeout=0.05, return_when=FIRST_COMPLETED)
+                         for future in done:
+-                            results.append(future.result())
++                            item = pending.pop(future)
++                            try:
++                                results.append(future.result())
++                            except RetryableArchiveMemoryError:
++                                retries.append(item)
+                         for _ in done:
+                             item = next(iterator, None)
+                             if item is not None:
+-                                pending.add(pool.submit(process, item))
++                                pending[pool.submit(process, item)] = item
+                 except BaseException:
+                     command.cancel()
+                     for future in pending:
+                         future.cancel()
+                     raise
++            for item in sorted(retries, key=lambda entry: entry[0]['ordinal']):
++                command.check()
++                outcome = 'FAIL'
++                try:
++                    results.append(process(item, retry=True))
++                    outcome = 'PASS'
++                finally:
++                    print(f"ARCHIVE_MEMBER_RETRY {rel} {item[0]['name']} {retry_address_space_bytes} {outcome}",
++                          flush=True)
+             target_archive = output/'archives'/rel
+             target_archive.parent.mkdir(parents=True, exist_ok=True)
+             command.run(['/usr/bin/ar', 'qcDS', str(target_archive), *[str(t) for _, _, t in paths]], work/'pack')
+@@ -955,7 +1021,7 @@ def convert(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs
+ 
+ 
+ def install(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs=4,
+-            address_space_bytes=4*1024**3, debug_info=None):
++            address_space_bytes=4*1024**3, debug_info=None, *, retry_address_space_bytes=None):
+     root, output = Path(root).resolve(), Path(output).resolve()
+     command = Commands(address_space_bytes)
+     old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+@@ -965,7 +1031,8 @@ def install(root, output, compiler, disassembler, nm, build, arch='x86_64', jobs
+     result = None
+     try:
+         print('NATIVE_ARCHIVES_BEGIN', time.time(), flush=True)
+-        result = convert(root, output, compiler, disassembler, nm, build, arch, jobs, address_space_bytes, command, debug_info)
++        result = convert(root, output, compiler, disassembler, nm, build, arch, jobs, address_space_bytes,
++                         command, debug_info, retry_address_space_bytes=retry_address_space_bytes)
+         command.check()
+         result['status'] = 'INSTALLING'
+         atomic_json(output/'summary.json', result)
+@@ -1043,6 +1110,7 @@ def _install_main():
+     parser.add_argument('--nm', type=Path, required=True)
+     parser.add_argument('--jobs', type=int, default=4)
+     parser.add_argument('--address-space-bytes', type=int, default=4*1024**3)
++    parser.add_argument('--retry-address-space-bytes', type=int)
+     args = parser.parse_args()
+     def record_cancel(sig, frame):
+         global _CANCEL_SIGNAL
+@@ -1055,7 +1123,8 @@ def _install_main():
+     failure = None
+     try:
+         install(args.root, args.evidence, args.compiler.resolve(), args.disassembler.resolve(),
+-                args.nm.resolve(), args.build, args.arch, args.jobs, args.address_space_bytes, args.debug_info)
++                args.nm.resolve(), args.build, args.arch, args.jobs, args.address_space_bytes, args.debug_info,
++                retry_address_space_bytes=args.retry_address_space_bytes)
+     except BaseException:
+         failure = sys.exc_info()
+     finally:
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index 889945ec5f2a12e54e649c6b375709ba14919718..1447cad9d991a0132345c244dca8019e0909a760 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -1,6 +1,7 @@
+-# Quickbuild sandbox: x86_64 BOLT is on by default; other architectures unchanged.
++# Enable BOLT by default on x86_64 only.
+ %bcond_without llvm_speedup
+ %bcond_without hybrid_link
++%bcond_with clang_pgo
+ %ifarch x86_64
+ %bcond_without clang_bolt
+ %else
+@@ -8,6 +9,8 @@
+ %endif
+ %global llvm_hybrid_enabled 0
+ %global llvm_bolt_enabled 0
++%global llvm_pgo_enabled 0
++%global llvm_pgo_configured 0
+ %if %{with llvm_speedup}
+ %if %{with hybrid_link}
+ %global llvm_hybrid_enabled 1
+@@ -15,6 +18,38 @@
+ %if %{with clang_bolt}
+ %global llvm_bolt_enabled 1
+ %endif
++%ifarch x86_64
++%if %{with clang_pgo}
++%global llvm_pgo_enabled 1
++%if "%{?llvm_pgo_project}" == "T"
++%global llvm_pgo_configured 1
++%global llvm_pgo_project_id T
++%define llvm_pgo_profdata %{SOURCE1202}
++%define llvm_pgo_fdata %{SOURCE1203}
++%endif
++%if "%{?llvm_pgo_project}" == "D"
++%global llvm_pgo_configured 1
++%global llvm_pgo_project_id D
++%define llvm_pgo_profdata %{SOURCE1205}
++%define llvm_pgo_fdata %{SOURCE1206}
++%endif
++%if %{llvm_pgo_configured}
++# Sources 1202/1203 are Toolchain, 1205/1206 are Base-Dev, and 1204 is the manifest.
++%define llvm_pgo_sources Source1202: T-clang.profdata.xz \
++Source1204: llvm-profiles.manifest \
++Source1205: D-clang.profdata.xz
++%if %{llvm_bolt_enabled}
++%define llvm_pgo_bolt_asset Source1203: T-clang.fdata.xz \
++Source1206: D-clang.fdata.xz
++%define llvm_pgo_bolt_source --bolt-profile "%{llvm_pgo_fdata}"
++%define llvm_pgo_bolt_mode --with-bolt
++%endif
++%define llvm_pgo_selection "%{SOURCE1204}" %{llvm_pgo_project_id} %{?llvm_pgo_bolt_mode}
++%define llvm_pgo_pipeline_args --pgo-manifest "%{SOURCE1204}" --pgo-project %{llvm_pgo_project_id}
++%define llvm_pgo_archive_args $llvm_pgo_archive_retry
++%endif
++%endif
++%endif
+ %endif
+ 
+ # Capture the project toolchain before this spec selects a bootstrap compiler.
+@@ -86,7 +121,8 @@ Source1029: verify-mlgo-inputs.py
+ Source1030: mlgo-input-checksums.json
+ Source1200: clang-bolt-v2.fdata.xz
+ Source1201: clang-bolt-helper.py
+-
++%{?llvm_pgo_sources}
++%{?llvm_pgo_bolt_asset}
+ %ifarch x86_64
+ BuildRequires: util-linux
+ %endif
+@@ -250,6 +286,12 @@ Python bindings to parts of the Clang library
+ %mlgo_unpack_assets
+ %endif
+ 
++%if %{llvm_pgo_configured}
++%define llvm_bolt_helper_path "%{SOURCE1201}"
++%else
++%define llvm_bolt_helper_path %{SOURCE1201}
++%endif
++
+ %build
+ %if 0%{llvm_release_build}
+ # Not to build debug info
+@@ -413,9 +455,31 @@ MLGO_REQUIRED_RUNTIME_OBJECTS="xla_compiled_cpu_function.cc.o cpu_function_runti
+ 
+ mkdir -p build
+ cd build
++%if %{llvm_pgo_enabled}
++set -- -DLLVM_PROFDATA_FILE:FILEPATH= -DTIZEN_PGO_EXCLUDE_RUNTIMES=OFF
++%if %{llvm_pgo_configured}
++python3 -B "%{SOURCE1201}" pgo-prepare "%{SOURCE1204}" %{llvm_pgo_project_id} "$PWD/pgo-profiles" "%{llvm_pgo_profdata}" %{?llvm_pgo_bolt_source} || exit $?
++llvm_pgo_mode=$(python3 -B "%{SOURCE1201}" pgo-mode "$PWD" %{llvm_pgo_selection}) || exit $?
++if [ "$llvm_pgo_mode" = enabled ]; then
++    set -- -DLLVM_PROFDATA_FILE="$PWD/pgo-profiles/clang.profdata" -DTIZEN_PGO_EXCLUDE_RUNTIMES=ON
++    llvm_pgo_profile_dir="$PWD/pgo-profiles"
++    trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
++fi
++%else
++%if %{defined llvm_pgo_project}
++echo 'Invalid llvm_pgo_project: set it to T or D' >&2
++exit 1
++%else
++echo 'PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options'
++%endif
++%endif
++%endif
+ cmake \
+     -G Ninja \
+     -DTIZEN=1 \
++%if %{llvm_pgo_enabled}
++    "$@" \
++%endif
+ %ifarch x86_64
+     -DCMAKE_C_COMPILER=clang \
+     -DCMAKE_CXX_COMPILER=clang++ \
+@@ -517,6 +581,11 @@ cmake \
+     -DLLVM_RAEVICT_MODEL_PATH=none \
+ %endif
+     ../llvm
++%if %{llvm_pgo_configured}
++if [ "$llvm_pgo_mode" = enabled ]; then
++    python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || exit $?
++fi
++%endif
+ 
+ %if 0%{mlgo_verify_configure_only}
+   # ---- configure-only probe: guard against section 0 traps; check sentinels, GBS exit code non-0 is expected ----
+@@ -657,6 +726,19 @@ echo TIZEN_HYBRID_LINK_OK
+ 
+ %install
+ cd build
++%if %{llvm_pgo_configured}
++llvm_pgo_mode=$(python3 -B "%{SOURCE1201}" pgo-mode "$PWD" %{llvm_pgo_selection}) || exit $?
++llvm_pgo_archive_retry=
++if [ "$llvm_pgo_mode" = enabled ]; then
++    llvm_pgo_archive_retry='--retry-address-space-bytes 8589934592'
++    llvm_pgo_profile_dir="$PWD/pgo-profiles"
++    trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
++fi
++%if %{llvm_bolt_enabled}
++# Regenerate this build's BOLT work files when the packaging steps are rerun.
++rm -rf -- "$PWD/clang-bolt" || exit 1
++%endif
++%endif
+ # Use DESTDIR with the normal install prefix: OpenMP creates the
+ # libgomp/libiomp5 symlinks under $DESTDIR plus its configured
+ # library directory (%{_libdir} for this build).
+@@ -676,9 +758,12 @@ BOLT_BUILD="$PWD"
+ BOLT_WORK="$PWD/clang-bolt"
+ BOLT_INSTALL_ROOT="%{buildroot}"
+ BOLT_PROFILE_SOURCE="%{SOURCE1200}"
++%if %{llvm_pgo_configured}
++if [ "$llvm_pgo_mode" = enabled ]; then BOLT_PROFILE_SOURCE=; fi
++%endif
+ export BOLT_BUILD BOLT_WORK BOLT_INSTALL_ROOT BOLT_PROFILE_SOURCE
+ bolt_fail() {
+-  python3 -B %{SOURCE1201} disk-diagnose "$1" "$2" || bolt_status_exit $?
++  python3 -B %{llvm_bolt_helper_path} disk-diagnose "$1" "$2" || bolt_status_exit $?
+   exit 1
+ }
+ bolt_status_exit() {
+@@ -699,7 +784,7 @@ bolt_checked() {
+     case "$bolt_status" in
+       129|130|143) exit "$bolt_status" ;;
+     esac
+-    printf '%%s\n' "$bolt_output" | python3 -B %{SOURCE1201} disk-diagnose "$bolt_stage" /dev/stdin || bolt_status_exit $?
++    printf '%%s\n' "$bolt_output" | python3 -B %{llvm_bolt_helper_path} disk-diagnose "$bolt_stage" /dev/stdin || bolt_status_exit $?
+     exit 1
+   fi
+ }
+@@ -717,56 +802,67 @@ bolt_optional() {
+ bolt_step() {
+   bolt_stage=$1
+   shift
+-  bolt_checked "$bolt_stage" "$BOLT_WORK/$bolt_stage.log" python3 -B %{SOURCE1201} run-step "$bolt_stage" "$BOLT_WORK/$bolt_stage.log" -- "$@"
++  bolt_checked "$bolt_stage" "$BOLT_WORK/$bolt_stage.log" python3 -B %{llvm_bolt_helper_path} run-step "$bolt_stage" "$BOLT_WORK/$bolt_stage.log" -- "$@"
+ }
+-bolt_optional python3 -B %{SOURCE1201} disk-report begin
++bolt_optional python3 -B %{llvm_bolt_helper_path} disk-report begin
+ echo "BOLT_BUILDROOT_OK %{buildroot}"
+-python3 -B %{SOURCE1201} preflight || bolt_status_exit $?
+-python3 -B %{SOURCE1201} certified || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} preflight || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} certified || bolt_status_exit $?
+ if [ -r /proc/self/stat ]; then echo BOLT_PROC_OK; else echo BOLT_PROC_MISSING; fi
+ # One relink: emit-relocs, then LLVM strip-debug, BOLT and full strip.
+ # The handed-off build owns its original ThinLTO cache; do not duplicate it.
+ mkdir -p "$BOLT_WORK" || exit 1
+ # File-list baseline is the actual ordinary CMake install, not a name whitelist.
+-python3 -B %{SOURCE1201} installed-baseline "%{buildroot}" "$BOLT_WORK/installed-baseline.json" || bolt_status_exit $?
+-python3 -B %{SOURCE1201} snapshot "%{buildroot}" "$BOLT_WORK/install-before.json" || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} installed-baseline "%{buildroot}" "$BOLT_WORK/installed-baseline.json" || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} snapshot "%{buildroot}" "$BOLT_WORK/install-before.json" || bolt_status_exit $?
+ bolt_step manifest-copy cp install_manifest.txt "$BOLT_WORK/install-manifest-before.txt"
+ bolt_step ordinary-copy cp -p bin/clang-22 "$BOLT_WORK/ordinary-clang-22"
+-bolt_checked link-command "$BOLT_WORK/link-command.log" python3 -B %{SOURCE1201} run-step link-command "$BOLT_WORK/link-command.log" --output "$BOLT_WORK/link.original" -- ninja -t commands -s bin/clang-22
+-python3 -B %{SOURCE1201} unpack %{SOURCE1200} "$BOLT_WORK/profile.fdata" || bolt_status_exit $?
++bolt_checked link-command "$BOLT_WORK/link-command.log" python3 -B %{llvm_bolt_helper_path} run-step link-command "$BOLT_WORK/link-command.log" --output "$BOLT_WORK/link.original" -- ninja -t commands -s bin/clang-22
++%if %{llvm_pgo_configured}
++if [ "$llvm_pgo_mode" = baseline ]; then
++    python3 -B "%{SOURCE1201}" unpack "%{SOURCE1200}" "$BOLT_WORK/profile.fdata" || bolt_status_exit $?
++fi
++%else
++python3 -B %{llvm_bolt_helper_path} unpack %{SOURCE1200} "$BOLT_WORK/profile.fdata" || bolt_status_exit $?
++%endif
+ bolt_step configure cmake -S ../llvm -B . \
+   '-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt' \
+   -DBOLT_BUILD_TOOLS=OFF -DBOLT_ENABLE_RUNTIME=OFF \
+   -DBOLT_INCLUDE_TESTS=OFF -DBOLT_TARGETS_TO_BUILD=X86
++%if %{llvm_pgo_configured}
++if [ "$llvm_pgo_mode" = enabled ]; then
++    python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || bolt_status_exit $?
++fi
++%endif
+ # Only certified BOLT tasks and the paired configure-refreshed TF anchor.
+ bolt_step dry-run-begin /bin/echo BOLT_TOOL_DRY_RUN_BEGIN
+ # LC_ALL=C applies only to this ninja invocation.
+-bolt_checked tool-dry-run "$BOLT_WORK/tool-dry-run.log" python3 -B %{SOURCE1201} run-step tool-dry-run "$BOLT_WORK/tool-dry-run.log" --output "$BOLT_WORK/tool-dry-run.txt" -- env LC_ALL=C NINJA_STATUS='[%%f/%%t] ' ninja -n llvm-bolt
++bolt_checked tool-dry-run "$BOLT_WORK/tool-dry-run.log" python3 -B %{llvm_bolt_helper_path} run-step tool-dry-run "$BOLT_WORK/tool-dry-run.log" --output "$BOLT_WORK/tool-dry-run.txt" -- env LC_ALL=C NINJA_STATUS='[%%f/%%t] ' ninja -n llvm-bolt
+ bolt_step dry-run-end /bin/echo BOLT_TOOL_DRY_RUN_END
+-python3 -B %{SOURCE1201} tool-plan "$BOLT_WORK/tool-dry-run.txt" > "$BOLT_WORK/tool-plan.json" || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} tool-plan "$BOLT_WORK/tool-dry-run.txt" > "$BOLT_WORK/tool-plan.json" || bolt_status_exit $?
+ cat "$BOLT_WORK/tool-plan.json"
+-python3 -B %{SOURCE1201} tool-prepare "$PWD" "$BOLT_WORK/tool-plan.json" "$BOLT_WORK/tool-before.json" || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} tool-prepare "$PWD" "$BOLT_WORK/tool-plan.json" "$BOLT_WORK/tool-before.json" || bolt_status_exit $?
+ # LC_ALL=C applies only to this ninja invocation.
+-bolt_checked tool-build "$BOLT_WORK/tool-build.txt" python3 -B %{SOURCE1201} run-step tool-build "$BOLT_WORK/tool-build.txt" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%%f/%%t] ' ninja -j %{mlgo_build_jobs} llvm-bolt
+-python3 -B %{SOURCE1201} tool-verify "$PWD" "$BOLT_WORK/tool-plan.json" "$BOLT_WORK/tool-build.txt" \
++bolt_checked tool-build "$BOLT_WORK/tool-build.txt" python3 -B %{llvm_bolt_helper_path} run-step tool-build "$BOLT_WORK/tool-build.txt" --success-marker BOLT_NINJA_EXIT_0 -- env LC_ALL=C NINJA_STATUS='[%%f/%%t] ' ninja -j %{mlgo_build_jobs} llvm-bolt
++python3 -B %{llvm_bolt_helper_path} tool-verify "$PWD" "$BOLT_WORK/tool-plan.json" "$BOLT_WORK/tool-build.txt" \
+   "$BOLT_WORK/tool-before.json" "$BOLT_WORK/tool-build-verification.json" || bolt_status_exit $?
+ cat "$BOLT_WORK/tool-build-verification.json"
+-bolt_optional python3 -B %{SOURCE1201} disk-report tool-built
++bolt_optional python3 -B %{llvm_bolt_helper_path} disk-report tool-built
+ %if %{llvm_release_build}
+-python3 -B %{SOURCE1201} pipeline "$PWD" "$BOLT_WORK" "$PWD/bin/llvm-bolt" || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} pipeline "$PWD" "$BOLT_WORK" "$PWD/bin/llvm-bolt"%{?llvm_pgo_pipeline_args: %{llvm_pgo_pipeline_args}} || bolt_status_exit $?
+ %else
+-python3 -B %{SOURCE1201} pipeline "$PWD" "$BOLT_WORK" "$PWD/bin/llvm-bolt" --debug-symbols || bolt_status_exit $?
++python3 -B %{llvm_bolt_helper_path} pipeline "$PWD" "$BOLT_WORK" "$PWD/bin/llvm-bolt" --debug-symbols%{?llvm_pgo_pipeline_args: %{llvm_pgo_pipeline_args}} || bolt_status_exit $?
+ %endif
+ echo BOLT_PIPELINE_PASS
+-bolt_optional python3 -B %{SOURCE1201} disk-report pipeline
++bolt_optional python3 -B %{llvm_bolt_helper_path} disk-report pipeline
+ # BOLT configuration/build/rewrite must not change the ordinary installation.
+ # Do not reinstall: that would add BOLT libraries, unregistered aliases and exports.
+-python3 -B %{SOURCE1201} compare-root "%{buildroot}" "$BOLT_WORK/install-before.json" \
++python3 -B %{llvm_bolt_helper_path} compare-root "%{buildroot}" "$BOLT_WORK/install-before.json" \
+   "$BOLT_WORK/install-after-pipeline.json" || bolt_status_exit $?
+ echo BOLT_COMPARE_ROOT_PASS
+ # No subsequent step consumes this ThinLTO cache.
+ # Release it only inside the enabled x86_64 BOLT block.
+-bolt_optional python3 -B %{SOURCE1201} cache-release "$PWD" "$BOLT_WORK"
++bolt_optional python3 -B %{llvm_bolt_helper_path} cache-release "$PWD" "$BOLT_WORK"
+ # Any subsequent buildroot mutation (including native archive conversion) must follow this gate.
+ %endif
+ %endif
+@@ -824,16 +920,16 @@ python3 %{SOURCE1005} --root "%{buildroot}" \
+     --disassembler "%{_builddir}/%{buildsubdir}/build/bin/llvm-dis" \
+     --nm "%{_builddir}/%{buildsubdir}/build/bin/llvm-nm" \
+ %if %{llvm_bolt_enabled}
+-    --jobs 4 --address-space-bytes 4294967296 || bolt_status_exit $?
++    --jobs 4 --address-space-bytes 4294967296%{?llvm_pgo_archive_args: %{llvm_pgo_archive_args}} || bolt_status_exit $?
+ %else
+-    --jobs 4 --address-space-bytes 4294967296 || exit 1
++    --jobs 4 --address-space-bytes 4294967296%{?llvm_pgo_archive_args: %{llvm_pgo_archive_args}} || exit 1
+ %endif
+ %endif
+ 
+ %ifarch x86_64
+ %if %{llvm_bolt_enabled}
+ # Candidate is fully stripped before the one unchanged platform post-processing chain.
+-python3 -B %{SOURCE1201} install "%{buildroot}" "$BOLT_WORK/clang.candidate" \
++python3 -B %{llvm_bolt_helper_path} install "%{buildroot}" "$BOLT_WORK/clang.candidate" \
+   "$BOLT_WORK/install-state.json" "$BOLT_WORK/identity.json" || bolt_status_exit $?
+ 
+ %endif
+@@ -851,6 +947,12 @@ for f in usr/bin/scan-view usr/share/clang/run-find-all-symbols.py \
+         { echo "Unexpected interpreter in $f" >&2; exit 1; }
+ done
+ 
++%if %{llvm_pgo_configured}
++if [ "$llvm_pgo_mode" = enabled ]; then
++    python3 -B "%{SOURCE1201}" pgo-inventory "$PWD" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
++fi
++%endif
++
+ %post -n clang -p /sbin/ldconfig
+ %postun -n clang -p /sbin/ldconfig
+ 
+@@ -1096,8 +1198,16 @@ echo "plugin load /usr/share/dotnet.tizen/netcoreapp/SOS/libsosplugin.so" > /roo
+ %global __bolt_original_spec_install_post %{__spec_install_post}
+ %define __spec_install_post \
+     %{__bolt_original_spec_install_post} \
+-    python3 -B %{SOURCE1201} post "%{buildroot}" "%{_builddir}/%{buildsubdir}/build/clang-bolt/install-state.json" "%{_builddir}/%{buildsubdir}/build/clang-bolt/ordinary-clang-22" "%{_builddir}/%{buildsubdir}/build/clang-bolt/post-gate" --resource-dir "%{buildroot}%{_libdir}/clang/%{llvm_version}" --debugfiles-list "%{_builddir}/%{buildsubdir}/debugfiles.list" || bolt_status_exit $? \
++    python3 -B %{llvm_bolt_helper_path} post "%{buildroot}" "%{_builddir}/%{buildsubdir}/build/clang-bolt/install-state.json" "%{_builddir}/%{buildsubdir}/build/clang-bolt/ordinary-clang-22" "%{_builddir}/%{buildsubdir}/build/clang-bolt/post-gate" --resource-dir "%{buildroot}%{_libdir}/clang/%{llvm_version}" --debugfiles-list "%{_builddir}/%{buildsubdir}/debugfiles.list" || bolt_status_exit $? \
+     echo BOLT_POST_GATE_PASS \
+-    bolt_optional python3 -B %{SOURCE1201} disk-report post
++    bolt_optional python3 -B %{llvm_bolt_helper_path} disk-report post
++%endif
+ %endif
++%if %{llvm_pgo_configured}
++%global __pgo_original_spec_install_post %{__spec_install_post}
++%define __spec_install_post \
++    %{__pgo_original_spec_install_post} \
++    if [ "$llvm_pgo_mode" = enabled ]; then \
++        python3 -B "%{SOURCE1201}" pgo-post "%{_builddir}/%{buildsubdir}/build" %{llvm_pgo_selection} --root "%{buildroot}" || exit $? \
++    fi
+ %endif

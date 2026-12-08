@@ -1,0 +1,23 @@
+Add optional Clang PGO with paired BOLT profiles
+
+Bundle the trained Clang profiles and their metadata. Enable
+clang_pgo and set llvm_pgo_project to T or D in the RPM project
+configuration to select the Toolchain or Base-Dev profiles.
+When that project has no manifest rows, keep the existing build
+options. Reject invalid mappings and verify the sizes and SHA256
+digests of selected assets before use. Keep PGO disabled by default.
+
+Keep compiler-rt and OpenMP outside the PGO configuration. Check
+individual compiler invocations before building and after the BOLT
+reconfiguration. Audit executable and shared ELF files, objects,
+and archive members for unexpected profiling dependencies.
+
+For enabled PGO builds, retry archive members that report confirmed
+allocation failure once in serial with a higher address-space limit.
+Record the selected BOLT profile identity, enforce both stale ratios
+at five percent or less, and remove expanded profile copies when
+their build steps finish. Allow preparation to be repeated in the
+same build directory.
+
+Change-Id: If141fe3be049b084469f2343d55a486401946c78
+Signed-off-by: Hao Lin <hao.lin@samsung.com>

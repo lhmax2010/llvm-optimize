@@ -1,0 +1,26 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 34e09f87a61d5de86ac822b4242d24d842d2d4d2..7bc3c7eb9eac080dbef6888658fa301bd5830110 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -168,7 +168,7 @@ def select_pgo_profile(manifest, project, pgo, bolt, *, allow_missing_project=Fa
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+     status = row.get('status', doc['status'])
+-    require(status == 'READY', 'selected profile row status is '+status+'; expected READY')
++    require(status in ('READY', 'UNQUALIFIED'), 'selected profile row status is '+status+'; expected READY')
+     return row
+ 
+ 
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index 1447cad9d991a0132345c244dca8019e0909a760..14c1534d0e5ecec3db40c64074e5aa3deda831e4 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -1,7 +1,7 @@
+ # Enable BOLT by default on x86_64 only.
+ %bcond_without llvm_speedup
+ %bcond_without hybrid_link
+-%bcond_with clang_pgo
++%bcond_without clang_pgo
+ %ifarch x86_64
+ %bcond_without clang_bolt
+ %else

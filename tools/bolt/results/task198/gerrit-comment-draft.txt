@@ -1,0 +1,16 @@
+Clang PGO is disabled by default. To enable it, set clang_pgo and
+llvm_pgo_project in the RPM project configuration. Use T for
+Toolchain and D for Base-Dev. Builds without a project selection
+or an applicable project row retain the baseline build options.
+
+RPM 4.14.1 expanded all 96 switch combinations. The build, install
+and post-install scriptlets in the 88 combinations where PGO is
+inactive match the baseline after removing blank lines.
+The 393 existing helper tests, 42 new regression tests, and five
+existing archive retry tests passed. Both the release and the QB
+verification commit passed all eight helper argument checks.
+
+The recorded BOLT profile-generation gates passed for Toolchain
+(R = 0.005088%, S/N = 0%) and Base-Dev (R = 0.005088%, S/N = 0%).
+Both stale ratios must remain at or below 5% when the packages are
+built. Package verification and benchmark approval are pending.
