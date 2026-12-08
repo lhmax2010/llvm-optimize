@@ -1,21 +1,19 @@
 # 201 · 批次 2 最终正确性修复
 
-**结论：指定的正确性修复及静态验证已完成。两个 QB 分支未更新，未推送，等待用户确认 QB 结束。** 新发布提交为 `18fb896fbde0acd23610df369709b6c29148614a`，READY 提交为 `d6e686535daf5f8bd745afbc757b54d117cd10af`，QB 测试提交为 `fb783a913ef22ddc996ab4d4e0955770be194c3c`。三个候选均为本地提交。
+**结论：指定修复和静态验证已完成。用户确认当前无运行中的 QB 后，两个分支已各用指定租约更新，远端头已核对。** 发布提交为 `18fb896fbde0acd23610df369709b6c29148614a`，本地 READY 提交为 `d6e686535daf5f8bd745afbc757b54d117cd10af`，QB 测试提交为 `fb783a913ef22ddc996ab4d4e0955770be194c3c`。四组 QB 均无需设置项目 Macros。Toolchain 的 PGO+BOLT 组和无宏对照组均使用 `tizen-base-toolchain_20261127.122133` 加 Gerrit 361324 PS6。Base-Dev 的两组均使用 `tizen-base-dev_20261127.025007`。启用组用下表测试分支，对照组用发布分支。 [361324 状态](../../tools/bolt/results/task201/confirmed-keyutils.json)
 
 ## 远端状态与提交
 
-`git ls-remote` 确认两个分支仍指向任务 200 的提交。分支头可以证明 Git 引用状态，QB 完成状态需另有收据。当前 `bolt-v4` 没有四组 QB 全部结束的记录。
+| 用途 | 分支 | 旧头和租约 | 当前远端头 |
+|---|---|---|---|
+| PGO+BOLT | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | `b60cb1c092d1322e66c6cba77ab845d05fd1565c` | `fb783a913ef22ddc996ab4d4e0955770be194c3c` |
+| 无宏，批次 1 | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | `75ba111088926a9c08771d30e5888d9896299041` | `18fb896fbde0acd23610df369709b6c29148614a` |
 
-| 分支 | 当前远端头 | 待更新头 |
-|---|---|---|
-| `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | `b60cb1c092d1322e66c6cba77ab845d05fd1565c` | `fb783a913ef22ddc996ab4d4e0955770be194c3c` |
-| `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | `75ba111088926a9c08771d30e5888d9896299041` | `18fb896fbde0acd23610df369709b6c29148614a` |
-
-待确认后先分别存为 `refs/retained/llvm-pgo-bolt-b60cb1c0` 和 `refs/retained/llvm-pgo-bolt-release-75ba1110`，再以表中旧远端头为租约各更新一次。
+推送前已将旧头分别保存为 `refs/retained/llvm-pgo-bolt-b60cb1c0` 和 `refs/retained/llvm-pgo-bolt-release-75ba1110`。每个分支各执行一次带租约更新，之后用 `git ls-remote` 复核。 [保留引用](../../tools/bolt/results/task201/confirmed-retained.tsv) · [推送前](../../tools/bolt/results/task201/confirmed-remote-before.tsv) · [测试分支推送](../../tools/bolt/results/task201/confirmed-qb-push.txt) · [发布分支推送](../../tools/bolt/results/task201/confirmed-release-push.txt) · [推送后](../../tools/bolt/results/task201/confirmed-remote-after.tsv)
 
 发布提交直接基于 `d690b3a182db27ea100b574c5b31c352ffc90aef`，tree 为 `36beb173de3d117a3deb57b526a48a627bae0d43`，沿用任务 200 的 `I9d7f501f2482c0fb0048a86abd9ce6206b95fd47`。READY 和测试提交分别直接基于发布提交。READY 只改 manifest 的状态行。测试提交仅加入测试用项目推断及 UNQUALIFIED 状态许可。三个提交的作者和提交者均为 Hao Lin。
 
-[提交收据](../../tools/bolt/results/task201/commits.json) · [修复 diff](../../tools/bolt/results/task201/release-fixes.diff) · [READY diff](../../tools/bolt/results/task201/ready.diff) · [QB diff](../../tools/bolt/results/task201/qb.diff) · [远端头](../../tools/bolt/results/task201/remote-heads.tsv) · [查询时的证据历史](../../tools/bolt/results/task201/evidence-history.txt)
+[提交收据](../../tools/bolt/results/task201/commits.json) · [修复 diff](../../tools/bolt/results/task201/release-fixes.diff) · [READY diff](../../tools/bolt/results/task201/ready.diff) · [QB diff](../../tools/bolt/results/task201/qb.diff) · [首次静态验收时的远端头](../../tools/bolt/results/task201/remote-heads.tsv) · [查询时的证据历史](../../tools/bolt/results/task201/evidence-history.txt)
 
 ## 修复及对应测试
 
