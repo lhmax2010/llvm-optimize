@@ -1,0 +1,20 @@
+test_buildroot_message_labels_supplied_paths (__main__.FinalFixes.test_buildroot_message_labels_supplied_paths) ... ok
+test_different_profdata_cannot_reuse_objects_before_or_after_cleanup (__main__.FinalFixes.test_different_profdata_cannot_reuse_objects_before_or_after_cleanup) ... ok
+test_enabled_and_baseline_rpm_use_distinct_build_directories (__main__.FinalFixes.test_enabled_and_baseline_rpm_use_distinct_build_directories) ... ok
+test_four_review_driver_cases_and_controls (__main__.FinalFixes.test_four_review_driver_cases_and_controls) ... DRIVER_REJECT {"edge": 3, "output": "miss.o", "reason": "main compile requires exactly one expected profile-use option", "options": [], "command": "clang -c -x c++ source.S -o miss.o"}
+DRIVER_REJECT {"edge": 3, "output": "miss.o", "reason": "main compile requires exactly one expected profile-use option", "options": [], "command": "clang -c source.cpp -include config.S -o miss.o"}
+DRIVER_REJECT {"edge": 3, "output": "main.o", "reason": "main compile requires exactly one expected profile-use option", "options": [], "command": "clang -MD -MT -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c main.cpp -o main.o"}
+DRIVER_REJECT {"edge": 3, "output": "miss.o", "reason": "main compile requires exactly one expected profile-use option", "options": [], "command": "cmake -E env LC_ALL=C clang -c src.cpp -o miss.o"}
+ok
+test_nondefault_zero_input_target_is_checked (__main__.FinalFixes.test_nondefault_zero_input_target_is_checked) ... SESSION_KILL_MODE=pidfd
+OPTIONAL_EDGE_REJECT {"edge": 3, "output": "opt.o", "reason": "main compile requires exactly one expected profile-use option", "options": [], "command": "clang -c generated.c -o opt.o"}
+ok
+test_provider_unknown_undefined_symbol_is_rejected (__main__.FinalFixes.test_provider_unknown_undefined_symbol_is_rejected) ... PROVIDER_UNDEFINED_REJECT [{"path": "usr/lib64/clang/22/lib/linux/libclang_rt.profile-x86_64.a", "member": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/lib64/clang/22/lib/linux/libclang_rt.profile-x86_64.a(InstrProfilingValue.c.o)", "line": "unexpected undefined profiling provider symbol: __llvm_profile_unexpected_dependency"}, {"path": "usr/lib64/clang/22/lib/linux/libclang_rt.profile-x86_64.a", "member": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/lib64/clang/22/lib/linux/libclang_rt.profile-x86_64.a(InstrProfilingValue.c.o)", "line": "unexpected undefined profiling provider symbol: extra_dependency"}]
+ok
+test_provider_with_added_instrumented_member_is_rejected (__main__.FinalFixes.test_provider_with_added_instrumented_member_is_rejected) ... ok
+test_ready_row_cannot_override_unqualified_in_either_variant (__main__.FinalFixes.test_ready_row_cannot_override_unqualified_in_either_variant) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.118s
+
+OK

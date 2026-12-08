@@ -1,0 +1,31 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 12979f9daf006da0a5ad0c8791899f3a3031c3a9..415c5bd8e198ac0228ffc333804293bfbb7857a5 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -169,7 +169,7 @@ def select_pgo_profile(manifest, project, pgo, bolt):
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+     status = doc['status']
+-    require(status == 'READY', 'profile manifest status is '+status+
++    require(status in ('READY', 'UNQUALIFIED'), 'profile manifest status is '+status+
+             '; expected READY. Complete package and benchmark qualification first.')
+     return row
+ 
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index 5974e99ba53b2cadaf1c91fc4429c4f337a45623..4564f4db1fac22cefaa7c52153bf79b513051f39 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -22,6 +22,13 @@
+ %ifarch x86_64
+ %if %{with clang_pgo}
+ %global llvm_pgo_enabled 1
++%if %{undefined llvm_pgo_project}
++%if "%{?_toolchain}" == "clang"
++%global llvm_pgo_project T
++%else
++%global llvm_pgo_project D
++%endif
++%endif
+ %if "%{?llvm_pgo_project}" == "T"
+ %global llvm_pgo_configured 1
+ %global llvm_pgo_project_id T

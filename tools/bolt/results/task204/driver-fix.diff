@@ -1,0 +1,108 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 2b76cc90de74772d651c9f6ab30bfcf1d416d66c..12979f9daf006da0a5ad0c8791899f3a3031c3a9 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -396,8 +396,9 @@ def compiler_invocation(words):
+ def openmp_touch_command(args, cwd, output, build, audited):
+     # OpenMP's touch-test edge stages its binary, runs only that binary, and
+     # writes a stamp. No arbitrary shell script is allowed by this exception.
+-    if os.path.abspath(os.path.join(build, output)) != str(
+-            build/'projects/openmp/runtime/src/test-touch-rt/.success'):
++    touch_dir = build/'projects/openmp/runtime/src/test-touch-rt'
++    if Path(os.path.abspath(os.path.join(build, output))) not in (
++            touch_dir/'.success', touch_dir/'test-touch'):
+         return False
+     if Path(cwd) != build/'projects/openmp/runtime/src':
+         return False
+@@ -757,37 +758,45 @@ def pgo_tool(argv, log, deadline, cwd=None):
+     return log
+ 
+ 
+-def ninja_graph(build, logs, deadline, generated=None):
++def ninja_graph(build, logs, deadline, generated=None, *, metrics=None):
+     base = ['env', 'LC_ALL=C', 'ninja', '-t']
+-    table = pgo_tool(base+['compdb', '-x'], logs/'compdb.json', deadline, build)
++
++    def query(args, name):
++        require(time.monotonic() < deadline, 'PGO Ninja graph deadline exceeded')
++        if metrics is not None:
++            metrics['ninja_calls'] += 1
++        return pgo_tool(base+args, logs/name, deadline, build)
++
++    table = query(['compdb', '-x'], 'compdb.json')
+     rows = json.loads(table.read_text())
+     require(isinstance(rows, list) and rows, 'empty or invalid Ninja compilation database')
+     by_output = collections.defaultdict(list)
+     for row in rows:
+-        by_output[row['output']].append(row)
++        by_output[os.path.abspath(os.path.join(build, row['output']))].append(row)
+     # compdb skips zero-input edges. Ask for each unresolved non-phony
+     # target explicitly, including targets outside the default closure.
+-    unresolved = []
+-    targets = pgo_tool(base+['targets', 'all'], logs/'targets.txt', deadline, build)
++    # CMake emits relative paths and absolute aliases for the same outputs.
++    # Key lookups by path but keep a spelling that Ninja actually declared.
++    unresolved = {}
++    targets = query(['targets', 'all'], 'targets.txt')
+     with targets.open() as stream:
+         for line in stream:
+             check_cancel()
+             output, sep, rule = line.rstrip('\n').rpartition(': ')
+             require(sep and output and rule, 'invalid Ninja target record: '+line)
+-            if generated is not None and rule != 'phony':
+-                target = os.path.abspath(os.path.join(build, output))
+-                if not os.path.lexists(target):
+-                    generated.add(target)
+-            if output in by_output:
+-                for row in by_output[output]:
++            target = os.path.abspath(os.path.join(build, output))
++            if generated is not None and rule != 'phony' and not os.path.lexists(target):
++                generated.add(target)
++            if target in by_output:
++                for row in by_output[target]:
+                     row['rule'] = rule
+             elif PGO_COMPILE_RULE.search(rule):
+                 raise GateError('missing Ninja compiler edge in compdb: '+output)
+             elif rule != 'phony':
+-                unresolved.append((output, rule))
++                unresolved.setdefault(target, (output, rule))
+     batches = [[]]
+     size = 0
+-    for target, rule in unresolved:
++    for target, rule in unresolved.values():
+         arg_size = len(os.fsencode(target))+1
+         if batches[-1] and size+arg_size > 64*1024:
+             batches.append([])
+@@ -802,8 +811,7 @@ def ninja_graph(build, logs, deadline, generated=None):
+         check_cancel()
+         batch_id += 1
+         names = [target for target, _ in batch]
+-        log = pgo_tool(base+['commands', '-s', '--', *names], logs/f'commands-{batch_id}.txt',
+-                       deadline, build)
++        log = query(['commands', '-s', '--', *names], f'commands-{batch_id}.txt')
+         commands = log.read_text().splitlines()
+         if len(commands) != len(batch):
+             # Ninja emits shared commands only once. Narrow the request until
+@@ -841,10 +849,11 @@ def verify_pgo_ninja(build, state):
+     logs = Path(tempfile.mkdtemp(prefix='ninja-', dir=pgo_workspace(build)))
+     started = time.monotonic()
+     cpu_count = len(os.sched_getaffinity(0))
++    metrics = {'ninja_calls': 0}
+     try:
+         deadline = started+120
+         generated = set()
+-        commands = ninja_graph(build, logs, deadline, generated)
++        commands = ninja_graph(build, logs, deadline, generated, metrics=metrics)
+         report = scan_pgo_commands(commands, expected, deadline, generated, logs, build)
+         check_cancel()
+         if report['violations']:
+@@ -860,7 +869,8 @@ def verify_pgo_ninja(build, state):
+         raise
+     finally:
+         print('PGO_NINJA_TIMING', json.dumps({'seconds':round(time.monotonic()-started, 3),
+-                                            'affinity_cpus':cpu_count, 'workers':min(4,cpu_count)}), flush=True)
++                                            'affinity_cpus':cpu_count, 'workers':min(4,cpu_count),
++                                            **metrics}), flush=True)
+     shutil.rmtree(logs)
+     print('PGO_NINJA_CHECK', json.dumps(report), flush=True)
+     print('PGO_MATCH UNKNOWN method-not-qualified', flush=True)

@@ -1,0 +1,119 @@
+{
+  "touch": {
+    "manifest": "ninja_required_version = 1.13\ncmake_ninja_workdir = /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/\nrule CUSTOM_COMMAND\n  command = $COMMAND\nrule CXX_COMPILER__main\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c $in -o $out\nbuild main.o: CXX_COMPILER__main main.cpp\nbuild projects/openmp/runtime/src/libomp-needed-headers: phony\nbuild projects/openmp/runtime/src/obj.omp: phony\nbuild projects/openmp/runtime/src/test-touch-rt/.success projects/openmp/runtime/src/test-touch-rt/test-touch | ${cmake_ninja_workdir}projects/openmp/runtime/src/test-touch-rt/.success ${cmake_ninja_workdir}projects/openmp/runtime/src/test-touch-rt/test-touch: CUSTOM_COMMAND /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c lib64/libomp.so || lib64/libomp.so projects/openmp/runtime/src/libomp-needed-headers projects/openmp/runtime/src/obj.omp\n  COMMAND = cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success\ndefault main.o\n",
+    "before": {
+      "edges": 3,
+      "compile": 2,
+      "profile_use": 1,
+      "runtime_compile": 1,
+      "driver_commands": 2,
+      "planned_runtime_drivers": 0,
+      "violation_count": 1,
+      "violations": [
+        {
+          "edge": 3,
+          "output": "projects/openmp/runtime/src/test-touch-rt/test-touch",
+          "reason": "unsupported shell command in Ninja compiler edge: /usr/bin/cmake",
+          "options": [],
+          "command": "cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success"
+        }
+      ]
+    },
+    "after": {
+      "edges": 3,
+      "compile": 3,
+      "profile_use": 1,
+      "runtime_compile": 2,
+      "driver_commands": 2,
+      "planned_runtime_drivers": 0,
+      "violation_count": 0,
+      "violations": []
+    },
+    "ninja_before": 7,
+    "ninja_after": 3
+  },
+  "profile_reject": {
+    "edges": 3,
+    "compile": 3,
+    "profile_use": 1,
+    "runtime_compile": 2,
+    "driver_commands": 2,
+    "planned_runtime_drivers": 0,
+    "violation_count": 2,
+    "violations": [
+      {
+        "edge": 2,
+        "output": "projects/openmp/runtime/src/test-touch-rt/.success",
+        "reason": "unexpected PGO option in a runtime or assembler invocation",
+        "options": [
+          "-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata",
+          "-fprofile-instrument-use=llvm",
+          "-fprofile-instrument-use-path=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata"
+        ],
+        "command": "cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success"
+      },
+      {
+        "edge": 3,
+        "output": "projects/openmp/runtime/src/test-touch-rt/test-touch",
+        "reason": "unexpected PGO option in a runtime or assembler invocation",
+        "options": [
+          "-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata",
+          "-fprofile-instrument-use=llvm",
+          "-fprofile-instrument-use-path=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata"
+        ],
+        "command": "cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success"
+      }
+    ]
+  },
+  "shell_reject": {
+    "edges": 3,
+    "compile": 1,
+    "profile_use": 1,
+    "runtime_compile": 0,
+    "driver_commands": 1,
+    "planned_runtime_drivers": 0,
+    "violation_count": 2,
+    "violations": [
+      {
+        "edge": 2,
+        "output": "projects/openmp/runtime/src/test-touch-rt/.success",
+        "reason": "unsupported shell command in Ninja compiler edge: export",
+        "options": [],
+        "command": "cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success && export CHANGE=1"
+      },
+      {
+        "edge": 3,
+        "output": "projects/openmp/runtime/src/test-touch-rt/test-touch",
+        "reason": "unsupported shell command in Ninja compiler edge: export",
+        "options": [],
+        "command": "cd /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src && /usr/bin/cmake -E make_directory /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/projects/openmp/runtime/src/test-touch-rt && /usr/bin/cmake -E remove -f test-touch-rt/* && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -o test-touch-rt/test-touch /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/source/openmp/runtime/src/test-touch.c /home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64/libomp.so && /bin/sh -c \"LD_LIBRARY_PATH=.:/home/linhao/Toolchain/development/llvm-optimize/archive/task204/verify/tmp/gate204-k_v3gzdh/build/./lib64: KMP_VERSION=1 test-touch-rt/test-touch\" && /usr/bin/cmake -E touch test-touch-rt/.success && export CHANGE=1"
+      }
+    ]
+  },
+  "query_counts": [
+    {
+      "zero_input_custom_targets": 40,
+      "three_output_custom_commands": 0,
+      "before_calls": 131,
+      "after_calls": 3,
+      "before_seconds": 24.843,
+      "after_seconds": 0.284,
+      "supplemental_outputs": 44
+    },
+    {
+      "zero_input_custom_targets": 40,
+      "three_output_custom_commands": 10,
+      "before_calls": 241,
+      "after_calls": 55,
+      "before_seconds": 77.126,
+      "after_seconds": 16.695,
+      "supplemental_outputs": 74
+    }
+  ],
+  "timing": {
+    "seconds": 1.099,
+    "affinity_cpus": 20,
+    "workers": 4,
+    "ninja_calls": 3
+  }
+}
