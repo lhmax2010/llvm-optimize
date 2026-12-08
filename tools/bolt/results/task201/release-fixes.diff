@@ -1,0 +1,530 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index ac55dd6ff1d02e9d59d5f95458f6ab57111d472c..868b10d1c9de664fbe34994bf5a98099f655dec8 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -148,6 +148,7 @@ def manifest_pairs(doc):
+         require(required <= row.keys(), 'missing profile mapping fields: '+repr(sorted(required-row.keys())))
+         require(row.keys() <= required | {'status'}, 'unknown profile mapping fields: '+repr(key))
+         require(row.get('status', status) in ('READY', 'UNQUALIFIED'), 'invalid profile row status: '+repr(key))
++        require(row.get('status', status) == status, 'profile row status differs from manifest status: '+repr(key))
+         require(key not in pairs, 'duplicate profile mapping: '+repr(key))
+         profile_asset(row['profdata'], project+'-clang.profdata.xz')
+         if bolt:
+@@ -165,7 +166,7 @@ def select_pgo_profile(manifest, project, pgo, bolt):
+     key = project, bolt
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+-    status = row.get('status', doc['status'])
++    status = doc['status']
+     require(status == 'READY', 'selected profile row status is '+status+
+             '; expected READY. Complete package and benchmark qualification first.')
+     return row
+@@ -221,7 +222,20 @@ def prepare_pgo(manifest, project, work, profile, bolt_profile=None):
+     require(work.resolve() == pgo_workspace(work.parent), 'PGO work directory must be build/pgo-profiles')
+     work = work.resolve()
+     row, result = expected_pgo_state(manifest, project, work, bolt_profile is not None)
+-    # Do not read paths from a previous receipt. Replace this private directory as one transaction.
++    # The profdata has a fixed path in compiler commands. Preserve the previous
++    # input identity even after successful install has removed the expanded files.
++    previous = work/'state.json'
++    if previous.is_file() and not previous.is_symlink():
++        receipt = json.loads(previous.read_text(), object_pairs_hook=_unique_manifest_fields)
++        require(isinstance(receipt, dict) and isinstance(receipt.get('profdata'), dict)
++                and receipt.get('build') == str(work.parent), 'invalid PGO reuse receipt: '+str(previous))
++        require(receipt['profdata'].get('sha256') == result['profdata']['sha256'],
++                'PGO profdata changed; use a clean build directory: '+str(work.parent))
++    else:
++        configured_files = ('build.ninja', 'CMakeCache.txt', 'CMakeFiles', '.ninja_log', '.ninja_deps')
++        require(not any((work.parent/name).exists() for name in configured_files),
++                'configured PGO build has no input identity; use a clean build directory: '+str(work.parent))
++    # Replace the selected assets and receipt as one transaction.
+     with tempfile.TemporaryDirectory(prefix='.pgo-stage-', dir=work.parent) as tmp:
+         temporary = Path(tmp)
+         new = temporary/'new'
+@@ -293,19 +307,137 @@ def compiler_arguments(segment):
+     index = 0
+     while index < len(segment):
+         word = segment[index]
+-        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word) or Path(word).name in ('env', 'ccache', 'sccache'):
++        executable = Path(word).name
++        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word) or executable in ('env', 'ccache', 'sccache'):
+             index += 1
+-        elif PGO_COMPILER.fullmatch(Path(word).name):
++        elif PGO_COMPILER.fullmatch(executable):
+             return segment[index+1:]
+-        elif '__run_co_compile' in segment[index:] and Path(word).name == 'cmake' and '--' in segment[index:]:
++        elif executable == 'cmake' and segment[index+1:index+3] == ['-E','env']:
++            index += 3
++        elif executable == 'cmake' and segment[index+1:index+3] == ['-E','__run_co_compile'] and '--' in segment:
+             index = segment.index('--', index)+1
+         else:
+             break
+     return None
+ 
+ 
+-def output_option(argv):
+-    return argv[argv.index('-o')+1] if '-o' in argv[:-1] else ''
++# Operand arities for the GCC-style Clang driver in clang/Options/Options.td.
++# Only the exact spelling consumes a separate operand for JoinedOrSeparate.
++CLANG_ONE_OPERAND = frozenset("""
++--CLASSPATH --analyzer-output --assert --bootclasspath --classpath --config --define-macro --defsym
++--dyld-prefix --encoding --extdirs --for-linker --force-link --imacros --include --include-directory
++--include-directory-after --include-prefix --include-with-prefix --include-with-prefix-after
++--include-with-prefix-before --language --library-directory --mhwdiv --no-system-header-prefix
++--output --output-class-directory --param --prefix --print-file-name --print-prog-name --resource
++--rtlib --serialize-diagnostics --specs --std --stdlib --sysroot --system-header-prefix --undefine-
++macro --vfsoverlay -A -B -D -F -G -I -J -L -MF -MJ -MQ -MT -T -U -V -Xanalyzer -Xarch_device
++-Xarch_host -Xassembler -Xclang -Xclangas -Xcuda-fatbinary -Xcuda-ptxas -Xflang -Xlinker
++-Xmicrosoft-visualc-tools-root -Xmicrosoft-visualc-tools-version -Xmicrosoft-windows-sdk-root
++-Xmicrosoft-windows-sdk-version -Xmicrosoft-windows-sys-root -Xopenmp-target -Xpreprocessor
++-Zlinker-input -add-plugin -alias_list -allowable_client -analyze-function -analyzer-checker
++-analyzer-config -analyzer-config-compatibility-mode -analyzer-constraints -analyzer-disable-checker
++-analyzer-dump-egraph -analyzer-inline-max-stack-depth -analyzer-inlining-mode -analyzer-max-loop
++-analyzer-output -analyzer-purge -arch -arch_only -as-secure-log-file -ast-dump-filter -ast-merge
++-aux-target-cpu -aux-target-feature -aux-triple -b -bundle_loader -c-isystem -ccc-gcc-name -ccc-
++install-dir -chain-include -client_name -code-completion-at -compatibility_version -current_version
++-cxx-isystem -darwin-target-variant -darwin-target-variant-triple -default-function-attr
++-dependency-dot -dependency-file -diagnostic-log-file -dsym-dir -dumpdir -dwarf-debug-flags -dwarf-
++debug-producer -dylib_file -dylinker_install_name -e -error-on-deserialized-decl -exception-model
++-exported_symbols_list -fbracket-depth -fconstant-string-class -fcuda-include-gpubinary -fdebug-
++compilation-dir -fdiagnostics-format -fdiagnostics-show-category -ferror-limit -fexperimental-
++openacc-macro-override -filelist -filetype -fintrinsic-modules-path -fmodule-feature -fmodule-
++implementation-of -fmodules-user-build-path -fnew-alignment -fopenmp-host-ir-file-path -force-
++rootsig-ver -force_load -framework -ftabstop -ftrapv-handler -function-alignment -gen-cdb-fragment-
++path -header-include-file -iapinotes-modules -idirafter -iframework -iframeworkwithsysroot -imacros
++-image_base -imultilib -include -include-pch -init -install_name -interface-stub-version= -internal-
++externc-isystem -internal-iframework -internal-isystem -iprefix -iquote -isysroot -isystem -isystem-
++after -ivfsoverlay -iwithprefix -iwithprefixbefore -iwithsysroot -l -lazy_framework -lazy_library
++-load -main-file-name -mdebug-pass -meabi -mfloat-abi -mfpmath -mlimit-float-precision -mlink-
++bitcode-file -mlink-builtin-bitcode -mllvm -mmlir -module-dependency-dir -module-dir -module-suffix
++-mregparm -mrelocation-model -msmall-data-limit -mthread-model -mtp -multiply_defined
++-multiply_defined_unused -o -objc-isystem -objcxx-isystem -object-file-name -opt-record-file -opt-
++record-format -opt-record-passes -pagezero_size -pic-level -plugin -read_only_relocs -record-
++command-line -reexport_framework -reexport_library -remap-file -resource-dir -rootsig-define -rpath
++-seg1addr -seg_addr_table -seg_addr_table_filename -segs_read_only_addr -segs_read_write_addr
++-serialize-diagnostic-file -serialize-diagnostics -source-date-epoch -specs -split-dwarf-file
++-split-dwarf-output -stack-protector -stack-protector-buffer-size -stack-usage-file
++-stdlib++-isystem -sub_library -sub_umbrella -target -target-abi -target-cpu -target-feature
++-target-linker-version -triple -tune-cpu -u -umbrella -undefined -unexported_symbols_list
++-vfsoverlay -weak_framework -weak_library -weak_reference_mismatches -working-directory -x -z
++""".split())
++CLANG_TWO_OPERANDS = frozenset("""
++-sectobjectsymbols -segaddr
++""".split())
++CLANG_THREE_OPERANDS = frozenset("""
++-fget-definition -sectalign -sectcreate -sectorder -segcreate -segprot
++""".split())
++CLANG_JOINED_AND_SEPARATE = ('-Xarch_', '-Xoffload-linker', '-Xopenmp-target=', '-plugin-arg-')
++
++
++CLANG_FORWARDED = frozenset(('-Xclang','-Xclangas','-mllvm','-Xlinker','-Xassembler','-Xpreprocessor',
++                              '-Xopenmp-target','-Xarch_host','-Xarch_device'))
++CLANG_C_INPUTS = frozenset(('.c','.C','.cc','.cp','.cpp','.cxx','.c++','.i','.ii','.m','.mm','.mi','.mii',
++                           '.cu','.hip','.cl'))
++CLANG_ASM_LANGUAGES = frozenset(('assembler','assembler-with-cpp'))
++
++
++def clang_driver_options(args):
++    flags, actions, languages = [], set(), []
++    output, language, options = '', 'none', True
++    index = 0
++    while index < len(args):
++        word = args[index]
++        index += 1
++        if options and word == '--':
++            options = False
++            continue
++        if not options or not word.startswith('-') or word == '-':
++            suffix = Path(word).suffix
++            languages.append(language if language != 'none' else
++                             'assembler' if suffix in ('.s','.S') else
++                             'c-family' if suffix in CLANG_C_INPUTS else 'other')
++            continue
++        require(word not in ('-cc1','-cc1as','--config') and not word.startswith(('--config=','--driver-mode=')),
++                'unsupported Clang driver mode or external configuration: '+word)
++        joined_separate = word.startswith(CLANG_JOINED_AND_SEPARATE)
++        operands = (3 if word in CLANG_THREE_OPERANDS else 2 if word in CLANG_TWO_OPERANDS
++                    else int(word in CLANG_ONE_OPERAND or joined_separate))
++        if operands:
++            require(index+operands <= len(args), 'missing Clang option operand: '+word)
++            value = args[index]
++            if word in ('-x','--language'):
++                language = value
++            elif word in ('-o','--output'):
++                output = value
++            if (word in CLANG_FORWARDED or joined_separate) and PGO_OPTION.match(value):
++                raise GateError('forwarded PGO option is not a driver profile-use option: '+value)
++            index += operands
++            continue
++        if word.startswith('-x') and len(word)>2 and not word.startswith(('-xray',)):
++            language = word[2:]
++        elif word in ('-c','-S','-E','-M','-MM','-fsyntax-only'):
++            actions.add(word)
++        elif PGO_OPTION.match(word):
++            flags.append(word)
++        elif any(word.startswith(prefix+'=') and PGO_OPTION.match(word[len(prefix)+1:])
++                 for prefix in CLANG_FORWARDED):
++            raise GateError('forwarded PGO option is not a driver profile-use option: '+word)
++    return flags, actions, languages, output
++
++
++def ambiguous_compiler(segment):
++    if Path(segment[0]).name in ('echo','printf'):
++        return False
++    if Path(segment[0]).name in ('sh','bash','dash') and '-c' in segment[:-1]:
++        try:
++            return any(ambiguous_compiler(part) for part in ninja_segments(segment[segment.index('-c')+1]))
++        except ValueError:
++            return True
++    for i, word in enumerate(segment[:-1]):
++        if PGO_COMPILER.fullmatch(Path(word).name) and (
++                i == 0 or any(arg in ('-c','-x','-S','-o') or arg.startswith('@') for arg in segment[i+1:])):
++            return True
++    return False
+ 
+ 
+ def scan_pgo_commands(commands, expected):
+@@ -332,20 +464,26 @@ def scan_pgo_commands(commands, expected):
+                 row_runtime = row_runtime or pgo_runtime_target(segment[1])
+             args = compiler_arguments(segment)
+             if args is None:
++                if ambiguous_compiler(segment):
++                    reject('unclassifiable compiler invocation')
+                 continue
+-            out = output_option(args)
+-            runtime = row_runtime or pgo_runtime_target(out)
+-            flags = [word for word in args if PGO_OPTION.match(word)]
+-            forwarded = any(args[index-1] in ('-Xclang', '-Xlinker', '-mllvm')
+-                            for index, word in enumerate(args) if index and PGO_OPTION.match(word))
+-            if any(word.startswith('@') for word in args):
+-                reject('unexpanded compiler response file', flags)
++            try:
++                require(not any(word.startswith('@') for word in args), 'unexpanded compiler response file')
++                flags, actions, languages, out = clang_driver_options(args)
++            except GateError as error:
++                reject(str(error))
++                discovered = True
+                 continue
+-            compiles = '-c' in args
+-            links = bool(out) and not {'-c', '-E', '-S', '-fsyntax-only'}.intersection(args)
+-            # A compile-only invocation with an explicit assembler input is outside PGO.
+-            asm = any(Path(word).suffix in ('.s', '.S') for word in args if not word.startswith('-'))
+-            asm = asm or ('-x' in args[:-1] and args[args.index('-x')+1].startswith('assembler'))
++            if not output:
++                output = out
++            runtime = row_runtime or pgo_runtime_target(out)
++            known_language = PGO_COMPILE_RULE.search(row.get('rule',''))
++            asm = bool(languages) and all(language in CLANG_ASM_LANGUAGES for language in languages)
++            asm = asm and not known_language
++            preprocess_only = bool(actions & {'-E','-M','-MM','-fsyntax-only'})
++            compiles = not preprocess_only and ('-c' in actions or '-S' in actions
++                                                 or any(language not in ('other',) for language in languages))
++            links = bool(out) and not actions
+             if compiles:
+                 discovered = True
+                 if not asm:
+@@ -355,11 +493,11 @@ def scan_pgo_commands(commands, expected):
+                 if flags:
+                     reject('unexpected PGO option in a runtime or assembler invocation', flags)
+             elif compiles:
+-                if flags == required and not forwarded:
++                if flags == required:
+                     counts['profile_use'] += 1
+                 else:
+                     reject('main compile requires exactly one expected profile-use option', flags)
+-            elif flags and (not links or forwarded or flags not in (required, required*2)):
++            elif flags and (not links or flags not in (required, required*2)):
+                 reject('unexpected PGO option in a non-compiling invocation', flags)
+         if PGO_COMPILE_RULE.search(row.get('rule','')) and not discovered:
+             reject('unclassifiable Ninja compiler edge')
+@@ -382,6 +520,9 @@ def ninja_graph(build, logs, deadline):
+     by_output = collections.defaultdict(list)
+     for row in rows:
+         by_output[row['output']].append(row)
++    # compdb skips zero-input edges. Ask for each unresolved non-phony
++    # target explicitly, including targets outside the default closure.
++    unresolved = []
+     targets = pgo_tool(base+['targets', 'all'], logs/'targets.txt', deadline, build)
+     with targets.open() as stream:
+         for line in stream:
+@@ -393,38 +534,33 @@ def ninja_graph(build, logs, deadline):
+                     row['rule'] = rule
+             elif PGO_COMPILE_RULE.search(rule):
+                 raise GateError('missing Ninja compiler edge in compdb: '+output)
++            elif rule != 'phony':
++                unresolved.append(output)
+     seen = {row['command'] for row in rows}
+-    commands = pgo_tool(base+['commands'], logs/'commands.txt', deadline, build)
+-    with commands.open() as stream:
+-        for line in stream:
+-            check_cancel()
+-            command = line.rstrip('\n')
+-            if not command or command in seen:
+-                continue
+-            try:
+-                segments = list(ninja_segments(command))
+-            except ValueError as error:
+-                raise GateError('invalid Ninja command: '+repr(command)) from error
+-            invocations = [args for part in segments if (args := compiler_arguments(part)) is not None]
+-            # With -x, compdb expands the response file for the same compiler output.
+-            if invocations and any(word.startswith('@') for args in invocations for word in args):
+-                # Match the expanded edge, including its other shell commands.
+-                # This prevents the suffix of another command from satisfying the check.
+-                key = output_option(invocations[0])
+-                candidates = by_output.get(key, ())
+-                raw = shlex.split(command)
+-                rsp = [i for i, token in enumerate(raw) if token.startswith('@')]
+-                if len(rsp) == 1:
+-                    i = rsp[0]
+-                    head, tail = raw[:i], raw[i+1:]
+-                    if any(
+-                        (expanded := shlex.split(row['command']))[:i] == head
+-                        and (not tail or expanded[-len(tail):] == tail)
+-                        and len(expanded) > len(head) + len(tail)
+-                        for row in candidates
+-                    ):
+-                        continue
+-            rows.append({'command':command, 'directory':str(build)})
++    batches = [[]]
++    size = 0
++    for target in unresolved:
++        arg_size = len(os.fsencode(target))+1
++        if batches[-1] and size+arg_size > 64*1024:
++            batches.append([])
++            size = 0
++        batches[-1].append(target)
++        size += arg_size
++    for batch, names in enumerate(batches):
++        if not names:
++            continue
++        commands = pgo_tool(base+['commands','-s','--',*names], logs/f'commands-{batch}.txt', deadline, build)
++        with commands.open() as stream:
++            for line in stream:
++                check_cancel()
++                require(time.monotonic() < deadline, 'PGO Ninja graph deadline exceeded')
++                command = line.rstrip('\n')
++                if not command or command in seen:
++                    continue
++                # Ninja can emit a shared command for multiple outputs. A
++                # response file missing from compdb must fail during scanning.
++                seen.add(command)
++                rows.append({'command':command, 'directory':str(build)})
+     return rows
+ 
+ 
+@@ -455,7 +591,7 @@ def pgo_buildroot(root):
+     supplied = os.environ.get('RPM_BUILD_ROOT')
+     require(bool(supplied), 'RPM_BUILD_ROOT is required for PGO payload inspection')
+     actual, expected = Path(root).resolve(strict=True), Path(supplied).resolve(strict=True)
+-    require(actual == expected, 'RPM_BUILD_ROOT mismatch: actual=%s expected=%s' % (expected, actual))
++    require(actual == expected, 'RPM_BUILD_ROOT mismatch: actual=%s expected=%s' % (actual, expected))
+     require(actual != Path('/') and (actual/'usr/bin/clang-22').is_file(),
+             'PGO payload root lacks the installed clang-22: '+str(actual))
+     return actual
+@@ -539,12 +675,58 @@ def archive_members(path):
+         return count
+ 
+ 
+-PGO_RUNTIME_PROVIDERS = frozenset(('libclang_rt.profile-x86_64.a', 'libclang_rt.profile-i386.a'))
++# Approved interface of the x86_64 compiler-rt profiling archive. The
++# external set includes libc and linker-provided symbols. All other
++# approved references must resolve inside this archive.
++PGO_PROVIDER_INTERNAL = frozenset("""
++CurrentVNode DynamicBufferIOBuffer EndVNode FreeHook VPBufferSize VPMergeHook
++__llvm_profile_begin_bitmap __llvm_profile_begin_counters __llvm_profile_begin_data
++__llvm_profile_begin_names __llvm_profile_begin_vnodes __llvm_profile_begin_vtables
++__llvm_profile_begin_vtabnames __llvm_profile_check_compatibility __llvm_profile_counter_entry_size
++__llvm_profile_disable_continuous_mode __llvm_profile_enable_continuous_mode
++__llvm_profile_end_bitmap __llvm_profile_end_counters __llvm_profile_end_data
++__llvm_profile_end_names __llvm_profile_end_vnodes __llvm_profile_end_vtables
++__llvm_profile_end_vtabnames __llvm_profile_filename __llvm_profile_get_counters_size
++__llvm_profile_get_data_size __llvm_profile_get_magic __llvm_profile_get_name_size
++__llvm_profile_get_num_bitmap_bytes __llvm_profile_get_num_counters __llvm_profile_get_num_data
++__llvm_profile_get_num_padding_bytes __llvm_profile_get_num_vtable
++__llvm_profile_get_padding_sizes_for_counters __llvm_profile_get_size_for_buffer
++__llvm_profile_get_version __llvm_profile_get_vtable_section_size __llvm_profile_initialize
++__llvm_profile_instrument_target_value __llvm_profile_is_continuous_mode_enabled
++__llvm_profile_merge_from_buffer __llvm_profile_raw_version __llvm_profile_recursive_mkdir
++__llvm_profile_set_page_size __llvm_write_binary_ids getFirstValueProfRecord getValueProfRecordNext
++getValueProfRecordValueData initBufferWriter lprofApplyPathPrefix lprofAtExit lprofBufferWriter
++lprofCreateBufferIO lprofFindFirstDirSeparator lprofFindLastDirSeparator lprofGetFileContentBuffer
++lprofGetHostName lprofGetLoadModuleSignature lprofGetPathPrefix lprofGetVPDataReader lprofLockFd
++lprofLockFileHandle lprofMergeValueProfData lprofOpenFileEx lprofProfileDumped lprofReleaseBuffer
++lprofReleaseMemoryPagesToOS lprofRestoreSigKill lprofSetProfileDumped lprofSetupValueProfiler
++lprofSuspendSigKill lprofUnlockFd lprofUnlockFileHandle lprofWriteData lprofWriteDataImpl
++lprofWriteOneBinaryId
++""".split())
++PGO_PROVIDER_EXTERNAL = frozenset("""
++_DYNAMIC __ehdr_start __errno_location __isoc23_strtol __open_2 __start___llvm_covinit
++__start___llvm_prf_bits __start___llvm_prf_cnts __start___llvm_prf_data __start___llvm_prf_names
++__start___llvm_prf_vnds __start___llvm_prf_vns __start___llvm_prf_vtab __stop___llvm_covinit
++__stop___llvm_prf_bits __stop___llvm_prf_cnts __stop___llvm_prf_data __stop___llvm_prf_names
++__stop___llvm_prf_vnds __stop___llvm_prf_vns __stop___llvm_prf_vtab __vfprintf_chk __vsnprintf_chk
++atexit calloc fclose fcntl fdopen feof fflush fileno fopen fork fread free fseek ftell ftruncate
++fwrite getenv getpagesize getpid madvise malloc memcpy memset mkdir mmap munmap open prctl realloc
++setenv stderr strchr strcmp strdup strerror strlen strncpy strrchr uname
++""".split())
++PGO_PROVIDER_MEMBERS = frozenset("""
++GCDAProfiling.c.o InstrProfiling.c.o InstrProfilingBuffer.c.o InstrProfilingFile.c.o
++InstrProfilingInternal.c.o InstrProfilingMerge.c.o InstrProfilingMergeFile.c.o
++InstrProfilingNameVar.c.o InstrProfilingPlatformAIX.c.o InstrProfilingPlatformDarwin.c.o
++InstrProfilingPlatformFuchsia.c.o InstrProfilingPlatformLinux.c.o InstrProfilingPlatformOther.c.o
++InstrProfilingPlatformWindows.c.o InstrProfilingRuntime.cpp.o InstrProfilingUtil.c.o
++InstrProfilingValue.c.o InstrProfilingVersionVar.c.o InstrProfilingWriter.c.o
++""".split())
++PGO_PROVIDER_SECTIONS = frozenset((('InstrProfilingValue.c.o', '__llvm_prf_vnds'),))
+ 
+ 
+ def pgo_provider(relative):
+     path = Path(relative)
+-    return (path.name in PGO_RUNTIME_PROVIDERS and path.parts[:1] == ('usr',)
++    return (path.name == 'libclang_rt.profile-x86_64.a' and path.parts[:1] == ('usr',)
+             and path.parts[1:2] in (('lib',), ('lib64',))
+             and path.parts[2:-1] == ('clang', CERTIFIED['llvm_version'].split('.')[0], 'lib', 'linux'))
+ 
+@@ -552,23 +734,53 @@ def pgo_provider(relative):
+ def check_runtime_path(relative, kind, log, expected_members):
+     marker = re.compile(r'(?<![A-Za-z0-9_])(?:_?_llvm_prf_[A-Za-z0-9_]+|__llvm_profile_[A-Za-z0-9_]+)')
+     needed = re.compile(r'\(NEEDED\).*?\[libclang_rt\.profile[^]]*\]')
++    symbol = re.compile(r'^\s*\d+:\s+[0-9a-fA-F]+\s+\d+\s+\S+\s+(\S+)\s+\S+\s+(\S+)\s+(\S+)')
++    section = re.compile(r'^\s*\[\s*\d+\]\s+(\S+)')
++    instrumentation_section = re.compile(r'(?<![A-Za-z0-9_])_?_llvm_prf_')
++    provider = kind == 'archive' and pgo_provider(relative)
+     headers = members = 0
+     member = None
+     findings = []
++    undefined, definitions, provider_members = {}, set(), []
++
++    def record(text, origin=None):
++        if len(findings) < 30:
++            findings.append({'path':relative, 'member':origin, 'line':text.strip()})
++
+     with log.open(errors='replace') as lines:
+         for line in lines:
+             check_cancel()
+             if line.startswith('File:'):
+                 member = line.split(':', 1)[1].strip()
+                 members += 1
++                if provider:
++                    match = re.search(r'\(([^()]+)\)$', member)
++                    provider_members.append(match[1] if match else '')
+             elif line.lstrip().startswith('ELF Header:'):
+                 headers += 1
+-            if (needed.search(line) or (marker.search(line) and not (kind == 'archive' and pgo_provider(relative)))
+-                    or re.search(r'readelf: (?:Error|Warning):', line)):
+-                if len(findings) < 30:
+-                    findings.append({'path':relative, 'member':member, 'line':line.strip()})
++            if needed.search(line) or re.search(r'readelf: (?:Error|Warning):', line):
++                record(line, member)
++            elif provider:
++                match = symbol.match(line)
++                if match:
++                    binding, index, name = match.groups()
++                    if index == 'UND':
++                        undefined.setdefault(name, member)
++                    elif binding in ('GLOBAL','WEAK','UNIQUE'):
++                        definitions.add(name)
++                elif (match := section.match(line)) and instrumentation_section.search(match[1]):
++                    if not provider_members or (provider_members[-1], match[1]) not in PGO_PROVIDER_SECTIONS:
++                        record('unexpected profiling section in provider: '+match[1], member)
++            elif marker.search(line):
++                record(line, member)
+     require(headers == expected_members and (kind != 'archive' or members == expected_members),
+             'could not inspect complete ELF payload: '+relative)
++    if provider:
++        for name, origin in sorted(undefined.items()):
++            if name not in PGO_PROVIDER_EXTERNAL and (name not in PGO_PROVIDER_INTERNAL or name not in definitions):
++                record('unexpected undefined profiling provider symbol: '+name, origin)
++        if len(provider_members) != len(PGO_PROVIDER_MEMBERS) or set(provider_members) != PGO_PROVIDER_MEMBERS:
++            record('profiling provider member inventory differs: '+repr(provider_members))
+     return findings
+ 
+ 
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index c8804cb8076df6a0e7d52d59b8c761581bda721c..5974e99ba53b2cadaf1c91fc4429c4f337a45623 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -11,6 +11,7 @@
+ %global llvm_bolt_enabled 0
+ %global llvm_pgo_enabled 0
+ %global llvm_pgo_configured 0
++%define llvm_build_subdir build
+ %if %{with llvm_speedup}
+ %if %{with hybrid_link}
+ %global llvm_hybrid_enabled 1
+@@ -34,6 +35,7 @@
+ %define llvm_pgo_fdata %{SOURCE1206}
+ %endif
+ %if %{llvm_pgo_configured}
++%define llvm_build_subdir build-pgo
+ # Sources 1202/1203 are Toolchain, 1205/1206 are Base-Dev, and 1204 is the manifest.
+ %define llvm_pgo_sources Source1202: T-clang.profdata.xz \
+ Source1204: llvm-profiles.manifest \
+@@ -448,13 +450,13 @@ export CFLAGS CXXFLAGS LDFLAGS
+ %mlgo_unpack_assets
+ MLGO_AOT_DIR="$PWD/mlgo_verify_assets"
+ python3 -B "%{SOURCE1029}" --arch %{mlgo_asset_arch} --checksums "%{SOURCE1030}" "${MLGO_AOT_DIR}" || exit 1
+-MLGO_BUILD_DIR="$PWD/build"
++MLGO_BUILD_DIR="$PWD/%{llvm_build_subdir}"
+ MLGO_RUNTIME_OBJECTS="${MLGO_AOT_DIR}/xla_runtime_objects/xla_compiled_cpu_function.cc.o;${MLGO_AOT_DIR}/xla_runtime_objects/cpu_function_runtime.cc.o;${MLGO_AOT_DIR}/xla_runtime_objects/custom_call_status.cc.o;${MLGO_AOT_DIR}/xla_runtime_objects/executable_run_options.cc.o;${MLGO_AOT_DIR}/xla_runtime_objects/runtime_single_threaded_matmul_f32.cc.o"
+ MLGO_REQUIRED_RUNTIME_OBJECTS="xla_compiled_cpu_function.cc.o cpu_function_runtime.cc.o custom_call_status.cc.o executable_run_options.cc.o runtime_single_threaded_matmul_f32.cc.o"
+ %endif
+ 
+-mkdir -p build
+-cd build
++mkdir -p %{llvm_build_subdir}
++cd %{llvm_build_subdir}
+ %ifarch x86_64
+ %if %{defined llvm_pgo_project}
+ %if "%{llvm_pgo_project}" != "T" && "%{llvm_pgo_project}" != "D"
+@@ -723,7 +725,7 @@ echo TIZEN_HYBRID_LINK_OK
+ %endif
+ 
+ %install
+-cd build
++cd %{llvm_build_subdir}
+ %if %{llvm_pgo_configured}
+ llvm_pgo_profile_dir="$PWD/pgo-profiles"
+ trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+@@ -893,19 +895,19 @@ rm -rf %{buildroot}%{_libdir}/debug/*
+ %ifarch x86_64
+ # Run after compilation has finished; these workers do not overlap build jobs.
+ # Preserve the standard RPM post-processing, including archive strip -g.
+-rm -rf "%{_builddir}/%{buildsubdir}/build/native-archive-conversion"
++rm -rf "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/native-archive-conversion"
+ python3 %{SOURCE1005} --root "%{buildroot}" \
+-    --build "%{_builddir}/%{buildsubdir}/build" \
+-    --evidence "%{_builddir}/%{buildsubdir}/build/native-archive-conversion" \
++    --build "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}" \
++    --evidence "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/native-archive-conversion" \
+     --arch x86_64 \
+ %if %{llvm_release_build}
+     --debug-info no \
+ %else
+     --debug-info yes \
+ %endif
+-    --compiler "%{_builddir}/%{buildsubdir}/build/bin/clang-22" \
+-    --disassembler "%{_builddir}/%{buildsubdir}/build/bin/llvm-dis" \
+-    --nm "%{_builddir}/%{buildsubdir}/build/bin/llvm-nm" \
++    --compiler "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/bin/clang-22" \
++    --disassembler "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/bin/llvm-dis" \
++    --nm "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/bin/llvm-nm" \
+ %if %{llvm_bolt_enabled}
+     --jobs 4 --address-space-bytes 4294967296%{?llvm_pgo_archive_args: %{llvm_pgo_archive_args}} || bolt_status_exit $?
+ %else
+@@ -1183,7 +1185,7 @@ echo "plugin load /usr/share/dotnet.tizen/netcoreapp/SOS/libsosplugin.so" > /roo
+ %global __bolt_original_spec_install_post %{__spec_install_post}
+ %define __spec_install_post \
+     %{__bolt_original_spec_install_post} \
+-    python3 -B %{llvm_bolt_helper_path} post "%{buildroot}" "%{_builddir}/%{buildsubdir}/build/clang-bolt/install-state.json" "%{_builddir}/%{buildsubdir}/build/clang-bolt/ordinary-clang-22" "%{_builddir}/%{buildsubdir}/build/clang-bolt/post-gate" --resource-dir "%{buildroot}%{_libdir}/clang/%{llvm_version}" --debugfiles-list "%{_builddir}/%{buildsubdir}/debugfiles.list" || bolt_status_exit $? \
++    python3 -B %{llvm_bolt_helper_path} post "%{buildroot}" "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/clang-bolt/install-state.json" "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/clang-bolt/ordinary-clang-22" "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}/clang-bolt/post-gate" --resource-dir "%{buildroot}%{_libdir}/clang/%{llvm_version}" --debugfiles-list "%{_builddir}/%{buildsubdir}/debugfiles.list" || bolt_status_exit $? \
+     echo BOLT_POST_GATE_PASS \
+     bolt_optional python3 -B %{llvm_bolt_helper_path} disk-report post
+ %endif
+@@ -1192,5 +1194,5 @@ echo "plugin load /usr/share/dotnet.tizen/netcoreapp/SOS/libsosplugin.so" > /roo
+ %global __pgo_original_spec_install_post %{__spec_install_post}
+ %define __spec_install_post \
+     %{__pgo_original_spec_install_post} \
+-    python3 -B "%{SOURCE1201}" pgo-post "%{_builddir}/%{buildsubdir}/build" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
++    python3 -B "%{SOURCE1201}" pgo-post "%{_builddir}/%{buildsubdir}/%{llvm_build_subdir}" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
+ %endif

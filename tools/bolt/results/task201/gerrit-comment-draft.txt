@@ -1,0 +1,20 @@
+Clang PGO defaults to enabled on x86_64. To select paired profiles,
+set %llvm_pgo_project T in the Toolchain project configuration or
+%llvm_pgo_project D in the Base-Dev project configuration.
+
+The shipped manifest is unqualified. Setting the project macro
+with PGO enabled before the READY change merges fails before
+CMake. Builds without the project macro use the existing build
+steps. ARM does not use PGO. Invalid x86_64 project values are
+rejected even with _without_clang_pgo to catch spelling errors.
+
+RPM 4.14.1 expanded 576 release configurations and verified all
+eight helper argument combinations. The 393 existing helper tests,
+42 PGO regression tests, three project policy tests, five archive
+retry tests, and eight new correctness fixtures passed. All four
+cross-project asset cases were rejected as expected.
+
+The saved profile-generation BOLT checks recorded R = 0.005088%
+and S/N = 0% for both Toolchain and Base-Dev. Both stale ratios
+must stay at or below 5%. Package and benchmark qualification
+is pending.
