@@ -1,13 +1,13 @@
 # 205 · 四组 QuickBuild 审计
 
-四组实际构建审计 0 PASS、1 FAIL、3 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
+四组实际构建审计 1 PASS、1 FAIL、2 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
 
 | QB | 项目 | 模式 | QB 状态 | 实际构建审计 | x86_64 LLVM 门禁 | 指定输入 |
 |---|---|---|---|---|---|---|
 | [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
 | [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | FAIL | 未运行 | PASS |
-| [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Running | 运行中 | 待核实 | 触发输入符合预期，待核实实际提交 |
+| [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Successful | PASS | PASS | PASS |
 
 实际构建审计按冻结的实际输入、三架构包结果及 x86_64 门禁判断。指定输入一列另核对预期的 361324 PS6。 阶段性结果中的待核实不算通过。
 
@@ -20,7 +20,7 @@
 | [1252644](https://quickbuild.tizen.org/build/1252644) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:51:45 |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:52:38 |
 | [1252646](https://quickbuild.tizen.org/build/1252646) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:53:53 |
-| [1252647](https://quickbuild.tizen.org/build/1252647) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:54:29 |
+| [1252647](https://quickbuild.tizen.org/build/1252647) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:54:30 |
 
 分支由 QB 固定输入提交与只读远端 ref 对照。361324 的 PS3 与 PS6 分别指向 `0a9e43517f714749ef64c40865789ce6a78d6707` 和 `cff56ce20c494f2728bb1da606c75230a54cefb5`。 [LLVM 远端头](../../tools/bolt/results/task205/llvm-refs.tsv) · [361324 patch set refs](../../tools/bolt/results/task205/keyutils-refs.tsv)
 
@@ -62,5 +62,42 @@ QB 构建控制日志第 1635 行的 `build_pkg_list_dic` 记录 `platform/upstr
 
 ## QB 1252647 · Tizen-Base-Dev
 
-等待终态和包构建报告。
+QB 概览总时长 `4 hours 50 minutes 17 seconds`。 [GBS Reports](https://quickbuild.tizen.org/download/1252647/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/index.html) · [含日志 SHA256、行号与门禁原文的审计记录](../../tools/bolt/results/task205/1252647/audit.json)
+
+QB 构建控制日志第 128 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@16e6e0a9032eff0090b9a677aa595fdee01788eb`，`platform/upstream/llvm@5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，`platform/upstream/patchelf@c3c65fdd0e57a845cdef3b0c6dc74c5288130aa4`。 同类 4 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252652/log)
+
+QB 构建控制日志第 1635 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@16e6e0a9032eff0090b9a677aa595fdee01788eb`，`platform/upstream/llvm@5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，`platform/upstream/patchelf@c3c65fdd0e57a845cdef3b0c6dc74c5288130aa4`。 同类 2 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252647/log)
+
+发布 manifest `tizen-base-dev_20261208.165429` 中 LLVM 为 `5ad2a9f7b61f5471d19090751fe764d7b1b513a9`，keyutils 为 `16e6e0a9032eff0090b9a677aa595fdee01788eb`。 [匹配的发布 manifest](../../tools/bolt/results/task205/1252647/manifest.xml)
+
+| 架构 | LLVM 包 | 成功包数 | 失败 | 阻塞 | 无法解析 |
+|---|---|---:|---|---|---|
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+| 架构 | 对照 QB | 新失败 | 已修复 | 共同失败 | 原失败但本次未成功或失败 |
+|---|---|---|---|---|---|
+| x86_64 | [1241534](https://quickbuild.tizen.org/build/1241534) | 无 | 无 | 无 | 无 |
+| aarch64 | [1241534](https://quickbuild.tizen.org/build/1241534) | 无 | 无 | 无 | 无 |
+| armv7l | [1241534](https://quickbuild.tizen.org/build/1241534) | 无 | 无 | 无 | 无 |
+
+### x86_64 LLVM
+
+包构建耗时 5190 秒，取 worker 日志结束时间戳。 [原始日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261208.165429/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt)。
+- `[    0s] 58c09e0f232d started "build llvm.spec" at Tue Dec  8 17:08:59 UTC 2026.`
+- `[ 5190s] 58c09e0f232d finished "build llvm.spec" at Tue Dec  8 18:35:29 UTC 2026.`
+
+`PGO_PROFILE_FALLBACK` 出现。配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
+
+| BOLT | N | M | S | U | Q | R | S/N |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 23592 | 144038 | 23 | 1 | 383 | 0.101725% | 0.097491% |
+
+strip 门禁 PASS，BOLT post 门禁 PASS，归档转换器重试 0 次。
+
+### ARM 加速包和失败日志
+
+- aarch64 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-1.13`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261208.165429/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-aarch64.buildlog.txt)
+- armv7l 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-1.13`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261208.165429/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-armv7l.buildlog.txt)
 
