@@ -1,10 +1,10 @@
 # 205 · 四组 QuickBuild 审计
 
-四组实际构建审计 1 PASS、1 FAIL、2 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
+四组实际构建审计 2 PASS、1 FAIL、1 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
 
 | QB | 项目 | 模式 | QB 状态 | 实际构建审计 | x86_64 LLVM 门禁 | 指定输入 |
 |---|---|---|---|---|---|---|
-| [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
+| [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Successful | PASS | PASS | FAIL（361324 实际为 PS3） |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
 | [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | FAIL | 未运行 | PASS |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Successful | PASS | PASS | PASS |
@@ -17,7 +17,7 @@
 
 | QB | QB 触发输入 LLVM | 对应分支 | 输入快照 | 361324 | 其他输入 | PST 开始 |
 |---|---|---|---|---|---|---|
-| [1252644](https://quickbuild.tizen.org/build/1252644) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:51:45 |
+| [1252644](https://quickbuild.tizen.org/build/1252644) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:51:46 |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:52:38 |
 | [1252646](https://quickbuild.tizen.org/build/1252646) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:53:53 |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:54:30 |
@@ -30,7 +30,62 @@
 
 ## QB 1252644 · Tizen-Base-Toolchain
 
-等待终态和包构建报告。
+QB 概览总时长 `6 hours 57 minutes 3 seconds`。 [GBS Reports](https://quickbuild.tizen.org/download/1252644/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/index.html) · [含日志 SHA256、行号与门禁原文的审计记录](../../tools/bolt/results/task205/1252644/audit.json)
+
+QB 构建控制日志第 128 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@0a9e43517f714749ef64c40865789ce6a78d6707`，`platform/upstream/llvm@ada9d62ef21896ec5cd5516a43ffb7a0912c0180`，`platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197`。 同类 4 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252648/log)
+
+QB 构建控制日志第 1736 行的 `build_pkg_list_dic` 记录 `platform/upstream/keyutils@0a9e43517f714749ef64c40865789ce6a78d6707`，`platform/upstream/llvm@ada9d62ef21896ec5cd5516a43ffb7a0912c0180`，`platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197`。 同类 2 行均与输入匹配。 [控制日志](https://quickbuild.tizen.org/build/1252644/log)
+
+发布 manifest `tizen-base-toolchain_20261208.165145` 中 LLVM 为 `ada9d62ef21896ec5cd5516a43ffb7a0912c0180`，keyutils 为 `0a9e43517f714749ef64c40865789ce6a78d6707`。 [匹配的发布 manifest](../../tools/bolt/results/task205/1252644/manifest.xml)
+
+| 架构 | LLVM 包 | 成功包数 | 失败 | 阻塞 | 无法解析 |
+|---|---|---:|---|---|---|
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+| 架构 | 对照 QB | 新失败 | 已修复 | 共同失败 | 原失败但本次未成功或失败 |
+|---|---|---|---|---|---|
+| x86_64 | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | `elfutils`、`keyutils`、`libtirpc`、`ncurses`、`procps-ng`、`python3`、`util-linux`、`zlib` | 无 | 无 |
+| x86_64 | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+| aarch64 | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | 无 | 无 | 无 |
+| aarch64 | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+| armv7l | [1241535](https://quickbuild.tizen.org/build/1241535) | 无 | 无 | 无 | 无 |
+| armv7l | [1246202](https://quickbuild.tizen.org/build/1246202) | 无 | 无 | 无 | 无 |
+
+### x86_64 LLVM
+
+包构建耗时 12189 秒，取 worker 日志结束时间戳。 [原始日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165145/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt)。
+- `[    0s] 504150b41f5c started "build llvm.spec" at Tue Dec  8 19:19:33 UTC 2026.`
+- `[12189s] 504150b41f5c finished "build llvm.spec" at Tue Dec  8 22:42:42 UTC 2026.`
+
+| 所选 Source | 压缩 SHA256 | 解压后 SHA256 | 构建中校验 |
+|---|---|---|---|
+| `T-clang.profdata.xz` | `e5a76509871f9f97bfd3f58e23f7d542e4d221dde72b97d164e4699614c03673` | `39171c4a5fcb6166ac86d6d47ad16c7890527a73e66c26f035fb910288f496aa` | PASS |
+| `T-clang.fdata.xz` | `25ef3f1cfd9f42ce3e7643643591e0e48c1f0a7d514db745dabd3a10cf49fe0f` | `ca204830fa20c451ea9ebec6f50eb31c40f0be1b13445e9be6f90ab253b5f99a` | PASS |
+
+| Ninja 门禁 | 秒 | worker | ninja_calls | 距 120 秒预算 |
+|---|---:|---:|---:|---:|
+| 1 | 57.634 | 4 | 60 | 62.366 秒 |
+| 2 | 68.528 | 4 | 60 | 51.472 秒 |
+
+```text
+[  159s] PGO_NINJA_TIMING {"seconds": 57.634, "affinity_cpus": 48, "workers": 4, "ninja_calls": 60}
+[ 3628s] PGO_NINJA_TIMING {"seconds": 68.528, "affinity_cpus": 48, "workers": 4, "ninja_calls": 60}
+```
+
+运行时依赖审计 `PASS`，归档 270，归档成员 5828，对象 2，可执行 110，共享库 23。
+
+| BOLT | N | M | S | U | Q | R | S/N |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 19654 | 164410 | 1 | 1 | 600 | 0.010176% | 0.005088% |
+
+strip 门禁 PASS，BOLT post 门禁 PASS，归档转换器重试 1 次。 参考本地成对 profile，R 为 0.005088%，S/N 为 0%。
+
+### ARM 加速包和失败日志
+
+- aarch64 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-2.2`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165145/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-aarch64.buildlog.txt)
+- armv7l 加速包在 x86_64 的日志状态为 succeeded，patchelf `0.16.1-2.2`。 [日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261208.165145/builddata/buildlogs/standard/x86_64/succeeded/qemu-accel-armv7l.buildlog.txt)
 
 ## QB 1252645 · Tizen-Base-Toolchain
 
