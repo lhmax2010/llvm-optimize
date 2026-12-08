@@ -1,0 +1,592 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index bd4de691c8d9fde7cbae5ac0cf7ed5cb586cd415..2b76cc90de74772d651c9f6ab30bfcf1d416d66c 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -73,6 +73,7 @@ import sys
+ import tempfile
+ import time
+ import zlib
++from typing import NamedTuple
+ 
+ CERTIFIED = {'llvm_version': '22.1.8', 'bolt_version': 'LLVM version 22.1.8',
+              'profile_sha256': 'd9b132f9430dfed32e080c65b4422bd76eba4a9c2101a2b18a7f66c94133b326',
+@@ -168,7 +169,7 @@ def select_pgo_profile(manifest, project, pgo, bolt):
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+     status = doc['status']
+-    require(status == 'READY', 'selected profile row status is '+status+
++    require(status == 'READY', 'profile manifest status is '+status+
+             '; expected READY. Complete package and benchmark qualification first.')
+     return row
+ 
+@@ -273,60 +274,210 @@ PGO_RUNTIME_COMPONENTS = frozenset(('compiler-rt', 'openmp', 'offload', 'runtime
+ PGO_OPTION = re.compile(r'(?:-f(?:no-)?(?:cs-)?(?:profile|auto-profile|coverage)|--coverage(?:$|=)|-(?:f(?:no-)?test-coverage|p|pg)$)')
+ PGO_COMPILER = re.compile(r'(?:[\w.+-]+-)?(?:clang\+\+|clang|gcc|g\+\+|cc|c\+\+)(?:-\d+(?:\.\d+)*)?')
+ PGO_COMPILE_RULE = re.compile(r'(?:^|_)(?:C|CXX|OBJC|OBJCXX)_COMPILER(?:_|$)')
++PGO_LINK_RULE = re.compile(r'(?:^|_)(?:C|CXX|OBJC|OBJCXX)_'
++                           r'(?:EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)_LINKER(?:_|$)')
++SHELL_ASSIGNMENT = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*=')
++SHELL_COMPILER = re.compile(r'(?<![\w.+-])'+PGO_COMPILER.pattern+r'(?![\w.+/-])')
++SHELL_DYNAMIC_COMMAND = re.compile(r'''(?:^|[;&|("'\s])(?:eval\s+|["']?\$(?:[({]|[A-Za-z_]))''')
+ 
+ 
+-def pgo_runtime_target(value):
+-    path = Path(value)
+-    parts = path.parts
+-    if path.name.startswith(('clang_rt.', 'libclang_rt.')):
++def pgo_runtime_target(value, directory, build):
++    if not value:
++        return False
++    output = Path(os.path.abspath(os.path.join(directory, value)))
++    if output.name.startswith(('clang_rt.', 'libclang_rt.')):
++        return True
++    try:
++        parts = output.relative_to(build).parts
++    except ValueError:
++        return False
++    if not parts:
++        return False
++    if parts[0] in PGO_RUNTIME_COMPONENTS:
+         return True
+-    if any(part in PGO_RUNTIME_COMPONENTS and not (part == 'openmp' and i and parts[i-1] == 'clang-tidy')
+-           for i, part in enumerate(parts)):
++    if len(parts) >= 2 and parts[0] == 'projects' and parts[1] in PGO_RUNTIME_COMPONENTS:
+         return True
+-    return any(re.fullmatch(r'lib(?:64)?', lib) and clang == 'clang'
+-               and re.fullmatch(r'[0-9][0-9.]*', version) and resource == 'lib'
+-               for lib, clang, version, resource in zip(parts, parts[1:], parts[2:], parts[3:]))
+-
+-
+-def ninja_segments(command):
+-    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|')
+-    lexer.whitespace_split = True
+-    lexer.commenters = ''
+-    segment = []
+-    for word in lexer:
+-        if word in (';', '&&', '||', '|', '&'):
+-            if segment:
+-                yield segment
+-                segment = []
++    return (len(parts) >= 5 and parts[0] in ('lib', 'lib64') and parts[1] == 'clang'
++            and bool(re.fullmatch(r'[0-9][0-9.]*', parts[2])) and parts[3] == 'lib')
++
++
++class ShellWord(NamedTuple):
++    text: str
++    assignment: bool
++    unsafe: bool
++
++
++def ninja_shell_words(command):
++    """Recognize literal POSIX words and control operators without expanding them."""
++    begin = None
++    text = []
++    unsafe = False
++    quote = None
++    index = 0
++    while index < len(command):
++        char = command[index]
++        if quote is None and char in ' \t\r\n;&|<>()':
++            if begin is not None:
++                yield ShellWord(''.join(text), bool(SHELL_ASSIGNMENT.match(command[begin:index])), unsafe)
++                begin, text, unsafe = None, [], False
++            if char not in ' \t':
++                if char == '&' and command[index:index+2] == '&&':
++                    yield '&&'
++                    index += 2
++                    continue
++                yield char
+         else:
+-            segment.append(word)
+-    if segment:
+-        yield segment
++            if begin is None:
++                begin = index
++            if char == '\\' and quote != "'":
++                index += 1
++                require(index < len(command), 'unterminated shell escape')
++                escaped = command[index]
++                if quote == '"' and escaped not in '$`"\\\n':
++                    text.append('\\')
++                if escaped == '\n':
++                    unsafe = True
++                else:
++                    text.append(escaped)
++            elif char in ('"', "'") and quote in (None, char):
++                quote = None if quote else char
++            else:
++                unsafe = unsafe or (quote != "'" and char in '$`')
++                unsafe = unsafe or (quote is None and
++                                    (char in '*?[]~{}' or (char == '#' and not text)))
++                text.append(char)
++        index += 1
++    require(quote is None, 'unterminated shell quote')
++    if begin is not None:
++        yield ShellWord(''.join(text), bool(SHELL_ASSIGNMENT.match(command[begin:])), unsafe)
+ 
+ 
+-def compiler_invocation(segment):
++def compiler_invocation(words):
+     index = 0
+     assignments = {}
+-    while index < len(segment):
+-        word = segment[index]
+-        executable = Path(word).name
+-        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word):
+-            name, value = word.split('=', 1)
++    wrapped = False
++    shell_prefix = True
++    while index < len(words):
++        token = words[index]
++        executable = Path(token.text).name
++        if (shell_prefix and token.assignment) or (wrapped and SHELL_ASSIGNMENT.match(token.text)):
++            name, value = token.text.split('=', 1)
+             assignments[name] = value
+-            index += 1
+         elif executable in ('env', 'ccache', 'sccache'):
+-            index += 1
++            shell_prefix = False
++            wrapped = executable == 'env'
++            if wrapped and words[index+1:index+2] and words[index+1].text == '--':
++                index += 1
+         elif PGO_COMPILER.fullmatch(executable):
+-            return word, tuple(segment[index+1:]), tuple(sorted(assignments.items()))
+-        elif executable == 'cmake' and segment[index+1:index+3] == ['-E', 'env']:
+-            index += 3
+-        elif executable == 'cmake' and segment[index+1:index+3] == ['-E', '__run_co_compile'] and '--' in segment:
+-            index = segment.index('--', index)+1
++            return token.text, tuple(word.text for word in words[index+1:]), assignments
++        elif executable == 'cmake':
++            shell_prefix = False
++            tail = [word.text for word in words[index+1:]]
++            if tail[:2] == ['-E', 'env']:
++                index += 2
++                wrapped = True
++                if tail[2:3] == ['--']:
++                    index += 1
++            elif tail[:2] == ['-E', '__run_co_compile'] and '--' in tail:
++                end = tail.index('--')
++                if any(not option.startswith(('--source=', '--tidy=', '--iwyu=', '--cppcheck=', '--cpplint='))
++                       for option in tail[2:end]):
++                    return None
++                index += end+1
++                wrapped = False
++            else:
++                break
+         else:
+             break
++        index += 1
+     return None
+ 
+ 
++def openmp_touch_command(args, cwd, output, build, audited):
++    # OpenMP's touch-test edge stages its binary, runs only that binary, and
++    # writes a stamp. No arbitrary shell script is allowed by this exception.
++    if os.path.abspath(os.path.join(build, output)) != str(
++            build/'projects/openmp/runtime/src/test-touch-rt/.success'):
++        return False
++    if Path(cwd) != build/'projects/openmp/runtime/src':
++        return False
++    if Path(args[0]).name == 'cmake' and args[1:2] == ['-E']:
++        return (args[2:] == ['make_directory', str(Path(cwd)/'test-touch-rt')]
++                or args[2:] == ['remove', '-f', 'test-touch-rt/*']
++                or (audited and args[2:] == ['touch', 'test-touch-rt/.success']))
++    if audited and Path(args[0]).name in ('sh', 'bash', 'dash') and args[1:2] == ['-c'] and len(args) == 3:
++        child = list(ninja_shell_words(args[2]))
++        return (len(child) == 3 and all(isinstance(word, ShellWord) and not word.unsafe for word in child)
++                and child[0].assignment and child[0].text.startswith('LD_LIBRARY_PATH=')
++                and child[1].assignment and child[1].text == 'KMP_VERSION=1'
++                and child[2].text == 'test-touch-rt/test-touch')
++    return False
++
++
++def ninja_compiler_plan(command, directory, output, build, required):
++    if not (required or SHELL_COMPILER.search(command) or SHELL_DYNAMIC_COMMAND.search(command)):
++        return []
++    segments = [[]]
++    controls = []
++    for token in ninja_shell_words(command):
++        if isinstance(token, ShellWord):
++            segments[-1].append(token)
++        else:
++            controls.append(token)
++            segments.append([])
++    drivers = [compiler_invocation(words) for words in segments]
++    # A path printed or passed to a non-compiler tool is not a compiler job.
++    # Reject opaque launchers or expanded compiler words rather than guessing.
++    if not any(drivers) and not required:
++        for words in segments:
++            args = [word.text for word in words]
++            if not args or Path(args[0]).name in ('echo', 'printf'):
++                continue
++            mentions_compiler = any(SHELL_COMPILER.search(arg) for arg in args)
++            compiler_args = any(arg in ('-c', '-S', '-x', '-o') or arg.startswith('@') for arg in args[1:])
++            dynamic = (words[0].unsafe or
++                       (Path(args[0]).name in ('sh', 'bash', 'dash', 'env', 'eval') and
++                        any(SHELL_DYNAMIC_COMMAND.search(arg) for arg in args[1:])))
++            require(not (compiler_args and mentions_compiler or dynamic),
++                    'unsupported shell compiler launcher')
++        return []
++    require(all(operator == '&&' for operator in controls) and all(segments),
++            'unsupported shell control operator in Ninja compiler edge')
++    directory = os.path.abspath(directory)
++    cwd = directory
++    cd_env = {}
++    result = []
++    last_driver = max((i for i, driver in enumerate(drivers) if driver is not None), default=-1)
++    audited_touch = False
++    for index, (words, driver) in enumerate(zip(segments, drivers)):
++        args = [word.text for word in words]
++        if openmp_touch_command(args, cwd, output, build, audited_touch):
++            require(not any(word.unsafe and word.text != 'test-touch-rt/*' for word in words),
++                    'unsupported shell expansion in OpenMP touch test')
++            continue
++        require(not any(word.unsafe for word in words), 'unsupported shell expansion in Ninja compiler edge')
++        if args[0] == 'cd' and len(args) == 2 and args[1] and not args[1].startswith('-'):
++            require(os.path.isabs(args[1]) or not os.environ.get('CDPATH'),
++                    'relative Ninja directory with inherited CDPATH')
++            new_cwd = os.path.abspath(os.path.join(cwd, args[1]))
++            require(os.path.isdir(new_cwd), 'Ninja compiler working directory does not exist: '+new_cwd)
++            cd_env = {'PWD':new_cwd, 'OLDPWD':cwd}
++            cwd = new_cwd
++        elif driver is not None:
++            executable, argv, assignments = driver
++            result.append(((executable, argv, tuple(sorted({**cd_env, **assignments}.items()))), cwd))
++            audited_touch = ('-o' in argv and argv[argv.index('-o')+1:] and
++                             argv[argv.index('-o')+1] == 'test-touch-rt/test-touch')
++        elif args == [':'] or (index > last_driver and args[0] in ('echo', 'printf')):
++            continue
++        elif (index > last_driver and Path(args[0]).name == 'cmake' and len(args) == 5
++              and args[1:3] in (['-E','create_symlink'], ['-E','cmake_symlink_executable'])):
++            continue
++        else:
++            raise GateError('unsupported shell command in Ninja compiler edge: '+args[0])
++    return result
++
++
+ CC1_PROFILE_PATH = '-fprofile-instrument-use-path='
+ CC1_PROFILE_KIND = '-fprofile-instrument-use='
+ LINK_PROFILE_PATHS = ('-plugin-opt=cs-profile-path=', '--lto-cs-profile-file=')
+@@ -336,13 +487,26 @@ PGO_LINKER = re.compile(r'(?:[\w.+-]+-)?(?:ld(?:\.(?:bfd|gold|lld|mold))?|lld|mo
+ 
+ def clang_dry_run(compiler, args, cwd, env, deadline):
+     check_cancel()
+-    remaining = deadline-time.monotonic()
+-    require(remaining > 0, 'PGO Ninja driver deadline exceeded')
+-    result = subprocess.run([compiler, '-###', *args], cwd=cwd, env=env,
+-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+-                            stderr=subprocess.PIPE, text=True, errors='replace',
+-                            timeout=remaining)
+-    return result.returncode, re.sub(r'\x1b\[[0-9;]*m', '', result.stderr)
++    require(deadline > time.monotonic(), 'PGO Ninja driver deadline exceeded')
++    with tempfile.TemporaryFile() as output:
++        process = subprocess.Popen([compiler, '-###', *args], cwd=cwd, env=env,
++                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
++                                   stderr=output, start_new_session=True)
++        try:
++            status = peek_child_exit(process, max(0, deadline-time.monotonic()))
++            check_cancel()
++        finally:
++            # The unreaped leader anchors the group ID during cleanup, even
++            # when a launcher has already exited or left a descendant behind.
++            try:
++                os.killpg(process.pid, signal.SIGKILL)
++            except ProcessLookupError:
++                pass
++            finally:
++                reap_child(process)
++        output.seek(0)
++        stderr = output.read().decode('utf-8', errors='replace')
++    return status, re.sub(r'\x1b\[[0-9;]*m', '', stderr)
+ 
+ 
+ def clang_option_occurrences(run, args, indices):
+@@ -379,20 +543,28 @@ def clang_pgo_job(invocation, cwd, expected, generated, placeholders, deadline):
+                                     PGO_PROBE_PREFIX)) for arg in original_args),
+             'unsupported Clang driver mode, side effect or external configuration')
+ 
+-    # A planned input generated by another Ninja edge may not exist yet. Probe
+-    # with an empty file of the same suffix, outside the build graph. Paths
+-    # absent from the graph (including the profile) keep their real diagnostics.
+-    args = tuple(placeholders.get(Path(arg).suffix, arg)
+-                 if arg and not arg.startswith('-') and
+-                 os.path.abspath(os.path.join(cwd, arg)) in generated else arg
+-                 for arg in original_args)
+-
+     def run(words):
+         return clang_dry_run(compiler, words, cwd, env, deadline)
+ 
++    args = original_args
+     status, stderr = run(args)
+-    diagnostic = '\n'.join(line for line in stderr.splitlines() if 'error:' in line)
+-    require(status == 0, 'Clang driver rejected Ninja command: '+(diagnostic or stderr)[:1600])
++    diagnostics = [line for line in stderr.splitlines() if re.match(r'^[^ 	][^:]*: (?:fatal )?error:', line)]
++    if status and diagnostics and generated:
++        # Only replace the missing generated inputs Clang actually diagnosed.
++        # In particular, keep the original -o operands and target ownership.
++        missing = [re.search(r"error: no such file or directory: '(.*)'$", line)
++                   for line in diagnostics]
++        if all(missing) and all(os.path.abspath(os.path.join(cwd, match[1])) in generated
++                                for match in missing):
++            unavailable = {match[1] for match in missing}
++            args = tuple(placeholders[Path(arg).suffix]
++                         if arg in unavailable and not arg.startswith('-') and
++                         (i == 0 or args[i-1] not in ('-o', '--output')) else arg
++                         for i, arg in enumerate(args))
++            status, stderr = run(args)
++            diagnostics = [line for line in stderr.splitlines() if re.match(r'^[^ 	][^:]*: (?:fatal )?error:', line)]
++    require(status == 0 and not diagnostics,
++            'Clang driver rejected Ninja command: '+('\n'.join(diagnostics) or stderr)[:1600])
+     require(re.search(r'^clang version ', stderr, flags=re.M), 'Ninja command did not invoke the Clang driver')
+     jobs = [shlex.split(line) for line in stderr.splitlines() if line.startswith(' "')]
+     cc1 = [job for job in jobs if job[1:2] == ['-cc1']]
+@@ -406,8 +578,12 @@ def clang_pgo_job(invocation, cwd, expected, generated, placeholders, deadline):
+                [next((arg for flag, arg in reversed(list(zip(job, job[1:]))) if flag == '-o'), '')]
+                if output]
+     # Clang emits this working directory even with coverage disabled.
+-    emitted = [arg for job in jobs for arg in job[1:]
+-               if PGO_OPTION.match(arg) and not arg.startswith('-fcoverage-compilation-dir=')]
++    # The driver can print a driver-only spelling as a literal dependency
++    # target operand. This spelling is not a cc1 profiling control.
++    emitted = [arg for job in jobs for previous, arg in zip(job, job[1:])
++               if PGO_OPTION.match(arg) and not arg.startswith('-fcoverage-compilation-dir=')
++               and not (job[1:2] == ['-cc1'] and previous == '-MT' and
++                        arg.startswith('-fprofile-instr-use='))]
+     link_paths = [arg for job in jobs for arg in job[1:] if arg.startswith(LINK_PROFILE_PATHS)]
+     paths = [arg for job in frontends for arg in job[1:] if arg.startswith(CC1_PROFILE_PATH)]
+     kinds = [arg for job in frontends for arg in job[1:] if arg.startswith(CC1_PROFILE_KIND)]
+@@ -423,19 +599,22 @@ def clang_pgo_job(invocation, cwd, expected, generated, placeholders, deadline):
+     return bool(frontends), assembler, link, outputs, options, emitted, link_paths, paths, kinds
+ 
+ 
+-def ambiguous_compiler(segment):
+-    if Path(segment[0]).name in ('echo','printf'):
+-        return False
+-    if Path(segment[0]).name in ('sh','bash','dash') and '-c' in segment[:-1]:
++def inspect_pgo_commands(keys, inspect, workers):
++    global _PGO_SCAN_ACTIVE
++    previous = signal.getsignal(signal.SIGCHLD)
++    _PGO_SCAN_ACTIVE = True
++    try:
++        if previous != signal.SIG_DFL:
++            signal.signal(signal.SIGCHLD, signal.SIG_DFL)
++        pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+         try:
+-            return any(ambiguous_compiler(part) for part in ninja_segments(segment[segment.index('-c')+1]))
+-        except ValueError:
+-            return True
+-    for i, word in enumerate(segment[:-1]):
+-        if PGO_COMPILER.fullmatch(Path(word).name) and (
+-                i == 0 or any(arg in ('-c','-x','-S','-o') or arg.startswith('@') for arg in segment[i+1:])):
+-            return True
+-    return False
++            return dict(zip(keys, pool.map(inspect, keys)))
++        finally:
++            pool.shutdown(wait=True, cancel_futures=True)
++    finally:
++        if previous is not None and previous != signal.SIG_DFL:
++            signal.signal(signal.SIGCHLD, previous)
++        _PGO_SCAN_ACTIVE = False
+ 
+ 
+ def planned_runtime_drivers(build, generated):
+@@ -493,35 +672,30 @@ def scan_pgo_commands(commands, expected, deadline=None, generated=(), scratch=N
+         require(time.monotonic() < deadline, 'PGO Ninja driver deadline exceeded')
+         counts['edges'] += 1
+         output, command = row.get('output', ''), row['command']
+-        cwd = row.get('directory') or os.getcwd()
+-        runtime = any(pgo_runtime_target(path) for path in (output, row.get('file',''), cwd))
++        directory = row.get('directory') or os.getcwd()
++        root = Path(build) if build is not None else Path(os.path.abspath(directory))
++        rule = row.get('rule', '')
++        compile_rule = bool(PGO_COMPILE_RULE.search(rule))
++        link_rule = bool(PGO_LINK_RULE.search(rule))
+         try:
+-            segments = list(ninja_segments(command))
+-        except ValueError as error:
+-            reject(edge, output, command, 'invalid Ninja command: '+str(error))
++            plan = ninja_compiler_plan(command, directory, output, root, compile_rule or link_rule)
++        except GateError as error:
++            reject(edge, output, command, str(error))
+             continue
+-        discovered = False
+-        if PGO_COMPILE_RULE.search(row.get('rule','')):
++        if compile_rule:
+             compile_edges[edge] = output, command
+-        for segment in segments:
+-            if segment[0] == 'cd' and len(segment) == 2:
+-                cwd = os.path.abspath(os.path.join(cwd, segment[1]))
+-                runtime = runtime or pgo_runtime_target(cwd)
+-            invocation = compiler_invocation(segment)
+-            if invocation is None:
+-                if ambiguous_compiler(segment):
+-                    reject(edge, output, command, 'unclassifiable compiler invocation')
+-                continue
+-            discovered = True
++        if (compile_rule or link_rule) and not plan:
++            reject(edge, output, command, 'unclassifiable Ninja compiler edge')
++        declared_outputs = row.get('outputs', (output,))
++        runtime = any(pgo_runtime_target(path, directory, root) for path in declared_outputs)
++        for invocation, cwd in plan:
+             if runtime and fallback:
+                 executable, args, env = invocation
+                 replacement = fallback.get(os.path.abspath(os.path.join(cwd, executable)))
+                 if replacement:
+                     invocation = replacement, args, env
+                     counts['planned_runtime_drivers'] += 1
+-            pending.append(((invocation, cwd), edge, output, command, runtime))
+-        if edge in compile_edges and not discovered:
+-            reject(edge, output, command, 'unclassifiable Ninja compiler edge')
++            pending.append(((invocation, cwd), edge, output, command, runtime, root))
+ 
+     def inspect(key):
+         invocation, cwd = key
+@@ -530,15 +704,17 @@ def scan_pgo_commands(commands, expected, deadline=None, generated=(), scratch=N
+         except subprocess.TimeoutExpired:
+             return None, 'PGO Ninja driver deadline exceeded'
+         except (GateError, OSError, ValueError) as error:
++            if isinstance(error, GateError) and error.cancel_originated:
++                raise
+             return None, str(error)
+ 
+     keys = dict.fromkeys(item[0] for item in pending)
+     counts['driver_commands'] = len(keys)
+     workers = min(4, len(os.sched_getaffinity(0)))
+-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+-        results = dict(zip(keys, pool.map(inspect, keys)))
++    results = inspect_pgo_commands(keys, inspect, workers)
++    check_cancel()
+     require(time.monotonic() < deadline, 'PGO Ninja driver deadline exceeded')
+-    for key, edge, output, command, runtime in pending:
++    for key, edge, output, command, runtime, root in pending:
+         job, error = results[key]
+         if error:
+             reject(edge, output, command, error)
+@@ -546,7 +722,7 @@ def scan_pgo_commands(commands, expected, deadline=None, generated=(), scratch=N
+         compile_job, assembler, link, outputs, options, emitted, link_paths, paths, kinds = job
+         if not output and outputs:
+             output = outputs[-1]
+-        runtime = runtime or any(pgo_runtime_target(path) for path in outputs)
++        runtime = runtime or any(pgo_runtime_target(path, key[1], root) for path in outputs)
+         if compile_job:
+             compile_edges.pop(edge, None)
+             counts['compile'] += 1
+@@ -608,32 +784,50 @@ def ninja_graph(build, logs, deadline, generated=None):
+             elif PGO_COMPILE_RULE.search(rule):
+                 raise GateError('missing Ninja compiler edge in compdb: '+output)
+             elif rule != 'phony':
+-                unresolved.append(output)
+-    seen = {row['command'] for row in rows}
++                unresolved.append((output, rule))
+     batches = [[]]
+     size = 0
+-    for target in unresolved:
++    for target, rule in unresolved:
+         arg_size = len(os.fsencode(target))+1
+         if batches[-1] and size+arg_size > 64*1024:
+             batches.append([])
+             size = 0
+-        batches[-1].append(target)
++        batches[-1].append((target, rule))
+         size += arg_size
+-    for batch, names in enumerate(batches):
+-        if not names:
+-            continue
+-        commands = pgo_tool(base+['commands','-s','--',*names], logs/f'commands-{batch}.txt', deadline, build)
+-        with commands.open() as stream:
+-            for line in stream:
+-                check_cancel()
+-                require(time.monotonic() < deadline, 'PGO Ninja graph deadline exceeded')
+-                command = line.rstrip('\n')
+-                if not command or command in seen:
+-                    continue
+-                # Ninja can emit a shared command for multiple outputs. A
+-                # response file missing from compdb must fail during scanning.
+-                seen.add(command)
+-                rows.append({'command':command, 'directory':str(build)})
++    batch_id = 0
++    supplemental_rows = {}
++
++    def supplemental(batch):
++        nonlocal batch_id
++        check_cancel()
++        batch_id += 1
++        names = [target for target, _ in batch]
++        log = pgo_tool(base+['commands', '-s', '--', *names], logs/f'commands-{batch_id}.txt',
++                       deadline, build)
++        commands = log.read_text().splitlines()
++        if len(commands) != len(batch):
++            # Ninja emits shared commands only once. Narrow the request until
++            # every command is paired with each particular declared output.
++            require(len(batch) > 1, 'cannot associate Ninja command with output: '+names[0])
++            middle = len(batch)//2
++            supplemental(batch[:middle])
++            supplemental(batch[middle:])
++            return
++        for (target, rule), command in zip(batch, commands):
++            check_cancel()
++            require(time.monotonic() < deadline, 'PGO Ninja graph deadline exceeded')
++            if command:
++                # Audit one command while retaining every output it is
++                # associated with, including sibling files and stamps.
++                row = supplemental_rows.setdefault((command, rule), {
++                    'command':command, 'directory':str(build), 'output':target,
++                    'rule':rule, 'outputs':[]})
++                row['outputs'].append(target)
++
++    for batch in batches:
++        if batch:
++            supplemental(batch)
++    rows.extend(supplemental_rows.values())
+     return rows
+ 
+ 
+@@ -645,18 +839,28 @@ def verify_pgo_ninja(build, state):
+     require(expected.stat().st_size == profile['bytes'] and digest(expected) == profile['sha256'],
+             'configured profdata identity mismatch')
+     logs = Path(tempfile.mkdtemp(prefix='ninja-', dir=pgo_workspace(build)))
++    started = time.monotonic()
++    cpu_count = len(os.sched_getaffinity(0))
+     try:
+-        deadline = time.monotonic()+120
++        deadline = started+120
+         generated = set()
+         commands = ninja_graph(build, logs, deadline, generated)
+         report = scan_pgo_commands(commands, expected, deadline, generated, logs, build)
++        check_cancel()
+         if report['violations']:
+-            print('PGO_NINJA_REPORT', json.dumps(report), flush=True)
++            save(logs/'violations.json', report)
++            limited = {**report, 'violations':report['violations'][:50],
++                       'violations_omitted':max(0, report['violation_count']-50)}
++            check_cancel()
++            print('PGO_NINJA_REPORT', json.dumps(limited), flush=True)
+             raise GateError('PGO Ninja check found %d violation(s)' % report['violation_count'])
+         require(report['profile_use'] and report['runtime_compile'], 'PGO check missed main or runtime targets')
+     except (GateError, OSError, ValueError):
+         print('PGO_NINJA_DIAGNOSTICS', logs, flush=True)
+         raise
++    finally:
++        print('PGO_NINJA_TIMING', json.dumps({'seconds':round(time.monotonic()-started, 3),
++                                            'affinity_cpus':cpu_count, 'workers':min(4,cpu_count)}), flush=True)
+     shutil.rmtree(logs)
+     print('PGO_NINJA_CHECK', json.dumps(report), flush=True)
+     print('PGO_MATCH UNKNOWN method-not-qualified', flush=True)
+@@ -1198,6 +1402,7 @@ def kill_session(sid, timeout=10):
+         raise GateError('session cleanup failed: '+'; '.join(errors))
+ 
+ _CANCEL_SIGNAL = None
++_PGO_SCAN_ACTIVE = False
+ _ACTIVE_SESSION = None  # SID of the unreaped leader; cleared before final reap.
+ _SPAWNING = False
+ _DEFERRED_SECOND_SIGNAL = None
+@@ -1207,6 +1412,9 @@ _FORCE_EXITING = False
+ def record_cancel(signum, frame):
+     global _CANCEL_SIGNAL, _DEFERRED_SECOND_SIGNAL, _FORCE_EXITING
+     if _CANCEL_SIGNAL is not None:
++        # The parallel probe owners stop and reap their own groups.
++        if _PGO_SCAN_ACTIVE:
++            return
+         if _SPAWNING:
+             if _DEFERRED_SECOND_SIGNAL is None:
+                 _DEFERRED_SECOND_SIGNAL = signum

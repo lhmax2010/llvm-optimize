@@ -1,0 +1,30 @@
+Running as unit: llvm-opt-task203-publish.service; invocation ID: 0f3c51f141bf4deb9e50fb892c9ba820
+be219ef577ad4e18e30c196de711c601846ec3dd	refs/heads/sandbox/lhmax2025/llvm-pgo-bolt-20261127-2
+ada4be696e5d4553d592f5cf8ecadf31b8522a81	refs/heads/sandbox/lhmax2025/llvm-pgo-bolt-release-20261208
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/publish_203.py", line 78, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/publish_203.py", line 62, in main
+    state = git('push','--porcelain',f'--force-with-lease={ref}:{old}',
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/publish_203.py", line 21, in git
+    return subprocess.run(GIT+list(args), capture_output=True, text=True, check=check, input=data, timeout=180)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/usr/bin/git', '-C', '/home/linhao/Toolchain/development/llvm-optimize/archive/task203/release', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'push', '--porcelain', '--force-with-lease=refs/heads/sandbox/lhmax2025/llvm-pgo-bolt-20261127-2:be219ef577ad4e18e30c196de711c601846ec3dd', 'ssh://lhmax2025@review.tizen.org:29418/platform/upstream/llvm', '3b825516ec471840406114794170cd55886b5030:refs/heads/sandbox/lhmax2025/llvm-pgo-bolt-20261127-2']' timed out after 180 seconds
+Finished with result: exit-code
+Main processes terminated with: code=exited/status=1
+Service runtime: 3min 10.757s
+CPU time consumed: 371ms
+Memory peak: 143.3M
+Memory swap peak: 0B

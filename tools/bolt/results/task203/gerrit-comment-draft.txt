@@ -1,0 +1,23 @@
+Clang PGO is enabled by default on x86_64 for configured projects.
+Set %llvm_pgo_project T in Tizen-Base-Toolchain and
+%llvm_pgo_project D in Tizen-Base-Dev. Builds without that macro
+follow the existing build steps. ARM does not use PGO.
+
+Merge the READY status change before setting llvm_pgo_project.
+Setting it on an enabled PGO build before READY makes the build
+fail before CMake. On x86_64 an invalid value also fails with
+_without_clang_pgo set, so spelling errors are reported.
+
+The Ninja gate uses Clang driver dry runs before the build and
+after BOLT reconfiguration. It checks the selected absolute
+profile path, keeps runtime targets outside PGO, and rejects
+unsupported shell forms. Driver failures do not count as valid
+profile use.
+
+Lightweight verification passed 469 tests, including 10 new driver
+regressions. Both sets of 576 Tizen RPM expansions and both
+eight-case helper argument matrices passed. Four T/D asset
+cross-checks rejected the mismatches as expected. The historical
+G4 graph replay covered 21,983 rows in 38.531 seconds with no
+violations. Package builds are pending for both projects with
+PGO and with the project macro unset.

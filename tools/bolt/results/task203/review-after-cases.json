@@ -1,0 +1,599 @@
+{
+  "1": [
+    {
+      "case": "1",
+      "command": "rule main\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o\nrule rt\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o compiler-rt/good.o\nrule optional\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o compiler-rt/bad.o\nbuild main.o: main a.cpp\nbuild compiler-rt/good.o: rt a.cpp\nbuild compiler-rt/bad.o: optional\ndefault main.o compiler-rt/good.o\n",
+      "outcome": {
+        "edges": 3,
+        "compile": 3,
+        "profile_use": 1,
+        "runtime_compile": 2,
+        "driver_commands": 3,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 3,
+            "output": "compiler-rt/bad.o",
+            "reason": "unexpected PGO option in a runtime or assembler invocation",
+            "options": [
+              "-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata",
+              "-fprofile-instrument-use=llvm",
+              "-fprofile-instrument-use-path=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata"
+            ],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o compiler-rt/bad.o"
+          }
+        ]
+      }
+    },
+    {
+      "case": "1",
+      "command": "rule main\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o\nrule rt\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o compiler-rt/good.o\nrule optional\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o compiler-rt/bad.o\nbuild main.o: main a.cpp\nbuild compiler-rt/good.o: rt a.cpp\nbuild compiler-rt/bad.o: optional\ndefault main.o compiler-rt/good.o\n",
+      "outcome": {
+        "edges": 3,
+        "compile": 3,
+        "profile_use": 1,
+        "runtime_compile": 2,
+        "driver_commands": 3,
+        "planned_runtime_drivers": 0,
+        "violation_count": 0,
+        "violations": []
+      }
+    },
+    {
+      "case": "1",
+      "command": "rule main\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o\nrule rt\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o compiler-rt/good.o\nrule optional\n  command = /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o compiler-rt/bad.o\nbuild main.o: main a.cpp\nbuild compiler-rt/good.o: rt a.cpp\nbuild compiler-rt/bad.o compiler-rt/bad.d: optional\ndefault main.o compiler-rt/good.o\n",
+      "outcome": {
+        "edges": 3,
+        "compile": 3,
+        "profile_use": 1,
+        "runtime_compile": 2,
+        "driver_commands": 3,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 3,
+            "output": "compiler-rt/bad.o",
+            "reason": "unexpected PGO option in a runtime or assembler invocation",
+            "options": [
+              "-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata",
+              "-fprofile-instrument-use=llvm",
+              "-fprofile-instrument-use-path=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata"
+            ],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o compiler-rt/bad.o"
+          }
+        ]
+      }
+    }
+  ],
+  "2a": [
+    {
+      "case": "2a",
+      "command": "export CCC_OVERRIDE_OPTIONS=x-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "actual_driver_exit": 0,
+        "cc1_uses_profile": false,
+        "gate": {
+          "edges": 1,
+          "compile": 0,
+          "profile_use": 0,
+          "runtime_compile": 0,
+          "driver_commands": 0,
+          "planned_runtime_drivers": 0,
+          "violation_count": 1,
+          "violations": [
+            {
+              "edge": 1,
+              "output": "main.o",
+              "reason": "unsupported shell command in Ninja compiler edge: export",
+              "options": [],
+              "command": "export CCC_OVERRIDE_OPTIONS=x-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "2b": [
+    {
+      "case": "2b",
+      "command": "cd compiler-rt && cd .. && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 1,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 1,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "main compile requires exactly one expected profile-use option",
+            "options": [],
+            "command": "cd compiler-rt && cd .. && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o main.o"
+          }
+        ]
+      }
+    }
+  ],
+  "3": [
+    {
+      "case": "3",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -stdlib=invalid -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "actual_driver_exit": 1,
+        "cc1_jobs": 1,
+        "default": {
+          "edges": 1,
+          "compile": 0,
+          "profile_use": 0,
+          "runtime_compile": 0,
+          "driver_commands": 1,
+          "planned_runtime_drivers": 0,
+          "violation_count": 1,
+          "violations": [
+            {
+              "edge": 1,
+              "output": "main.o",
+              "reason": "Clang driver rejected Ninja command: clang: error: invalid library name in argument '-stdlib=invalid'",
+              "options": [],
+              "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -stdlib=invalid -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+            }
+          ]
+        },
+        "ignored": {
+          "edges": 1,
+          "compile": 0,
+          "profile_use": 0,
+          "runtime_compile": 0,
+          "driver_commands": 1,
+          "planned_runtime_drivers": 0,
+          "violation_count": 1,
+          "violations": [
+            {
+              "edge": 1,
+              "output": "main.o",
+              "reason": "Clang driver rejected Ninja command: clang: error: invalid library name in argument '-stdlib=invalid'",
+              "options": [],
+              "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -stdlib=invalid -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+            }
+          ]
+        },
+        "valid_link_command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang a.o -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -o main",
+        "ignored_valid_link": {
+          "edges": 1,
+          "compile": 0,
+          "profile_use": 0,
+          "runtime_compile": 0,
+          "driver_commands": 1,
+          "planned_runtime_drivers": 0,
+          "violation_count": 0,
+          "violations": []
+        },
+        "restored": true,
+        "diagnostic": "clang: error: invalid library name in argument '-stdlib=invalid'"
+      }
+    }
+  ],
+  "4a": [
+    {
+      "case": "4a",
+      "command": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/verify/tmp/review-203-3p80qe0x/clang",
+        "-###"
+      ],
+      "outcome": {
+        "error": "CANCELLED: cancelled by signal 15",
+        "marker": true
+      }
+    }
+  ],
+  "4b": [
+    {
+      "case": "4b",
+      "command": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/verify/tmp/review-203-1zgluxg3/clang",
+        "-###"
+      ],
+      "outcome": {
+        "timeout": true,
+        "leader_reaped": true,
+        "descendant_exited": true,
+        "finished_later": false
+      }
+    }
+  ],
+  "5": [
+    {
+      "case": "5",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -MD -MT -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "actual_driver_exit": 0,
+        "cc1_paths": 1,
+        "dependency_target": "-fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata",
+        "gate": {
+          "edges": 1,
+          "compile": 1,
+          "profile_use": 1,
+          "runtime_compile": 0,
+          "driver_commands": 1,
+          "planned_runtime_drivers": 0,
+          "violation_count": 0,
+          "violations": []
+        }
+      }
+    }
+  ],
+  "5-consumed-only": [
+    {
+      "case": "5-consumed-only",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -MD -MT -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 1,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 1,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "main compile requires exactly one expected profile-use option",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -MD -MT -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    }
+  ],
+  "6/8-report": [
+    {
+      "case": "6/8-report",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -c a.cpp -o main.o",
+      "outcome": {
+        "total": 53,
+        "shown": 50,
+        "omitted": 3,
+        "timing": "PGO_NINJA_TIMING {\"seconds\": 0.083, \"affinity_cpus\": 20, \"workers\": 4}"
+      }
+    }
+  ],
+  "4/6-second-signal": [
+    {
+      "case": "4/6-second-signal",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task203/verify/tmp/review-203-nlk8ym_m/clang",
+      "outcome": "PGO_NINJA_DIAGNOSTICS /home/linhao/Toolchain/development/llvm-optimize/archive/task203/verify/tmp/review-203-nlk8ym_m/pgo-profiles/ninja-wd_qflnk\nPGO_NINJA_TIMING {\"seconds\": 0.039, \"affinity_cpus\": 20, \"workers\": 4}\n"
+    }
+  ],
+  "2-literal": [
+    {
+      "case": "2-literal",
+      "command": "cd compiler-rt && cd .. && cmake -E env AUDIT_LITERAL=\"quoted value\" /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o -DVALUE=\"escaped\\$literal\"",
+      "outcome": {
+        "edges": 1,
+        "compile": 1,
+        "profile_use": 1,
+        "runtime_compile": 0,
+        "driver_commands": 1,
+        "planned_runtime_drivers": 0,
+        "violation_count": 0,
+        "violations": []
+      }
+    }
+  ],
+  "2-shell-extra": [
+    {
+      "case": "2-shell-extra",
+      "command": "( /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o )",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell control operator in Ninja compiler edge",
+            "options": [],
+            "command": "( /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o )"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": ": ; /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell control operator in Ninja compiler edge",
+            "options": [],
+            "command": ": ; /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "false || /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell control operator in Ninja compiler edge",
+            "options": [],
+            "command": "false || /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o >/dev/null",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell control operator in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o >/dev/null"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "V=1 && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell command in Ninja compiler edge: V=1",
+            "options": [],
+            "command": "V=1 && /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o \"$(printf hello)\"",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell expansion in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o \"$(printf hello)\""
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o `printf hello`",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell expansion in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o `printf hello`"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o \"$HOME\"",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell expansion in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o \"$HOME\""
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o *",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell expansion in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o *"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o # hidden trailing option",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell expansion in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o # hidden trailing option"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "sh -c '/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o'",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell command in Ninja compiler edge: sh",
+            "options": [],
+            "command": "sh -c '/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o'"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o | cat",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell control operator in Ninja compiler edge",
+            "options": [],
+            "command": "/home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o | cat"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "ccache 'SHOULD_NOT_ASSIGN=value' /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell command in Ninja compiler edge: ccache",
+            "options": [],
+            "command": "ccache 'SHOULD_NOT_ASSIGN=value' /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    },
+    {
+      "case": "2-shell-extra",
+      "command": "cmake -E __run_co_compile --launcher=other -- /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o",
+      "outcome": {
+        "edges": 1,
+        "compile": 0,
+        "profile_use": 0,
+        "runtime_compile": 0,
+        "driver_commands": 0,
+        "planned_runtime_drivers": 0,
+        "violation_count": 1,
+        "violations": [
+          {
+            "edge": 1,
+            "output": "main.o",
+            "reason": "unsupported shell command in Ninja compiler edge: cmake",
+            "options": [],
+            "command": "cmake -E __run_co_compile --launcher=other -- /home/linhao/Toolchain/development/llvm-optimize/archive/task198/verify/installed-fixture/usr/bin/clang -fprofile-instr-use=/home/linhao/Toolchain/development/llvm-optimize/archive/keep-196/profiles/T-clang.profdata -c a.cpp -o main.o"
+          }
+        ]
+      }
+    }
+  ]
+}
