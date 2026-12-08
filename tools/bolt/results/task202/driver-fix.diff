@@ -1,0 +1,461 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 868b10d1c9de664fbe34994bf5a98099f655dec8..bd4de691c8d9fde7cbae5ac0cf7ed5cb586cd415 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -55,6 +55,7 @@ import traceback
+ import errno
+ import argparse
+ import collections
++import concurrent.futures
+ import shlex
+ import hashlib
+ import json
+@@ -303,126 +304,123 @@ def ninja_segments(command):
+         yield segment
+ 
+ 
+-def compiler_arguments(segment):
++def compiler_invocation(segment):
+     index = 0
++    assignments = {}
+     while index < len(segment):
+         word = segment[index]
+         executable = Path(word).name
+-        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word) or executable in ('env', 'ccache', 'sccache'):
++        if re.match(r'^[A-Za-z_][A-Za-z_0-9]*=', word):
++            name, value = word.split('=', 1)
++            assignments[name] = value
++            index += 1
++        elif executable in ('env', 'ccache', 'sccache'):
+             index += 1
+         elif PGO_COMPILER.fullmatch(executable):
+-            return segment[index+1:]
+-        elif executable == 'cmake' and segment[index+1:index+3] == ['-E','env']:
++            return word, tuple(segment[index+1:]), tuple(sorted(assignments.items()))
++        elif executable == 'cmake' and segment[index+1:index+3] == ['-E', 'env']:
+             index += 3
+-        elif executable == 'cmake' and segment[index+1:index+3] == ['-E','__run_co_compile'] and '--' in segment:
++        elif executable == 'cmake' and segment[index+1:index+3] == ['-E', '__run_co_compile'] and '--' in segment:
+             index = segment.index('--', index)+1
+         else:
+             break
+     return None
+ 
+ 
+-# Operand arities for the GCC-style Clang driver in clang/Options/Options.td.
+-# Only the exact spelling consumes a separate operand for JoinedOrSeparate.
+-CLANG_ONE_OPERAND = frozenset("""
+---CLASSPATH --analyzer-output --assert --bootclasspath --classpath --config --define-macro --defsym
+---dyld-prefix --encoding --extdirs --for-linker --force-link --imacros --include --include-directory
+---include-directory-after --include-prefix --include-with-prefix --include-with-prefix-after
+---include-with-prefix-before --language --library-directory --mhwdiv --no-system-header-prefix
+---output --output-class-directory --param --prefix --print-file-name --print-prog-name --resource
+---rtlib --serialize-diagnostics --specs --std --stdlib --sysroot --system-header-prefix --undefine-
+-macro --vfsoverlay -A -B -D -F -G -I -J -L -MF -MJ -MQ -MT -T -U -V -Xanalyzer -Xarch_device
+--Xarch_host -Xassembler -Xclang -Xclangas -Xcuda-fatbinary -Xcuda-ptxas -Xflang -Xlinker
+--Xmicrosoft-visualc-tools-root -Xmicrosoft-visualc-tools-version -Xmicrosoft-windows-sdk-root
+--Xmicrosoft-windows-sdk-version -Xmicrosoft-windows-sys-root -Xopenmp-target -Xpreprocessor
+--Zlinker-input -add-plugin -alias_list -allowable_client -analyze-function -analyzer-checker
+--analyzer-config -analyzer-config-compatibility-mode -analyzer-constraints -analyzer-disable-checker
+--analyzer-dump-egraph -analyzer-inline-max-stack-depth -analyzer-inlining-mode -analyzer-max-loop
+--analyzer-output -analyzer-purge -arch -arch_only -as-secure-log-file -ast-dump-filter -ast-merge
+--aux-target-cpu -aux-target-feature -aux-triple -b -bundle_loader -c-isystem -ccc-gcc-name -ccc-
+-install-dir -chain-include -client_name -code-completion-at -compatibility_version -current_version
+--cxx-isystem -darwin-target-variant -darwin-target-variant-triple -default-function-attr
+--dependency-dot -dependency-file -diagnostic-log-file -dsym-dir -dumpdir -dwarf-debug-flags -dwarf-
+-debug-producer -dylib_file -dylinker_install_name -e -error-on-deserialized-decl -exception-model
+--exported_symbols_list -fbracket-depth -fconstant-string-class -fcuda-include-gpubinary -fdebug-
+-compilation-dir -fdiagnostics-format -fdiagnostics-show-category -ferror-limit -fexperimental-
+-openacc-macro-override -filelist -filetype -fintrinsic-modules-path -fmodule-feature -fmodule-
+-implementation-of -fmodules-user-build-path -fnew-alignment -fopenmp-host-ir-file-path -force-
+-rootsig-ver -force_load -framework -ftabstop -ftrapv-handler -function-alignment -gen-cdb-fragment-
+-path -header-include-file -iapinotes-modules -idirafter -iframework -iframeworkwithsysroot -imacros
+--image_base -imultilib -include -include-pch -init -install_name -interface-stub-version= -internal-
+-externc-isystem -internal-iframework -internal-isystem -iprefix -iquote -isysroot -isystem -isystem-
+-after -ivfsoverlay -iwithprefix -iwithprefixbefore -iwithsysroot -l -lazy_framework -lazy_library
+--load -main-file-name -mdebug-pass -meabi -mfloat-abi -mfpmath -mlimit-float-precision -mlink-
+-bitcode-file -mlink-builtin-bitcode -mllvm -mmlir -module-dependency-dir -module-dir -module-suffix
+--mregparm -mrelocation-model -msmall-data-limit -mthread-model -mtp -multiply_defined
+--multiply_defined_unused -o -objc-isystem -objcxx-isystem -object-file-name -opt-record-file -opt-
+-record-format -opt-record-passes -pagezero_size -pic-level -plugin -read_only_relocs -record-
+-command-line -reexport_framework -reexport_library -remap-file -resource-dir -rootsig-define -rpath
+--seg1addr -seg_addr_table -seg_addr_table_filename -segs_read_only_addr -segs_read_write_addr
+--serialize-diagnostic-file -serialize-diagnostics -source-date-epoch -specs -split-dwarf-file
+--split-dwarf-output -stack-protector -stack-protector-buffer-size -stack-usage-file
+--stdlib++-isystem -sub_library -sub_umbrella -target -target-abi -target-cpu -target-feature
+--target-linker-version -triple -tune-cpu -u -umbrella -undefined -unexported_symbols_list
+--vfsoverlay -weak_framework -weak_library -weak_reference_mismatches -working-directory -x -z
+-""".split())
+-CLANG_TWO_OPERANDS = frozenset("""
+--sectobjectsymbols -segaddr
+-""".split())
+-CLANG_THREE_OPERANDS = frozenset("""
+--fget-definition -sectalign -sectcreate -sectorder -segcreate -segprot
+-""".split())
+-CLANG_JOINED_AND_SEPARATE = ('-Xarch_', '-Xoffload-linker', '-Xopenmp-target=', '-plugin-arg-')
++CC1_PROFILE_PATH = '-fprofile-instrument-use-path='
++CC1_PROFILE_KIND = '-fprofile-instrument-use='
++LINK_PROFILE_PATHS = ('-plugin-opt=cs-profile-path=', '--lto-cs-profile-file=')
++PGO_PROBE_PREFIX = '--tizen-pgo-gate-option-'
++PGO_LINKER = re.compile(r'(?:[\w.+-]+-)?(?:ld(?:\.(?:bfd|gold|lld|mold))?|lld|mold)(?:-\d+)?')
+ 
+ 
+-CLANG_FORWARDED = frozenset(('-Xclang','-Xclangas','-mllvm','-Xlinker','-Xassembler','-Xpreprocessor',
+-                              '-Xopenmp-target','-Xarch_host','-Xarch_device'))
+-CLANG_C_INPUTS = frozenset(('.c','.C','.cc','.cp','.cpp','.cxx','.c++','.i','.ii','.m','.mm','.mi','.mii',
+-                           '.cu','.hip','.cl'))
+-CLANG_ASM_LANGUAGES = frozenset(('assembler','assembler-with-cpp'))
+-
+-
+-def clang_driver_options(args):
+-    flags, actions, languages = [], set(), []
+-    output, language, options = '', 'none', True
+-    index = 0
+-    while index < len(args):
+-        word = args[index]
+-        index += 1
+-        if options and word == '--':
+-            options = False
+-            continue
+-        if not options or not word.startswith('-') or word == '-':
+-            suffix = Path(word).suffix
+-            languages.append(language if language != 'none' else
+-                             'assembler' if suffix in ('.s','.S') else
+-                             'c-family' if suffix in CLANG_C_INPUTS else 'other')
+-            continue
+-        require(word not in ('-cc1','-cc1as','--config') and not word.startswith(('--config=','--driver-mode=')),
+-                'unsupported Clang driver mode or external configuration: '+word)
+-        joined_separate = word.startswith(CLANG_JOINED_AND_SEPARATE)
+-        operands = (3 if word in CLANG_THREE_OPERANDS else 2 if word in CLANG_TWO_OPERANDS
+-                    else int(word in CLANG_ONE_OPERAND or joined_separate))
+-        if operands:
+-            require(index+operands <= len(args), 'missing Clang option operand: '+word)
+-            value = args[index]
+-            if word in ('-x','--language'):
+-                language = value
+-            elif word in ('-o','--output'):
+-                output = value
+-            if (word in CLANG_FORWARDED or joined_separate) and PGO_OPTION.match(value):
+-                raise GateError('forwarded PGO option is not a driver profile-use option: '+value)
+-            index += operands
+-            continue
+-        if word.startswith('-x') and len(word)>2 and not word.startswith(('-xray',)):
+-            language = word[2:]
+-        elif word in ('-c','-S','-E','-M','-MM','-fsyntax-only'):
+-            actions.add(word)
+-        elif PGO_OPTION.match(word):
+-            flags.append(word)
+-        elif any(word.startswith(prefix+'=') and PGO_OPTION.match(word[len(prefix)+1:])
+-                 for prefix in CLANG_FORWARDED):
+-            raise GateError('forwarded PGO option is not a driver profile-use option: '+word)
+-    return flags, actions, languages, output
++def clang_dry_run(compiler, args, cwd, env, deadline):
++    check_cancel()
++    remaining = deadline-time.monotonic()
++    require(remaining > 0, 'PGO Ninja driver deadline exceeded')
++    result = subprocess.run([compiler, '-###', *args], cwd=cwd, env=env,
++                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
++                            stderr=subprocess.PIPE, text=True, errors='replace',
++                            timeout=remaining)
++    return result.returncode, re.sub(r'\x1b\[[0-9;]*m', '', result.stderr)
++
++
++def clang_option_occurrences(run, args, indices):
++    # The driver collapses duplicate profile options in cc1 and can discard
++    # every profile option on a non-LTO link. Ask the same parser which tokens
++    # are options by substituting unknown-option markers at their positions.
++    # A marker consumed as an operand does not get an unknown-option diagnostic.
++    marked = list(args)
++    markers = {}
++    for i in indices:
++        marker = PGO_PROBE_PREFIX+str(i)
++        marked[i] = marker
++        markers[marker] = args[i]
++    status, stderr = run(marked)
++    diagnostics = re.findall(r"error: unknown argument: '("+
++                             re.escape(PGO_PROBE_PREFIX)+r"[0-9]+)'", stderr)
++    require(all(marker in markers for marker in diagnostics)
++            and len(set(diagnostics)) == len(diagnostics)
++            and len(re.findall(r'\berror:', stderr)) == len(diagnostics)
++            and bool(status) == bool(diagnostics),
++            'Clang driver could not classify profile options: '+stderr[:1200])
++    recognized = set(diagnostics)
++    return [original for marker, original in markers.items() if marker in recognized]
++
++
++def clang_pgo_job(invocation, cwd, expected, generated, placeholders, deadline):
++    compiler, original_args, assignments = invocation
++    env = {**os.environ, **dict(assignments), 'LC_ALL': 'C'}
++    require(not any(env.get(key) for key in ('CCC_OVERRIDE_OPTIONS', 'FORCE_CLANG_DIAGNOSTICS_CRASH')),
++            'unsupported Clang driver environment override')
++    require(not any(arg.startswith('@') for arg in original_args), 'unexpanded compiler response file')
++    require(not any(arg.startswith(('-cc1', '--config', '--driver-mode=', '-gen-reproducer',
++                                    '--serialize-diagnostics', '-serialize-diagnostics',
++                                    PGO_PROBE_PREFIX)) for arg in original_args),
++            'unsupported Clang driver mode, side effect or external configuration')
++
++    # A planned input generated by another Ninja edge may not exist yet. Probe
++    # with an empty file of the same suffix, outside the build graph. Paths
++    # absent from the graph (including the profile) keep their real diagnostics.
++    args = tuple(placeholders.get(Path(arg).suffix, arg)
++                 if arg and not arg.startswith('-') and
++                 os.path.abspath(os.path.join(cwd, arg)) in generated else arg
++                 for arg in original_args)
++
++    def run(words):
++        return clang_dry_run(compiler, words, cwd, env, deadline)
++
++    status, stderr = run(args)
++    diagnostic = '\n'.join(line for line in stderr.splitlines() if 'error:' in line)
++    require(status == 0, 'Clang driver rejected Ninja command: '+(diagnostic or stderr)[:1600])
++    require(re.search(r'^clang version ', stderr, flags=re.M), 'Ninja command did not invoke the Clang driver')
++    jobs = [shlex.split(line) for line in stderr.splitlines() if line.startswith(' "')]
++    cc1 = [job for job in jobs if job[1:2] == ['-cc1']]
++    require(len(cc1) <= 1, 'Clang driver emitted multiple -cc1 jobs')
++    frontends = [job for job in cc1 if job[-3:-2] != ['-x'] or
++                 job[-2] not in ('assembler', 'assembler-with-cpp')]
++    link = any(job and PGO_LINKER.fullmatch(Path(job[0]).name) for job in jobs)
++    assembler = any(job[1:2] == ['-cc1as'] for job in jobs) or bool(cc1 and not frontends)
++    require(frontends or assembler or link, 'Clang driver emitted no -cc1, assembler or linker job')
++    outputs = [output for job in jobs for output in
++               [next((arg for flag, arg in reversed(list(zip(job, job[1:]))) if flag == '-o'), '')]
++               if output]
++    # Clang emits this working directory even with coverage disabled.
++    emitted = [arg for job in jobs for arg in job[1:]
++               if PGO_OPTION.match(arg) and not arg.startswith('-fcoverage-compilation-dir=')]
++    link_paths = [arg for job in jobs for arg in job[1:] if arg.startswith(LINK_PROFILE_PATHS)]
++    paths = [arg for job in frontends for arg in job[1:] if arg.startswith(CC1_PROFILE_PATH)]
++    kinds = [arg for job in frontends for arg in job[1:] if arg.startswith(CC1_PROFILE_KIND)]
++    indices = [i for i, arg in enumerate(args) if PGO_OPTION.match(arg)]
++    approved = '-fprofile-instr-use='+expected
++
++    # A single approved spelling plus an exact cc1 path is the common case.
++    # Consult the parser on all ambiguous cases and on links carrying options.
++    if frontends and paths == [CC1_PROFILE_PATH+expected] and len(indices) == 1 and args[indices[0]] == approved:
++        options = [approved]
++    else:
++        options = clang_option_occurrences(run, args, indices) if indices else []
++    return bool(frontends), assembler, link, outputs, options, emitted, link_paths, paths, kinds
+ 
+ 
+ def ambiguous_compiler(segment):
+@@ -440,67 +438,138 @@ def ambiguous_compiler(segment):
+     return False
+ 
+ 
+-def scan_pgo_commands(commands, expected):
+-    counts = {'edges': 0, 'compile': 0, 'profile_use': 0, 'runtime_compile': 0}
++def planned_runtime_drivers(build, generated):
++    # The compiler-rt test graph can refer to the in-tree compiler before it
++    # has been built. Use the configured bootstrap driver for those runtime
++    # commands during pre-build inspection. Once present, use the real tool.
++    clang = str(build/'bin/clang')
++    clangxx = str(build/'bin/clang++')
++    planned = {}
++    if clang in generated:
++        planned[clang] = 'C'
++        # clang++ can be a post-build symlink of the clang target.
++        if not os.path.lexists(clangxx):
++            planned[clangxx] = 'CXX'
++    elif clangxx in generated:
++        planned[clangxx] = 'CXX'
++    cache = build/'CMakeCache.txt'
++    if not planned or not cache.is_file():
++        return {}
++    compilers = dict(re.findall(r'^CMAKE_(C|CXX)_COMPILER:[^=]+=([^\n]+)$',
++                                cache.read_text(), flags=re.M))
++    return {target: compilers[language] for target, language in planned.items()
++            if language in compilers and os.path.isabs(compilers[language])
++            and PGO_COMPILER.fullmatch(Path(compilers[language]).name)
++            and os.access(compilers[language], os.X_OK)}
++
++
++def scan_pgo_commands(commands, expected, deadline=None, generated=(), scratch=None, build=None):
++    deadline = deadline if deadline is not None else time.monotonic()+120
++    expected = os.fspath(expected)
++    require(os.path.isabs(expected), 'expected profdata path must be absolute')
++    required = ['-fprofile-instr-use='+expected]
++    allowed_link_paths = {prefix+expected for prefix in LINK_PROFILE_PATHS}
++    counts = {'edges': 0, 'compile': 0, 'profile_use': 0, 'runtime_compile': 0,
++              'driver_commands': 0, 'planned_runtime_drivers': 0}
++    fallback = planned_runtime_drivers(build, generated) if build is not None else {}
+     violations = []
+-    required = ['-fprofile-instr-use='+str(expected)]
++    pending = []
++    compile_edges = {}
++    placeholders = {}
++    if generated:
++        for target in generated:
++            suffix = Path(target).suffix
++            if suffix not in placeholders:
++                entry = scratch/('driver-input'+suffix)
++                entry.touch(exist_ok=True)
++                placeholders[suffix] = str(entry)
++
++    def reject(edge, output, command, reason, options=()):
++        violations.append({'edge': edge, 'output': output, 'reason': reason, 'options': list(options),
++                           'command': command})
++
+     for edge, row in enumerate(commands, 1):
++        check_cancel()
++        require(time.monotonic() < deadline, 'PGO Ninja driver deadline exceeded')
+         counts['edges'] += 1
+         output, command = row.get('output', ''), row['command']
+-
+-        def reject(reason, options=()):
+-            violations.append({'edge': edge, 'output': output, 'reason': reason, 'options': list(options),
+-                               'command': command})
+-
+-        discovered = False
+-        row_runtime = any(pgo_runtime_target(path) for path in (output, row.get('file',''), row.get('directory','')))
++        cwd = row.get('directory') or os.getcwd()
++        runtime = any(pgo_runtime_target(path) for path in (output, row.get('file',''), cwd))
+         try:
+             segments = list(ninja_segments(command))
+         except ValueError as error:
+-            reject('invalid Ninja command: '+str(error))
++            reject(edge, output, command, 'invalid Ninja command: '+str(error))
+             continue
++        discovered = False
++        if PGO_COMPILE_RULE.search(row.get('rule','')):
++            compile_edges[edge] = output, command
+         for segment in segments:
+             if segment[0] == 'cd' and len(segment) == 2:
+-                row_runtime = row_runtime or pgo_runtime_target(segment[1])
+-            args = compiler_arguments(segment)
+-            if args is None:
++                cwd = os.path.abspath(os.path.join(cwd, segment[1]))
++                runtime = runtime or pgo_runtime_target(cwd)
++            invocation = compiler_invocation(segment)
++            if invocation is None:
+                 if ambiguous_compiler(segment):
+-                    reject('unclassifiable compiler invocation')
++                    reject(edge, output, command, 'unclassifiable compiler invocation')
+                 continue
+-            try:
+-                require(not any(word.startswith('@') for word in args), 'unexpanded compiler response file')
+-                flags, actions, languages, out = clang_driver_options(args)
+-            except GateError as error:
+-                reject(str(error))
+-                discovered = True
+-                continue
+-            if not output:
+-                output = out
+-            runtime = row_runtime or pgo_runtime_target(out)
+-            known_language = PGO_COMPILE_RULE.search(row.get('rule',''))
+-            asm = bool(languages) and all(language in CLANG_ASM_LANGUAGES for language in languages)
+-            asm = asm and not known_language
+-            preprocess_only = bool(actions & {'-E','-M','-MM','-fsyntax-only'})
+-            compiles = not preprocess_only and ('-c' in actions or '-S' in actions
+-                                                 or any(language not in ('other',) for language in languages))
+-            links = bool(out) and not actions
+-            if compiles:
+-                discovered = True
+-                if not asm:
+-                    counts['compile'] += 1
+-                    counts['runtime_compile'] += int(runtime)
+-            if runtime or asm:
+-                if flags:
+-                    reject('unexpected PGO option in a runtime or assembler invocation', flags)
+-            elif compiles:
+-                if flags == required:
+-                    counts['profile_use'] += 1
+-                else:
+-                    reject('main compile requires exactly one expected profile-use option', flags)
+-            elif flags and (not links or flags not in (required, required*2)):
+-                reject('unexpected PGO option in a non-compiling invocation', flags)
+-        if PGO_COMPILE_RULE.search(row.get('rule','')) and not discovered:
+-            reject('unclassifiable Ninja compiler edge')
++            discovered = True
++            if runtime and fallback:
++                executable, args, env = invocation
++                replacement = fallback.get(os.path.abspath(os.path.join(cwd, executable)))
++                if replacement:
++                    invocation = replacement, args, env
++                    counts['planned_runtime_drivers'] += 1
++            pending.append(((invocation, cwd), edge, output, command, runtime))
++        if edge in compile_edges and not discovered:
++            reject(edge, output, command, 'unclassifiable Ninja compiler edge')
++
++    def inspect(key):
++        invocation, cwd = key
++        try:
++            return clang_pgo_job(invocation, cwd, expected, generated, placeholders, deadline), None
++        except subprocess.TimeoutExpired:
++            return None, 'PGO Ninja driver deadline exceeded'
++        except (GateError, OSError, ValueError) as error:
++            return None, str(error)
++
++    keys = dict.fromkeys(item[0] for item in pending)
++    counts['driver_commands'] = len(keys)
++    workers = min(4, len(os.sched_getaffinity(0)))
++    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
++        results = dict(zip(keys, pool.map(inspect, keys)))
++    require(time.monotonic() < deadline, 'PGO Ninja driver deadline exceeded')
++    for key, edge, output, command, runtime in pending:
++        job, error = results[key]
++        if error:
++            reject(edge, output, command, error)
++            continue
++        compile_job, assembler, link, outputs, options, emitted, link_paths, paths, kinds = job
++        if not output and outputs:
++            output = outputs[-1]
++        runtime = runtime or any(pgo_runtime_target(path) for path in outputs)
++        if compile_job:
++            compile_edges.pop(edge, None)
++            counts['compile'] += 1
++            counts['runtime_compile'] += int(runtime)
++        if runtime or (assembler and not compile_job):
++            if options or emitted or link_paths:
++                reject(edge, output, command, 'unexpected PGO option in a runtime or assembler invocation',
++                       options+emitted+link_paths)
++        elif compile_job:
++            uses_profile = (options == required and paths == [CC1_PROFILE_PATH+expected] and len(kinds) == 1
++                            and sorted(emitted) == sorted(paths+kinds) and set(link_paths) <= allowed_link_paths)
++            if uses_profile:
++                counts['profile_use'] += 1
++            else:
++                reject(edge, output, command, 'main compile requires exactly one expected profile-use option',
++                       options+emitted+link_paths)
++        elif emitted or set(link_paths) - allowed_link_paths or (options and (not link or options not in (required, required*2))):
++            reject(edge, output, command, 'unexpected PGO option in a non-compiling invocation',
++                   options+emitted+link_paths)
++    rejected = {item['edge'] for item in violations}
++    for edge, (output, command) in compile_edges.items():
++        if edge not in rejected:
++            reject(edge, output, command, 'Ninja C/C++ compile requires exactly one -cc1 compiler job')
+     return {**counts, 'violation_count': len(violations), 'violations': violations}
+ 
+ 
+@@ -512,7 +581,7 @@ def pgo_tool(argv, log, deadline, cwd=None):
+     return log
+ 
+ 
+-def ninja_graph(build, logs, deadline):
++def ninja_graph(build, logs, deadline, generated=None):
+     base = ['env', 'LC_ALL=C', 'ninja', '-t']
+     table = pgo_tool(base+['compdb', '-x'], logs/'compdb.json', deadline, build)
+     rows = json.loads(table.read_text())
+@@ -529,6 +598,10 @@ def ninja_graph(build, logs, deadline):
+             check_cancel()
+             output, sep, rule = line.rstrip('\n').rpartition(': ')
+             require(sep and output and rule, 'invalid Ninja target record: '+line)
++            if generated is not None and rule != 'phony':
++                target = os.path.abspath(os.path.join(build, output))
++                if not os.path.lexists(target):
++                    generated.add(target)
+             if output in by_output:
+                 for row in by_output[output]:
+                     row['rule'] = rule
+@@ -573,7 +646,10 @@ def verify_pgo_ninja(build, state):
+             'configured profdata identity mismatch')
+     logs = Path(tempfile.mkdtemp(prefix='ninja-', dir=pgo_workspace(build)))
+     try:
+-        report = scan_pgo_commands(ninja_graph(build, logs, time.monotonic()+120), expected)
++        deadline = time.monotonic()+120
++        generated = set()
++        commands = ninja_graph(build, logs, deadline, generated)
++        report = scan_pgo_commands(commands, expected, deadline, generated, logs, build)
+         if report['violations']:
+             print('PGO_NINJA_REPORT', json.dumps(report), flush=True)
+             raise GateError('PGO Ninja check found %d violation(s)' % report['violation_count'])
