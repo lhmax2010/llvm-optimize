@@ -1,0 +1,21 @@
+Clang PGO defaults to enabled on x86_64. Set the following project
+macros to select the paired profiles for the two projects:
+
+  Tizen-Base-Toolchain: %llvm_pgo_project T
+  Tizen-Base-Dev:       %llvm_pgo_project D
+
+Use the READY manifest for package builds with the project macro.
+Projects without the macro use the existing build steps, and
+_without_clang_pgo can explicitly disable PGO.
+
+RPM 4.14.1 checks passed for 384 explicit switch/project macro
+combinations and 192 default-switch cases per commit. The 393
+existing helper tests, 42 existing PGO regression tests, three
+new selection tests, and five archive retry tests passed. Both
+commits passed all eight helper argument checks. Four foreign
+asset cases were rejected as expected.
+
+The saved profile-generation BOLT gates recorded R = 0.005088%
+and S/N = 0% for Toolchain, and R = 0.005088% and S/N = 0% for
+Base-Dev. Both ratios are limited to 5%. Package and benchmark
+qualification for these commits is pending.

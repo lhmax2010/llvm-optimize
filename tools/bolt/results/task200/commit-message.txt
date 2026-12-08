@@ -1,0 +1,24 @@
+Enable Clang PGO for configured Tizen projects
+
+Enable clang_pgo by default on x86_64. Select paired PGO and BOLT
+profiles only when the project configuration defines
+llvm_pgo_project as T for Toolchain or D for Base-Dev. Builds
+without the project macro retain the existing build steps. Use
+_without_clang_pgo to opt out.
+
+Require a qualified manifest row for each configured project and
+optimization mode. Verify the compressed and expanded asset sizes
+and SHA256 digests before CMake. Reject missing or invalid rows.
+
+Keep compiler-rt and OpenMP outside PGO. Check the Ninja commands
+before building and after BOLT reconfiguration. Audit executables,
+shared libraries, objects and archive members for unexpected
+profiling dependencies.
+
+In PGO builds, retry archive conversion once in serial after a
+confirmed allocation failure. Record the selected BOLT profile
+identity, retain the five percent limits on both stale ratios,
+and clean expanded profiles after use.
+
+Change-Id: I9d7f501f2482c0fb0048a86abd9ce6206b95fd47
+Signed-off-by: Hao Lin <hao.lin@samsung.com>

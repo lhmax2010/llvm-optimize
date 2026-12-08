@@ -1,0 +1,240 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 34e09f87a61d5de86ac822b4242d24d842d2d4d2..ac55dd6ff1d02e9d59d5f95458f6ab57111d472c 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -156,19 +156,18 @@ def manifest_pairs(doc):
+     return pairs
+ 
+ 
+-def select_pgo_profile(manifest, project, pgo, bolt, *, allow_missing_project=False):
++def select_pgo_profile(manifest, project, pgo, bolt):
+     if not pgo:
+         return None if not bolt else {'baseline': True, 'sha256': PROFILE_SHA}
+     require(project in ('T', 'D'), 'unknown profile build project: '+repr(project))
+     doc = json.loads(Path(manifest).read_text(encoding='utf-8'), object_pairs_hook=_unique_manifest_fields)
+     pairs = manifest_pairs(doc)
+-    if allow_missing_project and not any(key[0] == project for key in pairs):
+-        return None
+     key = project, bolt
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+     status = row.get('status', doc['status'])
+-    require(status == 'READY', 'selected profile row status is '+status+'; expected READY')
++    require(status == 'READY', 'selected profile row status is '+status+
++            '; expected READY. Complete package and benchmark qualification first.')
+     return row
+ 
+ 
+@@ -208,13 +207,12 @@ def pgo_workspace(build):
+ 
+ 
+ def expected_pgo_state(manifest, project, work, bolt):
+-    row = select_pgo_profile(manifest, project, True, bolt, allow_missing_project=True)
+-    result = {'mode': 'baseline' if row is None else 'enabled', 'project': project, 'bolt_enabled': bolt,
++    row = select_pgo_profile(manifest, project, True, bolt)
++    result = {'mode': 'enabled', 'project': project, 'bolt_enabled': bolt,
+               'manifest_sha256': digest(manifest), 'build': str(work.parent)}
+-    if row is not None:
+-        for key, asset, path in (('profdata','profdata','clang.profdata'), ('bolt','bolt_profile','clang.fdata')):
+-            if asset in row:
+-                result[key] = {'path': str(work/path), **{name: row[asset][name] for name in ('sha256','bytes')}}
++    for key, asset, path in (('profdata','profdata','clang.profdata'), ('bolt','bolt_profile','clang.fdata')):
++        if asset in row:
++            result[key] = {'path': str(work/path), **{name: row[asset][name] for name in ('sha256','bytes')}}
+     return row, result
+ 
+ 
+@@ -228,10 +226,9 @@ def prepare_pgo(manifest, project, work, profile, bolt_profile=None):
+         temporary = Path(tmp)
+         new = temporary/'new'
+         new.mkdir()
+-        if row is not None:
+-            unpack_pgo_asset(profile, new/'clang.profdata', row['profdata'])
+-            if bolt_profile is not None:
+-                unpack_pgo_asset(bolt_profile, new/'clang.fdata', row['bolt_profile'])
++        unpack_pgo_asset(profile, new/'clang.profdata', row['profdata'])
++        if bolt_profile is not None:
++            unpack_pgo_asset(bolt_profile, new/'clang.fdata', row['bolt_profile'])
+         save(new/'state.json', result)
+         backup = temporary/'previous'
+         if work.exists():
+@@ -243,8 +240,6 @@ def prepare_pgo(manifest, project, work, profile, bolt_profile=None):
+             if backup.exists():
+                 backup.rename(work)
+             raise
+-    if row is None:
+-        print(f'PGO_PROFILE_FALLBACK: no manifest rows for project {project}; using baseline build options', flush=True)
+     return result
+ 
+ 
+@@ -2712,7 +2707,7 @@ def main():
+     s=sub.add_parser('pgo-prepare')
+     s.add_argument('manifest'); s.add_argument('project', choices=('T','D'))
+     s.add_argument('work'); s.add_argument('profile'); s.add_argument('--bolt-profile')
+-    for name in ('pgo-mode','pgo-check-ninja','pgo-inventory','pgo-post'):
++    for name in ('pgo-check-ninja','pgo-inventory','pgo-post'):
+         s=sub.add_parser(name)
+         s.add_argument('build'); s.add_argument('manifest'); s.add_argument('project', choices=('T','D'))
+         s.add_argument('--with-bolt', action='store_true')
+@@ -2779,13 +2774,8 @@ def main():
+         install_candidate(a.root,a.candidate,a.state,json.loads(Path(a.identity).read_text()),announce=True,identity_path=a.identity);return
+     elif a.cmd=='pgo-prepare':
+         result=prepare_pgo(a.manifest,a.project,a.work,a.profile,a.bolt_profile)
+-    elif a.cmd in ('pgo-mode','pgo-check-ninja','pgo-inventory','pgo-post'):
++    elif a.cmd in ('pgo-check-ninja','pgo-inventory','pgo-post'):
+         pgo = load_pgo_state(a.build,a.manifest,a.project,a.with_bolt)
+-        if a.cmd == 'pgo-mode':
+-            print(pgo['mode'], flush=True)
+-            return
+-        if pgo['mode'] == 'baseline':
+-            return
+         inventory = pgo_workspace(a.build)/'payload.json'
+         if a.cmd == 'pgo-check-ninja':
+             result = verify_pgo_ninja(a.build,pgo)
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index 1447cad9d991a0132345c244dca8019e0909a760..c8804cb8076df6a0e7d52d59b8c761581bda721c 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -1,7 +1,7 @@
+ # Enable BOLT by default on x86_64 only.
+ %bcond_without llvm_speedup
+ %bcond_without hybrid_link
+-%bcond_with clang_pgo
++%bcond_without clang_pgo
+ %ifarch x86_64
+ %bcond_without clang_bolt
+ %else
+@@ -46,7 +46,7 @@ Source1206: D-clang.fdata.xz
+ %endif
+ %define llvm_pgo_selection "%{SOURCE1204}" %{llvm_pgo_project_id} %{?llvm_pgo_bolt_mode}
+ %define llvm_pgo_pipeline_args --pgo-manifest "%{SOURCE1204}" --pgo-project %{llvm_pgo_project_id}
+-%define llvm_pgo_archive_args $llvm_pgo_archive_retry
++%define llvm_pgo_archive_args --retry-address-space-bytes 8589934592
+ %endif
+ %endif
+ %endif
+@@ -455,21 +455,21 @@ MLGO_REQUIRED_RUNTIME_OBJECTS="xla_compiled_cpu_function.cc.o cpu_function_runti
+ 
+ mkdir -p build
+ cd build
+-%if %{llvm_pgo_enabled}
+-set -- -DLLVM_PROFDATA_FILE:FILEPATH= -DTIZEN_PGO_EXCLUDE_RUNTIMES=OFF
+-%if %{llvm_pgo_configured}
+-python3 -B "%{SOURCE1201}" pgo-prepare "%{SOURCE1204}" %{llvm_pgo_project_id} "$PWD/pgo-profiles" "%{llvm_pgo_profdata}" %{?llvm_pgo_bolt_source} || exit $?
+-llvm_pgo_mode=$(python3 -B "%{SOURCE1201}" pgo-mode "$PWD" %{llvm_pgo_selection}) || exit $?
+-if [ "$llvm_pgo_mode" = enabled ]; then
+-    set -- -DLLVM_PROFDATA_FILE="$PWD/pgo-profiles/clang.profdata" -DTIZEN_PGO_EXCLUDE_RUNTIMES=ON
+-    llvm_pgo_profile_dir="$PWD/pgo-profiles"
+-    trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+-fi
+-%else
++%ifarch x86_64
+ %if %{defined llvm_pgo_project}
+-echo 'Invalid llvm_pgo_project: set it to T or D' >&2
++%if "%{llvm_pgo_project}" != "T" && "%{llvm_pgo_project}" != "D"
++echo 'PGO configuration error: llvm_pgo_project must be T or D' >&2
+ exit 1
++%endif
++%endif
++%endif
++%if %{llvm_pgo_configured}
++python3 -B "%{SOURCE1201}" pgo-prepare "%{SOURCE1204}" %{llvm_pgo_project_id} "$PWD/pgo-profiles" "%{llvm_pgo_profdata}" %{?llvm_pgo_bolt_source} || exit $?
++llvm_pgo_profile_dir="$PWD/pgo-profiles"
++trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+ %else
++%if %{llvm_pgo_enabled}
++%if %{undefined llvm_pgo_project}
+ echo 'PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options'
+ %endif
+ %endif
+@@ -477,8 +477,8 @@ echo 'PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build op
+ cmake \
+     -G Ninja \
+     -DTIZEN=1 \
+-%if %{llvm_pgo_enabled}
+-    "$@" \
++%if %{llvm_pgo_configured}
++    -DLLVM_PROFDATA_FILE="$llvm_pgo_profile_dir/clang.profdata" -DTIZEN_PGO_EXCLUDE_RUNTIMES=ON \
+ %endif
+ %ifarch x86_64
+     -DCMAKE_C_COMPILER=clang \
+@@ -582,9 +582,7 @@ cmake \
+ %endif
+     ../llvm
+ %if %{llvm_pgo_configured}
+-if [ "$llvm_pgo_mode" = enabled ]; then
+-    python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || exit $?
+-fi
++python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || exit $?
+ %endif
+ 
+ %if 0%{mlgo_verify_configure_only}
+@@ -727,13 +725,8 @@ echo TIZEN_HYBRID_LINK_OK
+ %install
+ cd build
+ %if %{llvm_pgo_configured}
+-llvm_pgo_mode=$(python3 -B "%{SOURCE1201}" pgo-mode "$PWD" %{llvm_pgo_selection}) || exit $?
+-llvm_pgo_archive_retry=
+-if [ "$llvm_pgo_mode" = enabled ]; then
+-    llvm_pgo_archive_retry='--retry-address-space-bytes 8589934592'
+-    llvm_pgo_profile_dir="$PWD/pgo-profiles"
+-    trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+-fi
++llvm_pgo_profile_dir="$PWD/pgo-profiles"
++trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+ %if %{llvm_bolt_enabled}
+ # Regenerate this build's BOLT work files when the packaging steps are rerun.
+ rm -rf -- "$PWD/clang-bolt" || exit 1
+@@ -759,7 +752,7 @@ BOLT_WORK="$PWD/clang-bolt"
+ BOLT_INSTALL_ROOT="%{buildroot}"
+ BOLT_PROFILE_SOURCE="%{SOURCE1200}"
+ %if %{llvm_pgo_configured}
+-if [ "$llvm_pgo_mode" = enabled ]; then BOLT_PROFILE_SOURCE=; fi
++BOLT_PROFILE_SOURCE=
+ %endif
+ export BOLT_BUILD BOLT_WORK BOLT_INSTALL_ROOT BOLT_PROFILE_SOURCE
+ bolt_fail() {
+@@ -818,11 +811,7 @@ python3 -B %{llvm_bolt_helper_path} snapshot "%{buildroot}" "$BOLT_WORK/install-
+ bolt_step manifest-copy cp install_manifest.txt "$BOLT_WORK/install-manifest-before.txt"
+ bolt_step ordinary-copy cp -p bin/clang-22 "$BOLT_WORK/ordinary-clang-22"
+ bolt_checked link-command "$BOLT_WORK/link-command.log" python3 -B %{llvm_bolt_helper_path} run-step link-command "$BOLT_WORK/link-command.log" --output "$BOLT_WORK/link.original" -- ninja -t commands -s bin/clang-22
+-%if %{llvm_pgo_configured}
+-if [ "$llvm_pgo_mode" = baseline ]; then
+-    python3 -B "%{SOURCE1201}" unpack "%{SOURCE1200}" "$BOLT_WORK/profile.fdata" || bolt_status_exit $?
+-fi
+-%else
++%if !%{llvm_pgo_configured}
+ python3 -B %{llvm_bolt_helper_path} unpack %{SOURCE1200} "$BOLT_WORK/profile.fdata" || bolt_status_exit $?
+ %endif
+ bolt_step configure cmake -S ../llvm -B . \
+@@ -830,9 +819,7 @@ bolt_step configure cmake -S ../llvm -B . \
+   -DBOLT_BUILD_TOOLS=OFF -DBOLT_ENABLE_RUNTIME=OFF \
+   -DBOLT_INCLUDE_TESTS=OFF -DBOLT_TARGETS_TO_BUILD=X86
+ %if %{llvm_pgo_configured}
+-if [ "$llvm_pgo_mode" = enabled ]; then
+-    python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || bolt_status_exit $?
+-fi
++python3 -B "%{SOURCE1201}" pgo-check-ninja "$PWD" %{llvm_pgo_selection} || bolt_status_exit $?
+ %endif
+ # Only certified BOLT tasks and the paired configure-refreshed TF anchor.
+ bolt_step dry-run-begin /bin/echo BOLT_TOOL_DRY_RUN_BEGIN
+@@ -948,9 +935,7 @@ for f in usr/bin/scan-view usr/share/clang/run-find-all-symbols.py \
+ done
+ 
+ %if %{llvm_pgo_configured}
+-if [ "$llvm_pgo_mode" = enabled ]; then
+-    python3 -B "%{SOURCE1201}" pgo-inventory "$PWD" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
+-fi
++python3 -B "%{SOURCE1201}" pgo-inventory "$PWD" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
+ %endif
+ 
+ %post -n clang -p /sbin/ldconfig
+@@ -1207,7 +1192,5 @@ echo "plugin load /usr/share/dotnet.tizen/netcoreapp/SOS/libsosplugin.so" > /roo
+ %global __pgo_original_spec_install_post %{__spec_install_post}
+ %define __spec_install_post \
+     %{__pgo_original_spec_install_post} \
+-    if [ "$llvm_pgo_mode" = enabled ]; then \
+-        python3 -B "%{SOURCE1201}" pgo-post "%{_builddir}/%{buildsubdir}/build" %{llvm_pgo_selection} --root "%{buildroot}" || exit $? \
+-    fi
++    python3 -B "%{SOURCE1201}" pgo-post "%{_builddir}/%{buildsubdir}/build" %{llvm_pgo_selection} --root "%{buildroot}" || exit $?
+ %endif
