@@ -1,6 +1,6 @@
 # 205 · 四组 QuickBuild 审计
 
-四组实际构建审计 3 PASS、1 FAIL、0 待完成或待核实。 **整体暂不满足进入 READY 的条件。** 两组 Toolchain 实际使用 361324 PS3，指定的 PS6 尚未覆盖。
+**四组审计已完成，实际构建 3 PASS、1 FAIL，暂不满足进入 READY 的条件。** Base-Dev PGO+BOLT 组在下载 NGBS 构建根时失败，未进入 LLVM 包构建。Toolchain 两组均通过三架构包构建和 LLVM 门禁，实际使用 361324 PS3，指定的 PS6 尚未覆盖。
 
 | QB | 项目 | 模式 | QB 状态 | 实际构建审计 | x86_64 LLVM 门禁 | 指定输入 |
 |---|---|---|---|---|---|---|
@@ -74,13 +74,26 @@ QB 构建控制日志第 1736 行的 `build_pkg_list_dic` 记录 `platform/upstr
 [ 3628s] PGO_NINJA_TIMING {"seconds": 68.528, "affinity_cpus": 48, "workers": 4, "ninja_calls": 60}
 ```
 
-运行时依赖审计 `PASS`，归档 270，归档成员 5828，对象 2，可执行 110，共享库 23。
+两次 Ninja 检查均为 0 条违规。
+
+```text
+[  159s] PGO_NINJA_CHECK {"edges": 23342, "compile": 6231, "profile_use": 5357, "runtime_compile": 874, "driver_commands": 6448, "planned_runtime_drivers": 2, "violation_count": 0, "violations": []}
+[ 3628s] PGO_NINJA_CHECK {"edges": 23775, "compile": 6337, "profile_use": 5463, "runtime_compile": 874, "driver_commands": 6559, "planned_runtime_drivers": 0, "violation_count": 0, "violations": []}
+```
+
+运行时依赖审计 `PASS`，共检查 405 个文件。包括 270 个归档、2 个对象、110 个可执行文件和 23 个共享库，覆盖 5,828 个归档成员。
 
 | BOLT | N | M | S | U | Q | R | S/N |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1 | 19654 | 164410 | 1 | 1 | 600 | 0.010176% | 0.005088% |
 
-strip 门禁 PASS，BOLT post 门禁 PASS，归档转换器重试 1 次。 参考本地成对 profile，R 为 0.005088%，S/N 为 0%。
+两项 stale 比率均低于 5% 门限。本地 T 参考值为 R 0.005088%、S/N 0%。本次分别增加 0.005088 和 0.005088 个百分点。
+
+strip 门禁 PASS。PT_PHDR、承载 BOLT 代码的 PT_LOAD 和 GNU_EH_FRAME 的文件偏移各前移 2 MiB，日志标记为 `file-offset-moved`。BOLT post 门禁 PASS。唯一一次归档重试成功。
+
+```text
+[ 6590s] ARCHIVE_MEMBER_RETRY usr/lib64/libclangAST.a Disasm.cpp.o 8589934592 PASS
+```
 
 ### ARM 加速包和失败日志
 
@@ -118,7 +131,11 @@ QB 构建控制日志第 1736 行的 `build_pkg_list_dic` 记录 `platform/upstr
 - `[    0s] 2900a364e172 started "build llvm.spec" at Tue Dec  8 19:20:04 UTC 2026.`
 - `[11133s] 2900a364e172 finished "build llvm.spec" at Tue Dec  8 22:25:37 UTC 2026.`
 
-`PGO_PROFILE_FALLBACK` 出现。配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
+```text
+[   69s] PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options
+```
+
+配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
 
 | BOLT | N | M | S | U | Q | R | S/N |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -183,7 +200,11 @@ QB 构建控制日志第 1635 行的 `build_pkg_list_dic` 记录 `platform/upstr
 - `[    0s] 58c09e0f232d started "build llvm.spec" at Tue Dec  8 17:08:59 UTC 2026.`
 - `[ 5190s] 58c09e0f232d finished "build llvm.spec" at Tue Dec  8 18:35:29 UTC 2026.`
 
-`PGO_PROFILE_FALLBACK` 出现。配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
+```text
+[   39s] PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options
+```
+
+配对资产引用、profile-use 或 CMake profdata 参数、PGO 门禁、pgo-post、8 GiB 重试参数的日志命中数依次为 0 / 0 / 0 / 0 / 0。旧版 BOLT 的 profile 独立于配对资产。
 
 | BOLT | N | M | S | U | Q | R | S/N |
 |---|---:|---:|---:|---:|---:|---:|---:|
