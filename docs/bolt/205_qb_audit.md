@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | [1252644](https://quickbuild.tizen.org/build/1252644) | Tizen-Base-Toolchain | PGO+BOLT | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | Tizen-Base-Toolchain | 无宏对照 | Running | 运行中 | 待核实 | FAIL（361324 实际为 PS3） |
-| [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Running | 运行中 | 待核实 | 触发输入符合预期，待核实实际提交 |
+| [1252646](https://quickbuild.tizen.org/build/1252646) | Tizen-Base-Dev | PGO+BOLT | Failed | 未核实 | 待核实 | 触发输入符合预期，待核实实际提交 |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | Tizen-Base-Dev | 无宏对照 | Running | 运行中 | 待核实 | 触发输入符合预期，待核实实际提交 |
 
 实际构建审计按冻结的实际输入、三架构包结果及 x86_64 门禁判断。指定输入一列另核对预期的 361324 PS6。 阶段性结果中的待核实不算通过。
@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|
 | [1252644](https://quickbuild.tizen.org/build/1252644) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:51:45 |
 | [1252645](https://quickbuild.tizen.org/build/1252645) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-toolchain_20261127.122133](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261127.122133) | PS3，`0a9e43517f714749ef64c40865789ce6a78d6707` | `platform/upstream/patchelf@3839c407bf2f72fe61d999508515838160235197` | 2026-12-08 08:52:38 |
-| [1252646](https://quickbuild.tizen.org/build/1252646) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:53:52 |
+| [1252646](https://quickbuild.tizen.org/build/1252646) | `ada9d62ef21896ec5cd5516a43ffb7a0912c0180` | `sandbox/lhmax2025/llvm-pgo-bolt-20261127-2` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:53:53 |
 | [1252647](https://quickbuild.tizen.org/build/1252647) | `5ad2a9f7b61f5471d19090751fe764d7b1b513a9` | `sandbox/lhmax2025/llvm-pgo-bolt-release-20261208` | [tizen-base-dev_20261127.025007](https://download.tizen.org/snapshots/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261127.025007) | 触发输入未添加 | 无 | 2026-12-08 08:54:29 |
 
 分支由 QB 固定输入提交与只读远端 ref 对照。361324 的 PS3 与 PS6 分别指向 `0a9e43517f714749ef64c40865789ce6a78d6707` 和 `cff56ce20c494f2728bb1da606c75230a54cefb5`。 [LLVM 远端头](../../tools/bolt/results/task205/llvm-refs.tsv) · [361324 patch set refs](../../tools/bolt/results/task205/keyutils-refs.tsv)
@@ -38,7 +38,7 @@
 
 ## QB 1252646 · Tizen-Base-Dev
 
-等待终态和包构建报告。
+审计证据待补齐。GBS Reports matrix unavailable。
 
 ## QB 1252647 · Tizen-Base-Dev
 
