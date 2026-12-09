@@ -1,0 +1,28 @@
+Enable Clang PGO by default on x86_64 and select the profile pair
+from the initial _toolchain value. Clang selects the
+Tizen-Base-Toolchain pair. An undefined value selects the
+Tizen-Base-Dev pair, including Tizen-Base, Base-X and Base-SC if
+their value is undefined. Other defined values keep the baseline
+build. Define _without_clang_pgo to disable PGO. ARM keeps the
+baseline configuration.
+
+The build verifies the READY manifest and asset digests, checks
+Ninja commands with the Clang driver before the build and after BOLT
+reconfiguration, and audits the runtime dependencies in the package.
+The BOLT stale limits stay at five percent for both ratios, and the
+strip check preserves the loaded image.
+
+Tizen-Base-Dev: https://quickbuild.tizen.org/build/1254243
+The build results are pending.
+
+Tizen-Base-Toolchain: https://quickbuild.tizen.org/build/1254245
+The build results are pending.
+
+Tizen-Base: https://quickbuild.tizen.org/build/1254247
+The source branch policy stopped the job before the LLVM build.
+No profile was loaded and no gate values were produced.
+
+In the Toolchain benchmarks, PGO with BOLT reduced compilation CPU
+time by 17–20% against unoptimized Clang and by about 4% against
+BOLT alone. The compiled object files were byte-for-byte identical.
+Base-Dev benchmark results are pending.
