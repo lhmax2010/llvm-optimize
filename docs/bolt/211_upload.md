@@ -1,6 +1,6 @@
 # 211 · 三组 QuickBuild 审计与上传条件
 
-**停止上传。Tizen-Base 1254247 在源码同步阶段被 QB 分支策略拒绝，LLVM 未进入构建，缺少上传条件要求的 Tizen-Base LLVM PASS。** 1254243 Running、1254245 Successful、1254247 Failed。Gerrit 变更 URL 和上传提交均无。候选分支保留。运行中的组每 30 分钟只读复查一次，观察上限 10 小时。 [观察记录](../../tools/bolt/results/task211/observations.json)
+**停止上传。Tizen-Base 1254247 在源码同步阶段被 QB 分支策略拒绝，LLVM 未进入构建，缺少上传条件要求的 Tizen-Base LLVM PASS。** 1254243 Successful、1254245 Successful、1254247 Failed。Gerrit 变更 URL 和上传提交均无。候选分支保留。三组均已完成审计。 [观察记录](../../tools/bolt/results/task211/observations.json)
 
 ## 冻结输入
 
@@ -8,17 +8,51 @@
 
 | QB | 项目 | 快照 | 附加输入 | QB 状态 |
 | --- | --- | --- | --- | --- |
-| [QB 1254243](https://quickbuild.tizen.org/build/1254243/overview) | Tizen-Base-Dev | `tizen-base-dev_20261127.025007` | `patchelf@3839c407bf2f72fe61d999508515838160235197` | Running |
+| [QB 1254243](https://quickbuild.tizen.org/build/1254243/overview) | Tizen-Base-Dev | `tizen-base-dev_20261127.025007` | `patchelf@3839c407bf2f72fe61d999508515838160235197` | Successful |
 | [QB 1254245](https://quickbuild.tizen.org/build/1254245/overview) | Tizen-Base-Toolchain | `tizen-base-toolchain_20261127.122133` | `keyutils@0a9e43517f714749ef64c40865789ce6a78d6707` | Successful |
 | [QB 1254247](https://quickbuild.tizen.org/build/1254247/overview) | Tizen-Base | `tizen-base_20261205.142324` | 无 | Failed |
 
-阶段性观察时间为 `2026-12-09T12:05:45-08:00`。
+最终观察时间为 `2026-12-09T13:05:45-08:00`。
 
 ## 审计
 
 ### [QB 1254243](https://quickbuild.tizen.org/build/1254243/overview) · Tizen-Base-Dev
 
-仍在运行，等待 worker 日志与三架构结果。
+[归档证据](../../tools/bolt/results/task211/1254243/audit.json)
+
+| 架构 | LLVM | 成功数 | 失败 | 阻塞 | 无法解析 |
+| --- | --- | ---: | --- | --- | --- |
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+与同项目 205/210 中的旧逻辑 QB 1253246 对比。 [对照 QB](https://quickbuild.tizen.org/build/1253246)
+
+| 架构 | 新失败 | 共同失败 | 新阻塞 | 新无法解析 |
+| --- | --- | --- | --- | --- |
+| x86_64 | 无 | 无 | 无 | 无 |
+| aarch64 | 无 | 无 | 无 | 无 |
+| armv7l | 无 | 无 | 无 | 无 |
+
+- x86_64 `qemu-accel-aarch64` 的 patchelf 为 0.16.1-2.2。 [qemu-accel-aarch64 日志](https://quickbuild.tizen.org/download/1254243/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-aarch64.txt)
+
+- x86_64 `qemu-accel-armv7l` 的 patchelf 为 0.16.1-2.2。 [qemu-accel-armv7l 日志](https://quickbuild.tizen.org/download/1254243/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-armv7l.txt)
+
+x86_64 日志第 738 行选中 D profile 对，Source 及 manifest SHA256 均核对通过。 [LLVM worker 原文](https://quickbuild.tizen.org/download/1254243/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/llvm.txt)
+
+- `D-clang.profdata.xz`，解压后 SHA256 `0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b`。
+- `D-clang.fdata.xz`，解压后 SHA256 `30a056428480779fe05212b0a63cdc5ad1481ca876692eaa5cda90a71e6e34a0`。
+
+| Ninja 门禁 | 秒 | worker | ninja_calls | 距 120 秒余量 | 违规 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 46.936 | 4 | 60 | 73.064 | 0 |
+| 2 | 43.121 | 4 | 60 | 76.879 | 0 |
+
+运行时审计 `PASS`。 strip `PASS`。转换器重试 0 次。
+
+负载审计检查 405 个文件、5828 个归档成员。
+
+BOLT stale 第 24856 行。N/M/S/U/Q = 19655 / 164410 / 0 / 1 / 601，R = 0.005088%，S/N = 0.000000%。
 ### [QB 1254245](https://quickbuild.tizen.org/build/1254245/overview) · Tizen-Base-Toolchain
 
 [归档证据](../../tools/bolt/results/task211/1254245/audit.json)
@@ -41,7 +75,10 @@
 
 - x86_64 `qemu-accel-armv7l` 的 patchelf 为 0.16.1-1.13。 [qemu-accel-armv7l 日志](https://quickbuild.tizen.org/download/1254245/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-armv7l.txt)
 
-x86_64 期望 profile 为 T。日志中 Source 和 manifest SHA256 核对通过。
+x86_64 日志第 785 行选中 T profile 对，Source 及 manifest SHA256 均核对通过。 [LLVM worker 原文](https://quickbuild.tizen.org/download/1254245/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/llvm.txt)
+
+- `T-clang.profdata.xz`，解压后 SHA256 `39171c4a5fcb6166ac86d6d47ad16c7890527a73e66c26f035fb910288f496aa`。
+- `T-clang.fdata.xz`，解压后 SHA256 `ca204830fa20c451ea9ebec6f50eb31c40f0be1b13445e9be6f90ab253b5f99a`。
 
 | Ninja 门禁 | 秒 | worker | ninja_calls | 距 120 秒余量 | 违规 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -49,6 +86,10 @@ x86_64 期望 profile 为 T。日志中 Source 和 manifest SHA256 核对通过�
 | 2 | 79.41 | 4 | 60 | 40.59 | 0 |
 
 运行时审计 `PASS`。 strip `PASS`。转换器重试 1 次。
+
+```text
+[ 5318s] ARCHIVE_MEMBER_RETRY usr/lib64/libclangAST.a Disasm.cpp.o 8589934592 PASS
+```
 
 负载审计检查 405 个文件、5828 个归档成员。
 
@@ -87,7 +128,9 @@ The BOLT stale limits stay at five percent for both ratios, and the
 strip check preserves the loaded image.
 
 Tizen-Base-Dev: https://quickbuild.tizen.org/build/1254243
-The build results are pending.
+The build passed. Selected the D profile pair.
+BOLT stale R was 0.005088% and S/N was 0.000000%.
+The two Ninja checks took 46.936 s and 43.121 s.
 
 Tizen-Base-Toolchain: https://quickbuild.tizen.org/build/1254245
 The build passed with the pending keyutils fix for lld. Selected the T profile pair.
