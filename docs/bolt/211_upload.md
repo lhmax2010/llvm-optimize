@@ -1,6 +1,6 @@
 # 211 · 三组 QuickBuild 审计与上传条件
 
-**停止上传。Tizen-Base 1254247 在源码同步阶段被 QB 分支策略拒绝，LLVM 未进入构建，缺少上传条件要求的 Tizen-Base LLVM PASS。** 1254243 Running、1254245 Running、1254247 Failed。Gerrit 变更 URL 和上传提交均无。候选分支保留。运行中的组每 30 分钟只读复查一次，观察上限 10 小时。 [观察记录](../../tools/bolt/results/task211/observations.json)
+**停止上传。Tizen-Base 1254247 在源码同步阶段被 QB 分支策略拒绝，LLVM 未进入构建，缺少上传条件要求的 Tizen-Base LLVM PASS。** 1254243 Running、1254245 Successful、1254247 Failed。Gerrit 变更 URL 和上传提交均无。候选分支保留。运行中的组每 30 分钟只读复查一次，观察上限 10 小时。 [观察记录](../../tools/bolt/results/task211/observations.json)
 
 ## 冻结输入
 
@@ -9,10 +9,10 @@
 | QB | 项目 | 快照 | 附加输入 | QB 状态 |
 | --- | --- | --- | --- | --- |
 | [QB 1254243](https://quickbuild.tizen.org/build/1254243/overview) | Tizen-Base-Dev | `tizen-base-dev_20261127.025007` | `patchelf@3839c407bf2f72fe61d999508515838160235197` | Running |
-| [QB 1254245](https://quickbuild.tizen.org/build/1254245/overview) | Tizen-Base-Toolchain | `tizen-base-toolchain_20261127.122133` | `keyutils@0a9e43517f714749ef64c40865789ce6a78d6707` | Running |
+| [QB 1254245](https://quickbuild.tizen.org/build/1254245/overview) | Tizen-Base-Toolchain | `tizen-base-toolchain_20261127.122133` | `keyutils@0a9e43517f714749ef64c40865789ce6a78d6707` | Successful |
 | [QB 1254247](https://quickbuild.tizen.org/build/1254247/overview) | Tizen-Base | `tizen-base_20261205.142324` | 无 | Failed |
 
-阶段性观察时间为 `2026-12-09T07:05:45-08:00`。
+阶段性观察时间为 `2026-12-09T12:05:45-08:00`。
 
 ## 审计
 
@@ -21,7 +21,38 @@
 仍在运行，等待 worker 日志与三架构结果。
 ### [QB 1254245](https://quickbuild.tizen.org/build/1254245/overview) · Tizen-Base-Toolchain
 
-仍在运行，等待 worker 日志与三架构结果。
+[归档证据](../../tools/bolt/results/task211/1254245/audit.json)
+
+| 架构 | LLVM | 成功数 | 失败 | 阻塞 | 无法解析 |
+| --- | --- | ---: | --- | --- | --- |
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+与同项目 205/210 中的旧逻辑 QB 1252644 对比。 [对照 QB](https://quickbuild.tizen.org/build/1252644)
+
+| 架构 | 新失败 | 共同失败 | 新阻塞 | 新无法解析 |
+| --- | --- | --- | --- | --- |
+| x86_64 | 无 | 无 | 无 | 无 |
+| aarch64 | 无 | 无 | 无 | 无 |
+| armv7l | 无 | 无 | 无 | 无 |
+
+- x86_64 `qemu-accel-aarch64` 的 patchelf 为 0.16.1-1.13。 [qemu-accel-aarch64 日志](https://quickbuild.tizen.org/download/1254245/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-aarch64.txt)
+
+- x86_64 `qemu-accel-armv7l` 的 patchelf 为 0.16.1-1.13。 [qemu-accel-armv7l 日志](https://quickbuild.tizen.org/download/1254245/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-armv7l.txt)
+
+x86_64 期望 profile 为 T。日志中 Source 和 manifest SHA256 核对通过。
+
+| Ninja 门禁 | 秒 | worker | ninja_calls | 距 120 秒余量 | 违规 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 53.75 | 4 | 60 | 66.25 | 0 |
+| 2 | 79.41 | 4 | 60 | 40.59 | 0 |
+
+运行时审计 `PASS`。 strip `PASS`。转换器重试 1 次。
+
+负载审计检查 405 个文件、5828 个归档成员。
+
+BOLT stale 第 24911 行。N/M/S/U/Q = 19654 / 164410 / 1 / 1 / 600，R = 0.010176%，S/N = 0.005088%。
 ### [QB 1254247](https://quickbuild.tizen.org/build/1254247/overview) · Tizen-Base
 
 触发输入与控制日志均记录 `02700c69a19afcd5b3ae0fb3a3fb3d75318f9f8a`，LLVM 未构建。控制日志第 2213 行，阶段 `Src_Server_Sync`。R、S/N、Ninja 门禁和 ARM 加速包均无本轮实测。 [前后各 40 行原文](../../tools/bolt/results/task211/1254247/failure-context.txt) · [控制日志](https://quickbuild.tizen.org/build/1254247/log)
@@ -59,14 +90,16 @@ Tizen-Base-Dev: https://quickbuild.tizen.org/build/1254243
 The build results are pending.
 
 Tizen-Base-Toolchain: https://quickbuild.tizen.org/build/1254245
-The build results are pending.
+The build passed with the pending keyutils fix for lld. Selected the T profile pair.
+BOLT stale R was 0.010176% and S/N was 0.005088%.
+The two Ninja checks took 53.750 s and 79.410 s.
 
 Tizen-Base: https://quickbuild.tizen.org/build/1254247
 The source branch policy stopped the job before the LLVM build.
 No profile was loaded and no gate values were produced.
 
 In the Toolchain benchmarks, PGO with BOLT reduced compilation CPU
-time by 17–20% against unoptimized Clang and by about 4% against
+time by 17-20% against unoptimized Clang and by about 4% against
 BOLT alone. The compiled object files were byte-for-byte identical.
 Base-Dev benchmark results are pending.
 ```
