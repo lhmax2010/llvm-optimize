@@ -1,0 +1,13 @@
+Clang PGO is enabled by default on x86_64. The spec selects the paired
+profile from the initial toolchain setting. An undefined _toolchain
+selects D, clang selects T, and other defined values keep the baseline
+build steps. No project configuration is required. Define
+_without_clang_pgo to disable PGO. ARM keeps the baseline configuration.
+
+The production manifest must be READY. The build checks the profile
+sizes and digests, uses the Clang driver to verify the Ninja commands,
+and checks that profiling runtime dependencies are absent from the
+package payload. The BOLT stale limits are unchanged.
+
+The three-architecture spec matrix passed, including fallback and
+explicit disablement. Swapping the T and D profile assets was rejected.

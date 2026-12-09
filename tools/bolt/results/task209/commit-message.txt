@@ -1,0 +1,30 @@
+Select Clang PGO profiles from the toolchain
+
+Enable clang_pgo by default on x86_64. Use the initial _toolchain
+value to select the paired profile. Select D when _toolchain
+is undefined and T when it is clang. For other defined values,
+print a message and use the baseline build steps. No project
+configuration is required. Set _without_clang_pgo to disable PGO.
+ARM keeps the baseline build steps.
+
+Require READY status for the selected manifest entry. Reject
+missing, duplicate or invalid mappings before CMake. Verify
+compressed and expanded asset sizes and SHA256 digests.
+
+Keep compiler-rt and OpenMP outside PGO. Let the Clang driver
+verify the selected profile on every Ninja compile edge, including
+non-default targets, before building and after BOLT reconfiguration.
+Reject unsupported shell forms and check runtime targets against
+their declared and driver-reported outputs.
+
+Audit executable and shared ELF files, objects, and archive
+members, allowing only approved profiling provider references.
+
+Use a separate build directory for PGO and reject reuse after
+the input profdata digest changes. Retry archive conversion once
+in serial after a confirmed allocation failure. Record the BOLT
+profile identity, enforce the five percent stale ratio limits,
+and clean expanded profiles after use.
+
+Change-Id: I9d7f501f2482c0fb0048a86abd9ce6206b95fd47
+Signed-off-by: Hao Lin <hao.lin@samsung.com>

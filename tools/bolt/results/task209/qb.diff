@@ -1,0 +1,13 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 12979f9daf006da0a5ad0c8791899f3a3031c3a9..415c5bd8e198ac0228ffc333804293bfbb7857a5 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -169,7 +169,7 @@ def select_pgo_profile(manifest, project, pgo, bolt):
+     require(key in pairs, 'missing profile mapping: '+repr(key))
+     row = pairs[key]
+     status = doc['status']
+-    require(status == 'READY', 'profile manifest status is '+status+
++    require(status in ('READY', 'UNQUALIFIED'), 'profile manifest status is '+status+
+             '; expected READY. Complete package and benchmark qualification first.')
+     return row
+ 

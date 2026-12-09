@@ -1,0 +1,68 @@
+diff --git a/packaging/llvm.spec b/packaging/llvm.spec
+index 5974e99ba53b2cadaf1c91fc4429c4f337a45623..1c4cabf664b0bb6f7d93f1b9de6854254fc14a1d 100644
+--- a/packaging/llvm.spec
++++ b/packaging/llvm.spec
+@@ -22,17 +22,19 @@
+ %ifarch x86_64
+ %if %{with clang_pgo}
+ %global llvm_pgo_enabled 1
+-%if "%{?llvm_pgo_project}" == "T"
++# Select the profile before the spec overrides the bootstrap toolchain.
++%if %{undefined _toolchain}
+ %global llvm_pgo_configured 1
+-%global llvm_pgo_project_id T
++%global llvm_pgo_profile_id D
++%define llvm_pgo_profdata %{SOURCE1205}
++%define llvm_pgo_fdata %{SOURCE1206}
++%else
++%if "%{?_toolchain}" == "clang"
++%global llvm_pgo_configured 1
++%global llvm_pgo_profile_id T
+ %define llvm_pgo_profdata %{SOURCE1202}
+ %define llvm_pgo_fdata %{SOURCE1203}
+ %endif
+-%if "%{?llvm_pgo_project}" == "D"
+-%global llvm_pgo_configured 1
+-%global llvm_pgo_project_id D
+-%define llvm_pgo_profdata %{SOURCE1205}
+-%define llvm_pgo_fdata %{SOURCE1206}
+ %endif
+ %if %{llvm_pgo_configured}
+ %define llvm_build_subdir build-pgo
+@@ -46,8 +48,8 @@ Source1206: D-clang.fdata.xz
+ %define llvm_pgo_bolt_source --bolt-profile "%{llvm_pgo_fdata}"
+ %define llvm_pgo_bolt_mode --with-bolt
+ %endif
+-%define llvm_pgo_selection "%{SOURCE1204}" %{llvm_pgo_project_id} %{?llvm_pgo_bolt_mode}
+-%define llvm_pgo_pipeline_args --pgo-manifest "%{SOURCE1204}" --pgo-project %{llvm_pgo_project_id}
++%define llvm_pgo_selection "%{SOURCE1204}" %{llvm_pgo_profile_id} %{?llvm_pgo_bolt_mode}
++%define llvm_pgo_pipeline_args --pgo-manifest "%{SOURCE1204}" --pgo-project %{llvm_pgo_profile_id}
+ %define llvm_pgo_archive_args --retry-address-space-bytes 8589934592
+ %endif
+ %endif
+@@ -457,23 +459,13 @@ MLGO_REQUIRED_RUNTIME_OBJECTS="xla_compiled_cpu_function.cc.o cpu_function_runti
+ 
+ mkdir -p %{llvm_build_subdir}
+ cd %{llvm_build_subdir}
+-%ifarch x86_64
+-%if %{defined llvm_pgo_project}
+-%if "%{llvm_pgo_project}" != "T" && "%{llvm_pgo_project}" != "D"
+-echo 'PGO configuration error: llvm_pgo_project must be T or D' >&2
+-exit 1
+-%endif
+-%endif
+-%endif
+ %if %{llvm_pgo_configured}
+-python3 -B "%{SOURCE1201}" pgo-prepare "%{SOURCE1204}" %{llvm_pgo_project_id} "$PWD/pgo-profiles" "%{llvm_pgo_profdata}" %{?llvm_pgo_bolt_source} || exit $?
++python3 -B "%{SOURCE1201}" pgo-prepare "%{SOURCE1204}" %{llvm_pgo_profile_id} "$PWD/pgo-profiles" "%{llvm_pgo_profdata}" %{?llvm_pgo_bolt_source} || exit $?
+ llvm_pgo_profile_dir="$PWD/pgo-profiles"
+ trap '[ "$?" -eq 0 ] || rm -f -- "$llvm_pgo_profile_dir/clang.profdata" "$llvm_pgo_profile_dir/clang.fdata"' EXIT
+ %else
+ %if %{llvm_pgo_enabled}
+-%if %{undefined llvm_pgo_project}
+-echo 'PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options'
+-%endif
++echo 'PGO_PROFILE_FALLBACK: unsupported _toolchain value, using baseline build options'
+ %endif
+ %endif
+ cmake \
