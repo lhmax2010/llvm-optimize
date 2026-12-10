@@ -1,0 +1,2 @@
+extern volatile int salt;
+inline __attribute__((noinline)) int shared(int x) { return x + 7; }

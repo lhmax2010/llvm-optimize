@@ -1,0 +1,18 @@
+Running as unit: llvm-opt-task222-pgo-verify.service; invocation ID: 7ef6b1ae51f341d7a9a99a4be3794f21
+----------------------------------------------------------------------
+Ran 119 tests in 8.061s
+
+OK
+a-unchanged PASS {"mismatch": [], "missing": [], "absent": [], "weight": "0", "absent_weight": "0"}
+b-hot PASS {"mismatch": ["hot"], "missing": [], "absent": [], "weight": "1000/8003", "absent_weight": "0"}
+c-cold PASS {"mismatch": ["cold"], "missing": [], "absent": [], "weight": "1/8003", "absent_weight": "0"}
+d-inline PASS {"mismatch": ["_Z6sharedi"], "missing": [], "absent": [], "weight": "2000/8003", "absent_weight": "0"}
+e-removed PASS {"mismatch": [], "missing": ["new_function"], "absent": ["removed"], "weight": "0", "absent_weight": "1/8003"}
+f-thinlto PASS {"mismatch": ["hot"], "missing": [], "absent": [], "weight": "1000/8003", "absent_weight": "0"}
+g-static PASS {"mismatch": ["a/worker.cpp;_ZL4twini"], "missing": [], "absent": [], "weight": "1000/8003", "absent_weight": "0"}
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 22.998s
+CPU time consumed: 3.452s
+Memory peak: 512.0K
+Memory swap peak: 0B
