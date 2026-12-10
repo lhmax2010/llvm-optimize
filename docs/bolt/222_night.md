@@ -1,6 +1,6 @@
 # 222 · 技能收尾、PS2 QB 与 PGO 匹配度量
 
-A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 继续每 30 分钟观察。1255391 Running。 1255392 Running。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 119/119。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
+A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 继续每 30 分钟观察。1255391 Running。 1255392 Running。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 120/120。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
 
 ## A · 维护技能
 
@@ -31,7 +31,9 @@ LLVM 22.1.8 的诊断开关为 `-pgo-warn-missing-function`（默认 false）、
 | f ThinLTO | 1000/8003 | 1000/8003 | 分类与 b 相同，ThinLTO 链接和运行返回 0 |
 | g 同名 static | 1000/8003 | 1000/8003 | `a/worker.cpp;_ZL4twini` 错配，`b/worker.cpp;_ZL4twini` 匹配 |
 
-七个用例的实测权重与独立计数的预期差均为 0。该办法在所测普通 IR PGO 和默认静态函数前缀下可行。完整 LLVM 测量仍须验证每个成功 TU 的诊断覆盖，并量化 IR 日志量与编译开销。 [脚本用法](../../tools/skills/tizen-llvm-offline-profile/references/pgo-match.md) · [七组 JSON 与预期值](../../tools/bolt/results/task222/pgo-match/fixture-results.json) · [实测命令与退出码](../../tools/bolt/results/task222/pgo-match/commands.json) · [119 项测试原文](../../tools/bolt/results/task222/pgo-match/unit-tests.txt)
+七个用例的实测权重与独立计数的预期差均为 0。该办法在所测普通 IR PGO 和默认静态函数前缀下可行。完整 LLVM 测量仍须验证每个成功 TU 的诊断覆盖，并量化 IR 日志量与编译开销。 [脚本用法](../../tools/skills/tizen-llvm-offline-profile/references/pgo-match.md) · [七组 JSON 与预期值](../../tools/bolt/results/task222/pgo-match/fixture-results.json) · [实测命令与退出码](../../tools/bolt/results/task222/pgo-match/commands.json) · [120 项测试原文](../../tools/bolt/results/task222/pgo-match/final-unit-tests.txt)
+
+完整构建可用日志路径清单传入全部 TU，避免超过命令行参数上限。用清单复测热函数用例，输出与逐条传路径的 JSON 逐字节相同。 [清单复测](../../tools/bolt/results/task222/pgo-match/hot-list-replay.json)
 
 ## D · 完整构建测量
 

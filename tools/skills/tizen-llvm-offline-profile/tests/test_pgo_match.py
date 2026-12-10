@@ -93,6 +93,13 @@ class PgoMatchTests(unittest.TestCase):
                     self.assertIsNone(rec['profile_only']['functions'])
                     self.assertIn('f', rec['unclassified'][str(path)])
 
+    def test_many_logs_can_use_a_list_without_expanding_the_command_line(self):
+        args = pgo_match.argument_parser().parse_args(
+            ['--llvm-profdata', 'llvm-profdata', '--profdata', 'run.profdata',
+             '--log-list', 'build/logs.txt', '--output', 'report.json'])
+        self.assertEqual(args.log_list, Path('build/logs.txt'))
+        self.assertIsNone(args.log)
+
     def test_incomplete_log_is_not_a_clean_build(self):
         for text in ('warning only', tu('a.cc', ['define i32 @f() {'])*2):
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, 'one complete'):

@@ -28,6 +28,14 @@ python3 -B "$SKILL/scripts/pgo_match.py" --llvm-profdata "$LLVM_PROFDATA" \
   --profdata "$PROFILE" --log "$LOG1" --log "$LOG2" --output "$REPORT"
 ```
 
+For a full build, use a UTF-8 list with one log path per line. Relative paths
+are resolved from the list's directory.
+
+```sh
+python3 -B "$SKILL/scripts/pgo_match.py" --llvm-profdata "$LLVM_PROFDATA" \
+  --profdata "$PROFILE" --log-list "$LOG_LIST" --output "$REPORT"
+```
+
 The compiler's warnings distinguish missing names from rejected CFG hashes.
 A function-entry count in the IR immediately after PGO use provides positive
 evidence for a match, including a known zero count. For a mismatch, the

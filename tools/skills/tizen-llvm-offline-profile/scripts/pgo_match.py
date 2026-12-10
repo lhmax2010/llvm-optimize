@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryFile
 
 
 SYMBOL = r'(?:"(?:[^"\\]|\\[0-9a-fA-F]{2})*"|[-.$\w]+)'
@@ -185,7 +186,9 @@ def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--llvm-profdata', required=True, help='Matching llvm-profdata executable')
     parser.add_argument('--profdata', type=Path, required=True)
-    parser.add_argument('--log', type=Path, action='append', required=True, help='One log per successful compile')
+    logs = parser.add_mutually_exclusive_group(required=True)
+    logs.add_argument('--log', type=Path, action='append', help='One log per successful compile')
+    logs.add_argument('--log-list', type=Path, help='UTF-8 file with one successful compile log path per line')
     parser.add_argument('--output', type=Path, required=True)
     return parser
 
@@ -194,11 +197,18 @@ def main():
     parser = argument_parser()
     args = parser.parse_args()
     try:
-        if len({path.resolve() for path in args.log}) != len(args.log):
-            raise ValueError('Duplicate translation unit log')
-        shown = subprocess.run([args.llvm_profdata,'show','--all-functions','--counts',args.profdata],
-                               check=True, capture_output=True, text=True, timeout=120)
-        result = measure(profile_weights(shown.stdout.splitlines()), args.log)
+        logs = args.log if args.log_list is None else [
+            args.log_list.parent / name for name in args.log_list.read_text(encoding='utf-8').splitlines()
+            if name
+        ]
+        if not logs or len({path.resolve() for path in logs}) != len(logs):
+            raise ValueError('Empty or duplicated translation unit log list')
+        with TemporaryFile(mode='w+', encoding='utf-8', dir=args.output.parent) as shown:
+            subprocess.run([args.llvm_profdata,'show','--all-functions','--counts',args.profdata],
+                           check=True, stdout=shown, text=True, timeout=120)
+            shown.seek(0)
+            weights = profile_weights(shown)
+        result = measure(weights, logs)
         with args.profdata.open('rb') as profile:
             result['profdata_sha256'] = hashlib.file_digest(profile, 'sha256').hexdigest()
         args.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
