@@ -1,6 +1,11 @@
 # 222 · 技能收尾、PS2 QB 与 PGO 匹配度量
 
-A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 继续每 30 分钟观察。1255391 Running。 1255392 Successful。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 120/120。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
+A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 的 Base-Dev 1255391 与 Toolchain 1255392 审计结果为 PASS / PASS。 两组英文 QB 结果见 [可粘贴文本](../../tools/bolt/results/task222/qb/gerrit-qb-result.txt)。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 120/120。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
+
+```text
+Tizen-Base-Dev QB passed on all three architectures, with profile pair D, BOLT stale R 0.005088% and S/N 0.000000%, and Ninja checks in 49.498 s and 43.455 s. https://quickbuild.tizen.org/build/1255391
+Tizen-Base-Toolchain QB passed on all three architectures, with profile pair T, BOLT stale R 0.010176% and S/N 0.005088%, and Ninja checks in 52.406 s and 74.661 s. https://quickbuild.tizen.org/build/1255392
+```
 
 ## A · 维护技能
 
@@ -10,10 +15,41 @@ A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 1
 
 | QB | 项目 | 状态 |
 | --- | --- | --- |
-| [1255391](https://quickbuild.tizen.org/build/1255391) | Tizen-Base-Dev | Running |
+| [1255391](https://quickbuild.tizen.org/build/1255391) | Tizen-Base-Dev | Successful |
 | [1255392](https://quickbuild.tizen.org/build/1255392) | Tizen-Base-Toolchain | Successful |
 
+### QB 1255391 · Tizen-Base-Dev
+
+构建提交为 llvm `67192b4ef0f409fe1853cb4f503f40ac4acebda0`，patchelf `3839c407bf2f72fe61d999508515838160235197`。
+
+工作控制日志提交核对 通过。快照 `tizen-base-dev_20261127.025007`。 [原文索引与完整门禁摘录](../../tools/bolt/results/task222/qb/1255391/audit.json)
+
+| 架构 | LLVM | 成功数 | 失败 | 阻塞 | 无法解析 |
+| --- | --- | ---: | --- | --- | --- |
+| x86_64 | succeeded | 264 | 无 | 无 | 无 |
+| aarch64 | succeeded | 259 | 无 | 无 | 无 |
+| armv7l | succeeded | 258 | 无 | 无 | 无 |
+
+- x86_64 qemu-accel-aarch64 使用 patchelf 0.16.1-2.2。 [原文](https://quickbuild.tizen.org/download/1255391/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-aarch64.txt)
+
+- x86_64 qemu-accel-armv7l 使用 patchelf 0.16.1-2.2。 [原文](https://quickbuild.tizen.org/download/1255391/html/GBS%20Reports@%5E@standard-armv7l:aarch64:x86_64/logfiles/standard/x86_64/qemu-accel-armv7l.txt)
+
+选用 D profile。版本检查 PASS，manifest 与包版本均为 22.1.8 时通过。 profdata SHA256 `0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b`，fdata SHA256 `30a056428480779fe05212b0a63cdc5ad1481ca876692eaa5cda90a71e6e34a0`。 构建时长 5066 秒。
+
+| Ninja 门禁 | 秒 | worker | ninja_calls | 距 300 秒余量 | 违规 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 49.498 | 4 | 60 | 250.502 | 0 |
+| 2 | 43.455 | 4 | 60 | 256.545 | 0 |
+
+运行时审计 PASS，检查 405 个文件和 5828 个归档成员。
+
+BOLT stale N/M/S/U/Q 为 19655 / 164410 / 0 / 1 / 601，R 为 0.005088%，S/N 为 0.000000%。 strip PASS。 ARCHIVE_MEMBER_RETRY 0 次。
+
+旧 manifest 状态、UNQUALIFIED 和 PGO_MATCH 均未出现。 普通日志字段 status 出现 9 次，其中包括仍有效的门禁结果字段。
+
 ### QB 1255392 · Tizen-Base-Toolchain
+
+构建提交为 llvm `67192b4ef0f409fe1853cb4f503f40ac4acebda0`，keyutils `0a9e43517f714749ef64c40865789ce6a78d6707`。
 
 工作控制日志提交核对 通过。快照 `tizen-base-toolchain_20261127.122133`。 [原文索引与完整门禁摘录](../../tools/bolt/results/task222/qb/1255392/audit.json)
 
