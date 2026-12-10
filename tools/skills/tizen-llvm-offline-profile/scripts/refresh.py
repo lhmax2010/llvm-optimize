@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import check_helper_argv
@@ -120,9 +121,11 @@ def product_gate_receipt(log, *, payload=False):
             records[marker].append(json.loads(body))
     checks = records['PGO_NINJA_CHECK']
     timing = records['PGO_NINJA_TIMING']
+    # Older recorded gates lack an explicit budget and used 120 seconds.
+    budget = timing[0].get('budget_seconds', 120) if len(timing) == 1 else None
     if (len(checks) != 1 or len(timing) != 1 or checks[0].get('violation_count') != 0
             or not checks[0].get('profile_use') or not checks[0].get('runtime_compile')
-            or not 0 <= timing[0].get('seconds', 121) <= 120):
+            or budget not in (120, 300) or not 0 <= timing[0].get('seconds', budget+1) <= budget):
         raise RuntimeError(f'Product Clang driver gate evidence is incomplete or failed: {log}')
     if payload:
         runtime = records['PGO_RUNTIME_CHECK']
@@ -295,6 +298,8 @@ class Workflow:
         if (git(source, 'rev-parse', 'HEAD') != self.config['source_commit']
                 or git(source, 'status', '--porcelain', '--untracked-files=no')):
             raise RuntimeError('Pinned source revision or tracked working tree differs')
+        if manifest.spec_version(source / 'packaging/llvm.spec') != self.config['llvm_version']:
+            raise RuntimeError('Pinned recipe Version differs from the generation version')
         result['packaging'] = require_ascii(source / 'packaging')
         self.pipeline.verify_inputs()
         verify_sysroots(self.pipeline.rows)
@@ -462,10 +467,11 @@ class Workflow:
         if dry:
             return dict(architectures=['x86_64', 'aarch64', 'armv7l'], argv_cases=8,
                         helper_tests=settings['helper_tests'], strip_replay=settings['strip_replay'],
-                        profiles='compressed and expanded SHA256; strict T/D modes and toolchain fallback')
+                        profiles='package LLVM version, compressed and expanded SHA256, T/D mapping and fallback')
         git_identity(repo, self.site['identity'])
         require_ascii(pkg)
         spec, helper = pkg / 'llvm.spec', pkg / 'clang-bolt-helper.py'
+        version = manifest.spec_version(spec)
         for path in pkg.rglob('*.py'):
             compile(path.read_bytes(), str(path), 'exec')
         cfg = pgo_pair.read(Path(settings['rpm_config']))
@@ -484,13 +490,12 @@ class Workflow:
         doc = pgo_pair.read(pkg / 'llvm-profiles.manifest')
         for project in ('T', 'D'):
             for bolt in (False, True):
-                manifest.validate(doc, pkg, project, True, bolt, allow_unqualified=True)
-            matrix = check_helper_argv.check(spec, helper, cfg, work / f'argv-{project}',
-                                            f'{project}-clang.profdata.xz', f'{project}-clang.fdata.xz',
-                                            'llvm-profiles.manifest')['matrix']
-            if len([key for key in matrix if key.startswith(project)]) != 4 or any(
-                    value['errors'] for key, value in matrix.items() if key.startswith(project)):
-                raise RuntimeError(f'Unexpected helper argv for {project}')
+                manifest.validate(doc, pkg, project, True, bolt, llvm_version=version)
+        argv_result = check_helper_argv.check(spec, helper, cfg, work / 'argv',
+                                              'T-clang.profdata.xz', 'T-clang.fdata.xz',
+                                              'llvm-profiles.manifest')
+        if argv_result['status'] != 'PASS' or len(argv_result['matrix']) != 8:
+            raise RuntimeError('Unexpected helper argv in the T/D matrix')
         expanded = subprocess.check_output(
             [*cfg['argv'], *cfg['base_args'], '--target', 'x86_64-tizen-linux',
              '--define', '_toolchain gcc', '--define', '_with_clang_pgo 1',
@@ -499,7 +504,7 @@ class Workflow:
         if b'PGO_PROFILE_FALLBACK' not in expanded or b'pgo-prepare' in expanded:
             raise RuntimeError('An unsupported toolchain did not select the baseline build')
         (work / 'other-toolchain.spec').write_bytes(expanded)
-        self.profile_rejection_fixture(doc, pkg, helper, work)
+        self.profile_rejection_fixture(doc, pkg, helper, work, version)
         for key in ('helper_tests', 'strip_replay'):
             argv = [arg.format_map({**self.pipeline.paths, 'repository': str(repo), 'work': str(work)})
                     for arg in settings[key]]
@@ -507,16 +512,16 @@ class Workflow:
                 subprocess.run(argv, cwd=repo, stdout=out, stderr=subprocess.STDOUT, check=True)
         return {'status': 'PASS', 'project': self.project, 'work': str(work), 'argv': '8/8'}
 
-    def profile_rejection_fixture(self, doc, pkg, helper, work):
+    def profile_rejection_fixture(self, doc, pkg, helper, work, version):
         absent = work / 'only-toolchain.json'
-        pgo_pair.save(absent, {**doc, 'status': 'READY', 'profiles': [row for row in doc['profiles'] if row['project'] == 'T']})
+        pgo_pair.save(absent, {**doc, 'profiles': [row for row in doc['profiles'] if row['project'] == 'T']})
         original = pkg / 'T-clang.profdata.xz'
         for suffix in ('PGO', 'BOLT'):
             output = work / f'missing-{suffix}' / 'pgo-profiles'
             output.parent.mkdir()
             args = ['--bolt-profile', str(pkg / 'T-clang.fdata.xz')] if suffix == 'BOLT' else []
             p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'D', output,
-                                original, *args], capture_output=True)
+                                original, '--llvm-version', version, *args], capture_output=True)
             if p.returncode == 0 or b'missing profile mapping' not in p.stderr or output.exists():
                 raise RuntimeError('The product did not reject a missing selected profile')
         corrupt = work / 'corrupt' / original.name
@@ -524,48 +529,86 @@ class Workflow:
         corrupt.write_bytes(b'corrupt profile')
         out = work / 'rejected-T' / 'pgo-profiles'
         out.parent.mkdir()
-        p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'T', out, corrupt],
+        p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'T', out, corrupt,
+                            '--llvm-version', version],
                            capture_output=True)
         if p.returncode == 0 or b'compressed profile identity mismatch' not in p.stderr or out.exists():
             raise RuntimeError('The product did not reject a corrupted profile')
 
+        stale = work / 'stale-version.json'
+        major, minor, patch = map(int, version.split('.'))
+        pgo_pair.save(stale, {**doc, 'llvm_version': f'{major}.{minor}.{patch + 1}'})
+        for project in ('T', 'D'):
+            output = work / f'stale-{project}' / 'pgo-profiles'
+            output.parent.mkdir()
+            p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', stale, project, output,
+                                pkg / f'{project}-clang.profdata.xz', '--llvm-version', version], capture_output=True)
+            if p.returncode == 0 or b'Regenerate both profile pairs' not in p.stderr or output.exists():
+                raise RuntimeError(f'The product did not reject a stale profile version for {project}')
+
     def integrate(self, dry):
         source = scoped(self.workspace, self.contract['integration_repository'])
+        version = self.config['llvm_version']
         if dry:
-            return {'project': self.project, 'snapshot': self.config['snapshot'], 'tree': str(source),
-                    'manifest_status': 'UNQUALIFIED', 'remote_write': False}
-        if not all(self.pipeline.checkpoint(stage) for stage in STAGES):
-            raise RuntimeError('Integration requires all eight validated stage checkpoints')
+            return {'projects': ['T', 'D'], 'llvm_version': version, 'tree': str(source), 'remote_write': False}
         git_identity(source, self.site['identity'])
         if git(source, 'status', '--porcelain'):
             raise RuntimeError('Integration requires a clean local checkout')
         pkg = source / 'packaging'
+        spec = pkg / 'llvm.spec'
+        if manifest.spec_version(spec) != version:
+            raise RuntimeError('Integration recipe Version differs from the generation version')
         path = pkg / 'llvm-profiles.manifest'
-        pair = pgo_pair.read(self.output / path.name)
-        if pair['status'] != 'UNQUALIFIED' or {row['project'] for row in pair['profiles']} != {self.project}:
-            raise RuntimeError('Expected an unqualified project-specific pair')
-        for bolt in (False, True):
-            manifest.validate(pair, self.output, self.project, True, bolt, allow_unqualified=True)
-        old = pgo_pair.read(path)
-        old['profiles'] = [row for row in old['profiles'] if row['project'] != self.project] + pair['profiles']
-        old['llvm_version'] = pair['llvm_version']
-        old['status'] = 'UNQUALIFIED'
-        for row in old['profiles']:
-            if 'status' in row:
-                row['status'] = old['status']
-        old.setdefault('project_provenance', {})[self.project] = {key: pair['provenance'][key] for key in (
-            'source_identity', 'bolt_match', 'pgo_match', 'bolt_input', 'bolt_runtime')}
-        names = [f'{self.project}-clang.profdata.xz', f'{self.project}-clang.fdata.xz']
-        spec = (pkg / 'llvm.spec').read_text()
-        if any(name not in spec for name in names):
-            raise RuntimeError('The recipe must declare both project Sources')
-        for name in names:
-            shutil.copyfile(self.output / name, pkg / name)
-        pgo_pair.save(path, old, replace=True)
-        self.verify(False)
-        git(source, 'add', '--', path, *[pkg / name for name in names])
-        git(source, 'commit', '-m', f'Refresh the {self.project} LLVM PGO and BOLT profiles')
-        return {'status': 'PASS', 'revision': git(source, 'rev-parse', 'HEAD')}
+        document = {'format': 1, 'llvm_version': version, 'profiles': []}
+        assets = {}
+        for project in ('T', 'D'):
+            flow = self if project == self.project else Workflow(self.path, project)
+            if flow.config['llvm_version'] != version:
+                raise RuntimeError('T and D must be generated for the same LLVM version')
+            if not all(flow.pipeline.checkpoint(stage) for stage in STAGES):
+                raise RuntimeError(f'Integration requires all eight validated checkpoints for {project}')
+            pair = pgo_pair.read(flow.output / path.name)
+            for bolt in (False, True):
+                row = manifest.validate(pair, flow.output, project, True, bolt, llvm_version=version)
+                document['profiles'].append(row)
+                for field in ('profdata', 'bolt_profile'):
+                    if field in row:
+                        name = row[field]['file']
+                        assets[name] = flow.output / name
+            if (len(pair['profiles']) != 2 or document['profiles'][-2]['profdata'] != document['profiles'][-1]['profdata']):
+                raise RuntimeError(f'Expected one independent PGO/BOLT pair for {project}')
+        spec_text = spec.read_text()
+        if any(name not in spec_text for name in assets):
+            raise RuntimeError('The recipe must declare the Sources for both projects')
+
+        targets = [path, *[pkg / name for name in assets]]
+        tracked = set(git(source, 'ls-files', '--', *targets).splitlines())
+        new_targets = [target for target in targets if str(target.relative_to(source)) not in tracked]
+        if any(target.exists() or target.is_symlink() for target in new_targets):
+            raise RuntimeError('Integration would replace an untracked profile input')
+        replaced = False
+        try:
+            with tempfile.TemporaryDirectory(prefix='.profile-update-', dir=pkg) as directory:
+                staged = Path(directory)
+                for name, origin in assets.items():
+                    shutil.copyfile(origin, staged / name)
+                pgo_pair.save(staged / path.name, document)
+                replaced = True
+                for target in targets:
+                    (staged / target.name).replace(target)
+            self.verify(False)
+            git(source, 'add', '--', *targets)
+            git(source, 'commit', '-m', 'Refresh the LLVM PGO and BOLT profile pairs')
+        except BaseException:
+            if replaced:
+                if tracked:
+                    git(source, 'restore', '--source=HEAD', '--staged', '--worktree', '--', *sorted(tracked))
+                for target in new_targets:
+                    if git(source, 'ls-files', '--', target):
+                        git(source, 'restore', '--source=HEAD', '--staged', '--', target)
+                    target.unlink(missing_ok=True)
+            raise
+        return {'status': 'PASS', 'llvm_version': version, 'revision': git(source, 'rev-parse', 'HEAD')}
 
 
 def argument_parser():

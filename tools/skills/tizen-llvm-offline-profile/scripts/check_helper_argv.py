@@ -15,6 +15,8 @@ import subprocess
 import sys
 from unittest.mock import patch
 
+from manifest import spec_version
+
 POST_BEGIN = "ARGV_CHECK_POST_BEGIN"
 POST_END = "ARGV_CHECK_POST_END"
 HELPER_NAME = "clang-bolt-helper.py"
@@ -142,7 +144,7 @@ def checked_helper(args, source):
     return args[1:]
 
 
-def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, fdata, manifest, *, pgo_supported=True):
+def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, fdata, manifest, *, pgo_supported=True, llvm_version=None):
     calls, errors = [], []
     for line, template, invocation, args in invocations(expanded, helper, work):
         row = {"line":line,"template_line":template,"invocation":invocation,"argv":args}
@@ -155,35 +157,39 @@ def parse_invocations(expanded, helper, parser, work, project, pgo, bolt, prof, 
             errors.append({"line":line,"argv":args,"exit_code":stop.code,"error":diag.getvalue()})
             continue
         row["parsed"]=vars(result)
+    active = pgo_supported and pgo
     expected = {
-        "pgo-prepare": int(pgo_supported and pgo), "pgo-check-ninja": int(pgo_supported and pgo),
-        "pipeline": int(bolt), "post": int(bolt), "pgo-post": int(pgo_supported and not bolt),
+        "pgo-prepare": int(active), "pgo-check-ninja": int(active) * (1 + int(bolt)),
+        "pgo-inventory": int(active), "pipeline": int(bolt), "post": int(bolt),
+        "pgo-post": int(active), "unpack": int(bolt and not active),
     }
-    if not (pgo_supported and pgo and bolt):
-        expected["unpack"] = int(bolt)
-    for cmd,n in expected.items():
-        actual=sum(c["argv"][:1]==[cmd] for c in calls)
-        if actual!=n:
-            errors.append({"error":f"{cmd}: expected {n} invocation(s), got {actual}"})
+    for cmd, n in expected.items():
+        actual = sum(c["argv"][:1] == [cmd] for c in calls)
+        if actual != n:
+            errors.append({"error": f"{cmd}: expected {n} invocation(s), got {actual}"})
+    selection = {"manifest": str(manifest), "project": project, "llvm_version": llvm_version}
     for row in calls:
-        args=row.get("parsed",{})
+        args = row.get("parsed", {})
         match args.get("cmd"):
             case "pgo-prepare":
-                fields={"manifest":str(manifest),"project":project,"work":str(work/"pgo-profiles"),
-                        "profile":str(prof),"bolt_profile":str(fdata) if bolt else None}
-                expected_argv = ["pgo-prepare", str(manifest), project, fields["work"], str(prof)]
+                fields = {**selection, "work": str(work/"pgo-profiles"), "profile": str(prof),
+                          "bolt_profile": str(fdata) if bolt else None}
+                expected_argv = ["pgo-prepare", str(manifest), project, fields["work"], str(prof),
+                                 "--llvm-version", llvm_version]
                 if bolt:
                     expected_argv += ["--bolt-profile", str(fdata)]
                 if row["argv"] != expected_argv:
                     errors.append({"line":row["line"],"error":"profile argv differs from expected words",
                                    "argv":row["argv"],"expected_argv":expected_argv})
-            case "pgo-post":
-                fields={"enabled":pgo}
+            case "pgo-check-ninja" | "pgo-inventory" | "pgo-post":
+                fields = {**selection, "with_bolt": bolt}
             case "pipeline":
-                fields={"debug_symbols":project=="T"}
+                fields = {"debug_symbols": project == "T", "llvm_version": llvm_version if active else None,
+                          "pgo_project": project if active else None,
+                          "pgo_manifest": str(manifest) if active else None}
             case _:
                 continue
-        if any(args[k]!=v for k,v in fields.items()):
+        if any(args.get(k) != v for k, v in fields.items()):
             errors.append({"line":row["line"],"expected":fields,"actual":args,
                            "error":"parsed arguments differ from expected values"})
     return calls,errors
@@ -242,6 +248,7 @@ def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_na
     print(version,flush=True)
     parser = helper_parser(helper)
     spec_text = spec.read_text()
+    llvm_version = None if baseline_without_pgo else spec_version(spec)
     if baseline_without_pgo and re.search(r"(?m)^%bcond_[a-z_]+[ \t]+clang_pgo\b", spec_text):
         raise ValueError("baseline mode cannot be used when the spec defines clang_pgo")
     # The macro is defined late in the recipe. Expand it at EOF for inspection
@@ -267,9 +274,11 @@ def check(spec, helper, rpm_config, output, profile_name, bolt_name, manifest_na
             raise ValueError(f"{case}: rpmspec exited {p.returncode}: {p.stderr}")
         if p.stdout.count(POST_BEGIN)!=1 or p.stdout.count(POST_END)!=1:
             raise ValueError(f"{case}: missing expanded install-post boundaries")
-        calls, errors=parse_invocations(p.stdout,helper,parser,work,project,pgo,bolt,
-                                       spec.parent/profile_name,spec.parent/bolt_name,spec.parent/manifest_name,
-                                       pgo_supported=not baseline_without_pgo)
+        prof = re.sub(r"^[TD]-", project + "-", profile_name)
+        fdata = re.sub(r"^[TD]-", project + "-", bolt_name)
+        calls, errors = parse_invocations(p.stdout, helper, parser, work, project, pgo, bolt,
+                                          spec.parent/prof, spec.parent/fdata, spec.parent/manifest_name,
+                                          pgo_supported=not baseline_without_pgo, llvm_version=llvm_version)
         results[case]={"calls":calls,"errors":errors}
         print(f"{'FAIL' if errors else 'PASS'} {case} helper_calls={len(calls)}",flush=True)
         for e in errors:

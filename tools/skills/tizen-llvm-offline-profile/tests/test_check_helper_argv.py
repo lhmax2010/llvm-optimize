@@ -81,21 +81,38 @@ class HelperArguments(unittest.TestCase):
             for name in ("manifest","project","work","profile"):
                 prepare.add_argument(name)
             prepare.add_argument("--bolt-profile")
-            sub.add_parser("pgo-check-ninja")
-            sub.add_parser("pipeline").add_argument("--debug-symbols",action="store_true")
+            prepare.add_argument("--llvm-version", required=True)
+            for name in ("pgo-check-ninja", "pgo-post", "pgo-inventory"):
+                run = sub.add_parser(name)
+                for key in ("build", "manifest", "project"):
+                    run.add_argument(key)
+                run.add_argument("--llvm-version", required=True)
+                run.add_argument("--with-bolt", action="store_true")
+            pipeline = sub.add_parser("pipeline")
+            pipeline.add_argument("--debug-symbols", action="store_true")
+            for key in ("pgo-project", "pgo-manifest", "llvm-version"):
+                pipeline.add_argument("--" + key)
             sub.add_parser("post")
             manifest, pgo, fdata = [root/name for name in ("manifest","train.profdata.xz","train.fdata.xz")]
             launcher = f"python3 -B {helper} "
-            sample = [f'{launcher}pgo-prepare "{manifest}" T "$PWD/pgo-profiles" "{pgo}"{{sep}}--bolt-profile "{fdata}" || exit 1',
-                      launcher+"pgo-check-ninja",launcher+"pipeline --debug-symbols",launcher+"post"]
+            command_tail = f'"$PWD" "{manifest}" T --llvm-version 22.1.8 --with-bolt'
+            sample = [f'{launcher}pgo-prepare "{manifest}" T "$PWD/pgo-profiles" "{pgo}" --llvm-version 22.1.8{{sep}}--bolt-profile "{fdata}" || exit 1',
+                      launcher+"pgo-check-ninja "+command_tail, launcher+"pgo-check-ninja "+command_tail,
+                      launcher+"pgo-inventory "+command_tail, launcher+"pgo-post "+command_tail,
+                      launcher+f'pipeline --debug-symbols --pgo-project T --pgo-manifest "{manifest}" --llvm-version 22.1.8',
+                      launcher+"post"]
             for sep in ("", " "):
                 expanded = "\n".join(sample).replace("{sep}",sep)
-                calls, errors = parse_invocations(expanded,helper,parser,root,"T",True,True,pgo,fdata,manifest)
-                self.assertEqual(len(calls),4)
+                calls, errors = parse_invocations(expanded, helper, parser, root, "T", True, True,
+                                                  pgo, fdata, manifest, llvm_version="22.1.8")
+                self.assertEqual(len(calls), 7)
                 if not sep:
-                    self.assertIn("unrecognized arguments",errors[0]["error"])
+                    self.assertIn("unrecognized arguments", errors[0]["error"])
                 else:
-                    self.assertEqual(errors,[])
+                    self.assertEqual(errors, [])
+            _, errors = parse_invocations(expanded, helper, parser, root, "T", True, True,
+                                          pgo, fdata, manifest, llvm_version="22.1.9")
+            self.assertEqual(sum(e["error"] == "parsed arguments differ from expected values" for e in errors), 6)
             template = ('BOLT_WORK="$PWD/log area"\n'
                         f' bolt_checked "$bolt_stage" "$BOLT_WORK/log" {launcher}'
                         'run-step "$bolt_stage" "$BOLT_WORK/log" -- "$@"\n'

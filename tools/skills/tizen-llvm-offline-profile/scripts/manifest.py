@@ -15,20 +15,28 @@ def file_identity(path):
         return {"bytes": path.stat().st_size, "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
 
 
-def verify_asset(info, root):
-    root = Path(root).resolve(strict=True)
+def asset_fields(info, expected=None):
+    if not isinstance(info, dict) or info.keys() != {"file", "sha256", "xz_sha256", "bytes", "xz_bytes"}:
+        raise ValueError("invalid profile asset fields")
     name = info["file"]
-    if Path(name).name != name or not name.endswith(".xz"):
-        raise ValueError("asset must be an xz basename")
-    source = root / name
-    if source.is_symlink():
-        raise ValueError(f"asset is a symbolic link: {name}")
+    if (not isinstance(name, str) or Path(name).name != name or not name.endswith(".xz")
+            or (expected is not None and name != expected)):
+        raise ValueError("invalid profile asset filename")
     for key in ("sha256", "xz_sha256"):
-        if not re.fullmatch(r"[0-9a-f]{64}", info[key]):
+        if not isinstance(info[key], str) or not re.fullmatch(r"[0-9a-f]{64}", info[key]):
             raise ValueError(f"invalid asset digest: {key}")
     for key in ("bytes", "xz_bytes"):
         if type(info[key]) is not int or info[key] <= 0:
             raise ValueError(f"invalid asset size: {key}")
+    return name
+
+
+def verify_asset(info, root):
+    root = Path(root).resolve(strict=True)
+    name = asset_fields(info)
+    source = root / name
+    if source.is_symlink():
+        raise ValueError(f"asset is a symbolic link: {name}")
     if file_identity(source) != {"bytes": info["xz_bytes"], "sha256": info["xz_sha256"]}:
         raise ValueError(f"compressed profile identity mismatch: {name}")
     total = 0
@@ -49,35 +57,52 @@ def verify_asset(info, root):
         raise ValueError(f"uncompressed profile identity mismatch: {name}")
 
 
-def select(doc, project, pgo, bolt, *, allow_unqualified=False):
-    statuses = ("READY", "UNQUALIFIED") if allow_unqualified else ("READY",)
-    if doc.get("format") != 1 or doc.get("status") not in statuses:
-        raise ValueError("unsupported, unqualified or PLACEHOLDER manifest")
+def version_value(value):
+    return isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value) is not None
+
+
+def spec_version(path):
+    match = re.search(r"(?m)^Version:[ \t]+([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$", path.read_text())
+    if not match:
+        raise ValueError("LLVM spec needs a literal Version field")
+    return match[1]
+
+
+def select(doc, project, pgo, bolt, *, llvm_version):
     if project not in ("T", "D") or type(pgo) is not bool or type(bolt) is not bool:
         raise ValueError("invalid project or switch value")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", doc["llvm_version"]):
-        raise ValueError("invalid LLVM version")
-    rows = {}
-    for row in doc["profiles"]:
-        key = row["project"], row["pgo"], row["bolt"]
-        if key[0] not in ("T", "D") or key[1] is not True or type(key[2]) is not bool:
-            raise ValueError("invalid mapping key")
-        if key in rows:
-            raise ValueError("duplicate profile mapping")
-        if row.get("status", doc["status"]) != doc["status"]:
-            raise ValueError("profile row status differs from the document status")
-        if not row.get("profdata") or bool(row.get("bolt_profile")) != key[2]:
-            raise ValueError("invalid mapping assets")
-        rows[key] = row
     if not pgo:
         return {"baseline": True} if bolt else None
+    if not isinstance(doc, dict) or not version_value(doc.get("llvm_version")):
+        raise ValueError("missing or invalid llvm_version in llvm-profiles.manifest")
+    if doc["llvm_version"] != llvm_version:
+        raise ValueError(f"manifest LLVM {doc['llvm_version']} does not match package LLVM {llvm_version}")
+    if doc.keys() != {"format", "llvm_version", "profiles"}:
+        raise ValueError("unexpected profile manifest fields")
+    if type(doc["format"]) is not int or doc["format"] != 1 or not isinstance(doc["profiles"], list):
+        raise ValueError("unsupported manifest format or profile list")
+    rows = {}
+    for row in doc["profiles"]:
+        if (not isinstance(row, dict) or row.get("project") not in ("T", "D")
+                or row.get("pgo") is not True or type(row.get("bolt")) is not bool):
+            raise ValueError("invalid mapping key")
+        key = row["project"], True, row["bolt"]
+        if key in rows:
+            raise ValueError("duplicate profile mapping")
+        fields = {"project", "pgo", "bolt", "profdata"} | ({"bolt_profile"} if row["bolt"] else set())
+        if row.keys() != fields:
+            raise ValueError("unexpected profile mapping fields")
+        asset_fields(row["profdata"], f"{row['project']}-clang.profdata.xz")
+        if row["bolt"]:
+            asset_fields(row["bolt_profile"], f"{row['project']}-clang.fdata.xz")
+        rows[key] = row
     if (project, pgo, bolt) not in rows:
         raise ValueError("missing profile mapping")
     return rows[project, pgo, bolt]
 
 
-def validate(doc, root, project, pgo, bolt, *, allow_unqualified=False):
-    row = select(doc, project, pgo, bolt, allow_unqualified=allow_unqualified)
+def validate(doc, root, project, pgo, bolt, *, llvm_version):
+    row = select(doc, project, pgo, bolt, llvm_version=llvm_version)
     if pgo:
         for field in ("profdata", "bolt_profile"):
             if field in row:
@@ -97,20 +122,21 @@ def pack(source, dest):
     return result
 
 
-def generate(root, project, llvm_version, profdata, fdata, provenance):
+def generate(root, project, llvm_version, profdata, fdata):
     if project not in ("T", "D"):
         raise ValueError("invalid project")
+    if not version_value(llvm_version):
+        raise ValueError("invalid LLVM version")
     pg = pack(Path(profdata), root / (project + "-clang.profdata.xz"))
     bolt = pack(Path(fdata), root / (project + "-clang.fdata.xz"))
     doc = {
-        "format": 1, "status": "UNQUALIFIED", "llvm_version": llvm_version,
-        "provenance": provenance,
+        "format": 1, "llvm_version": llvm_version,
         "profiles": [
             {"project": project, "pgo": True, "bolt": False, "profdata": pg},
             {"project": project, "pgo": True, "bolt": True, "profdata": pg, "bolt_profile": bolt},
         ],
     }
-    validate(doc, root, project, True, True, allow_unqualified=True)
+    validate(doc, root, project, True, True, llvm_version=llvm_version)
     with (root / "llvm-profiles.manifest").open("x", encoding="utf-8") as stream:
         json.dump(doc, stream, indent=2)
         stream.write("\n")
@@ -125,22 +151,22 @@ def main():
     check.add_argument("--project", choices=["T", "D"], required=True)
     for switch in ("pgo", "bolt"):
         check.add_argument("--" + switch, choices=["on", "off"], required=True)
-    check.add_argument("--allow-unqualified", action="store_true")
+    check.add_argument("--llvm-version", required=True)
     create = sub.add_parser("generate")
     create.add_argument("--output", type=Path, required=True)
     create.add_argument("--project", choices=["T", "D"], required=True)
     create.add_argument("--llvm-version", required=True)
-    for field in ("profdata", "fdata", "provenance"):
+    for field in ("profdata", "fdata"):
         create.add_argument("--" + field, type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.action == "generate":
             doc = generate(args.output, args.project, args.llvm_version, args.profdata,
-                           args.fdata, json.loads(args.provenance.read_text(encoding="utf-8")))
+                           args.fdata)
         else:
             doc = validate(json.loads(args.manifest.read_text(encoding="utf-8")),
                            args.manifest.parent, args.project, args.pgo == "on", args.bolt == "on",
-                           allow_unqualified=args.allow_unqualified)
+                           llvm_version=args.llvm_version)
         print(json.dumps(doc, indent=2))
     except (KeyError, TypeError, ValueError, OSError, lzma.LZMAError) as error:
         parser.exit(1, f"STOP: {error}\n")

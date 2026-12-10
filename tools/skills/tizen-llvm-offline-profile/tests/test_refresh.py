@@ -73,10 +73,61 @@ class RefreshTests(unittest.TestCase):
                 self.assertEqual([row['stage'] for row in plan['stages']], list(refresh.STAGES))
                 self.assertIn('--thread-count=1', json.dumps(plan['stages'][5]))
                 self.assertIn('-stale-threshold=5', json.dumps(plan['stages'][6]))
-                self.assertEqual(workflow.integrate(True)['manifest_status'], 'UNQUALIFIED')
+                self.assertEqual(workflow.integrate(True)['projects'], ['T', 'D'])
                 self.assertEqual(workflow.verify(True)['argv_cases'], 8)
                 self.assertEqual(workflow.history['events'], [])
         self.assertFalse((self.root / 'state').exists())
+
+    def test_integration_requires_both_pairs_and_rolls_back_on_failed_verification(self):
+        site = self.site()
+        workflow = refresh.Workflow(site, 'T')
+        repository = self.root / 'T-repo'
+        pkg = repository / 'packaging'
+        pkg.mkdir(parents=True)
+        spec = pkg / 'llvm.spec'
+        spec.write_text("Name: llvm\nVersion: 22.1.8\n" + "\n".join(
+            f"Source{number}: {project}-clang.{kind}.xz"
+            for number, (project, kind) in enumerate([
+                ("T", "profdata"), ("T", "fdata"), ("D", "profdata"), ("D", "fdata")], 1202)))
+        old = pkg / 'llvm-profiles.manifest'
+        old.write_text('previous manifest\n')
+        old_asset = pkg / 'T-clang.profdata.xz'
+        old_asset.write_bytes(b'previous asset')
+        refresh.git(repository, 'init', '-q')
+        refresh.git(repository, 'config', '--local', 'user.name', 'Test Maintainer')
+        refresh.git(repository, 'config', '--local', 'user.email', 'test@example.invalid')
+        refresh.git(repository, 'add', '--', 'packaging')
+        refresh.git(repository, 'commit', '-m', 'Stage package inputs')
+        head = refresh.git(repository, 'rev-parse', 'HEAD')
+        for project in ('T', 'D'):
+            flow = refresh.Workflow(site, project)
+            flow.output.mkdir()
+            pg, bolt = flow.output/'clang.profdata', flow.output/'clang.fdata'
+            pg.write_bytes(f'{project} profile'.encode())
+            bolt.write_bytes(f'{project} bolt'.encode())
+            manifest.generate(flow.output, project, '22.1.8', pg, bolt)
+        d_manifest = self.root/'D-output/llvm-profiles.manifest'
+        d_doc = pgo_pair.read(d_manifest)
+        put(d_manifest, {**d_doc, 'llvm_version': '22.1.7'})
+        with patch.object(refresh.RefreshPipeline, 'checkpoint', return_value=True):
+            with self.assertRaisesRegex(ValueError, 'does not match package LLVM'):
+                workflow.integrate(False)
+            self.assertEqual(refresh.git(repository, 'status', '--porcelain'), '')
+            put(d_manifest, d_doc)
+            with patch.object(workflow, 'verify', side_effect=RuntimeError('fixture failed verification')):
+                with self.assertRaisesRegex(RuntimeError, 'fixture failed verification'):
+                    workflow.integrate(False)
+            self.assertEqual(refresh.git(repository, 'status', '--porcelain'), '')
+            self.assertEqual(refresh.git(repository, 'rev-parse', 'HEAD'), head)
+            self.assertEqual(old.read_text(), 'previous manifest\n')
+            self.assertEqual(old_asset.read_bytes(), b'previous asset')
+            with patch.object(workflow, 'verify', return_value={'status':'PASS'}):
+                result = workflow.integrate(False)
+            self.assertEqual(result['status'], 'PASS')
+            self.assertEqual(refresh.git(repository, 'rev-parse', 'HEAD^'), head)
+            self.assertEqual(set(pgo_pair.read(old)), {'format', 'llvm_version', 'profiles'})
+            for project in ('T', 'D'):
+                manifest.validate(pgo_pair.read(old), pkg, project, True, True, llvm_version='22.1.8')
 
     def test_checkpoint_and_state_resume_rehash_artifacts(self):
         site = self.site()
@@ -164,13 +215,13 @@ class RefreshTests(unittest.TestCase):
         pg, bolt = self.root / 'clang.profdata', self.root / 'clang.fdata'
         pg.write_bytes(b'fixture PGO')
         bolt.write_bytes(b'fixture BOLT')
-        doc = manifest.generate(self.root, 'T', '22.1.8', pg, bolt, {})
+        doc = manifest.generate(self.root, 'T', '22.1.8', pg, bolt)
         with self.assertRaisesRegex(ValueError, 'missing profile mapping'):
-            manifest.select(doc, 'D', True, True, allow_unqualified=True)
-        manifest.validate(doc, self.root, 'T', True, True, allow_unqualified=True)
+            manifest.select(doc, 'D', True, True, llvm_version='22.1.8')
+        manifest.validate(doc, self.root, 'T', True, True, llvm_version='22.1.8')
         (self.root / 'T-clang.fdata.xz').write_bytes(b'corrupt')
         with self.assertRaises(ValueError):
-            manifest.validate(doc, self.root, 'T', True, True, allow_unqualified=True)
+            manifest.validate(doc, self.root, 'T', True, True, llvm_version='22.1.8')
 
 
 if __name__ == '__main__':

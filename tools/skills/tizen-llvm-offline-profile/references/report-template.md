@@ -32,13 +32,13 @@ Copy this template once per run and include one row per project and stage. Use I
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | | | | | | | | | |
 
-| Project or QB | Ninja gate | Seconds | Workers | Ninja calls | Seconds remaining of 120 | Violations |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| | Before build / after BOLT reconfiguration | | | | | |
+| Project or QB | Ninja gate | Seconds | Workers | Ninja calls | Budget s | Seconds remaining | Violations |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| | Before build / after BOLT reconfiguration | | | | | | |
 
 ## Qualification
 
-- Static checks, manifest state, READY tree, selected project and verified hashes
+- Static checks, manifest LLVM version, spec Version, candidate tree, selected project and verified hashes
 - QB ID, source commit, snapshot, extra changes, LLVM and downstream package status by architecture
 - ARM acceleration patchelf version and worker evidence
 - Benchmark corpus identity, CPU results with uncertainty, object byte comparison and status

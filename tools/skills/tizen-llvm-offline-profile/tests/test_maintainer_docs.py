@@ -129,6 +129,12 @@ class MaintainerDocsTests(unittest.TestCase):
             log.write_text(before.replace('43.125','120.125'))
             with self.assertRaisesRegex(RuntimeError,'driver gate'):
                 refresh.product_gate_receipt(log)
+            extended = before.replace('"seconds":43.125', '"seconds":250,"budget_seconds":300')
+            log.write_text(extended)
+            self.assertEqual(refresh.product_gate_receipt(log)['PGO_NINJA_TIMING'][0]['seconds'], 250)
+            log.write_text(extended.replace('250', '301'))
+            with self.assertRaisesRegex(RuntimeError,'driver gate'):
+                refresh.product_gate_receipt(log)
 
     def test_native_reconfigure_preserves_configured_projects(self):
         seed={'LLVM_ENABLE_PROJECTS':'clang;lld;openmp','CMAKE_HOME_DIRECTORY':'/pinned/llvm'}
@@ -163,11 +169,11 @@ class MaintainerDocsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare_host.schedule_recipe(package,instrument=True)
 
-    def test_manifest_rejects_disagreeing_row_and_embedded_placeholders(self):
-        pair={'format':1,'llvm_version':'22.1.8','status':'UNQUALIFIED','profiles':[
+    def test_manifest_rejects_development_rows_and_embedded_placeholders(self):
+        pair={'format':1,'llvm_version':'22.1.8','profiles':[
             {'project':'T','pgo':True,'bolt':False,'status':'READY','profdata':{'file':'T-clang.profdata.xz'}}]}
-        with self.assertRaisesRegex(ValueError,'row status'):
-            manifest.select(pair,'T',True,False,allow_unqualified=True)
+        with self.assertRaisesRegex(ValueError,'unexpected profile mapping fields'):
+            manifest.select(pair,'T',True,False,llvm_version='22.1.8')
         with TemporaryDirectory() as directory:
             work=Path(directory)
             raw=(work/'fdata')

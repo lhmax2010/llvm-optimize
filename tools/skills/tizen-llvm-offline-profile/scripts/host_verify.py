@@ -617,25 +617,26 @@ class Host:
             cells = [str(match.get(field, NOT_RUN)) for field in ('N', 'M', 'S', 'U', 'Q')]
             cells += [f'{100 * match[field]:.6f}' if field in match else NOT_RUN for field in ('R', 'S_over_N')]
             lines.append(f'| {project} | ' + ' | '.join([*cells, NOT_RUN]) + ' |')
-        lines.extend(('', '| Project | Ninja gate | Seconds | Workers | Ninja calls | Seconds remaining of 120 | Violations |',
-                      '| --- | --- | ---: | ---: | ---: | ---: | ---: |'))
+        lines.extend(('', '| Project | Ninja gate | Seconds | Workers | Ninja calls | Budget s | Seconds remaining | Violations |',
+                      '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |'))
         for project, (output, _) in collected.items():
             for stage, name, label in (('pgo-build', 'product-pgo-gates.json', 'G4 before build'),
                                        ('bolt-tools-relink', 'product-ninja-after-reconfigure.json', 'G5 reconfiguration')):
                 receipt = self.receipt(output, stage, name)
                 timing = next(iter(receipt.get('PGO_NINJA_TIMING', [])), {})
                 check = next(iter(receipt.get('PGO_NINJA_CHECK', [])), {})
-                remaining = f'{120 - timing["seconds"]:.3f}' if 'seconds' in timing else NOT_RUN
+                budget = timing.get('budget_seconds', 120) if timing else NOT_RUN
+                remaining = f'{budget - timing["seconds"]:.3f}' if 'seconds' in timing else NOT_RUN
                 lines.append(f'| {project} | {label} | {timing.get("seconds", NOT_RUN)} | '
                              f'{timing.get("workers", NOT_RUN)} | {timing.get("ninja_calls", NOT_RUN)} | '
-                             f'{remaining} | {check.get("violation_count", NOT_RUN)} |')
+                             f'{budget} | {remaining} | {check.get("violation_count", NOT_RUN)} |')
         lines += ['', '## Qualification and diagnostics', '']
         for project, (output, manifest) in collected.items():
-            provenance = manifest.get('provenance', {})
+            provenance = self.optional_json(output/'provenance.json')
             runtime = self.receipt(output, 'pgo-build', 'product-pgo-gates.json')
             loader = self.receipt(output, 'bolt-tools-relink', 'in-root-loader.json')
             lines.extend((
-                f'- {project} manifest: {manifest.get("status", NOT_RUN)}',
+                f'- {project} manifest LLVM version: {manifest.get("llvm_version", NOT_RUN)}',
                 f'- {project} training warnings: {provenance.get("instrumentation_warnings", NOT_RUN)}',
                 f'- {project} runtime audit: {runtime.get("PGO_RUNTIME_CHECK", NOT_RUN)}',
                 f'- {project} in-root loader: {loader or NOT_RUN}',

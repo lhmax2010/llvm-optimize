@@ -1,9 +1,20 @@
-# Profile manifest and Source files
+# Profile manifest schema
 
-`llvm-profiles.manifest` format 1 contains `llvm_version`, a document `status` and `profiles` rows keyed by `project`, `pgo`, and `bolt`. A project has a PGO-only row and a PGO+BOLT row. Both reference that project's profdata and only the combined row references its fdata. Each asset records the compressed name, byte length and SHA256, and the uncompressed byte length and SHA256. A row declaring its own status must agree with the document status.
+The release manifest contains three document fields. `format` is the integer
+`1`, `llvm_version` is the LLVM version that generated both profile pairs,
+and `profiles` is the mapping array. The spec passes its own `Version` to
+the helper. A mismatch stops a selected PGO build before CMake and points to
+the refresh workflow and the explicit PGO switch.
 
-Ship `T-clang.profdata.xz`, `T-clang.fdata.xz`, `D-clang.profdata.xz`, and `D-clang.fdata.xz` as separate Sources. Preserve the established Source numbering on the target baseline. Retain per-project build identity, pinned snapshot, ordered training arguments, tool versions and hashes, BOLT input identity, and gate receipts as provenance. A profile pair belongs to the project and compiler that generated it.
+A mapping has `project` (`T` or `D`), `pgo` (`true`), `bolt` (a Boolean),
+and `profdata`. Only a BOLT-enabled row has `bolt_profile`. Each asset gives
+its `file`, expanded `bytes` and `sha256`, and compressed `xz_bytes` and
+`xz_sha256`. Use both rows for each project. Their profdata identities must
+agree. Ship `T-clang.profdata.xz`, `T-clang.fdata.xz`,
+`D-clang.profdata.xz`, and `D-clang.fdata.xz` as separate Sources.
 
-The generator emits `UNQUALIFIED`. The production reader accepts `READY`; the QB-only reader can also accept `UNQUALIFIED`. Duplicate mappings, missing selected rows, placeholders and digest or length mismatches are errors in both modes. The unsupported-toolchain fallback occurs before any profile is read.
-
-Use the generated pairs together with the [qualification checks](qualification.md). Change the document status and any explicit row status only after qualification. Squash that promotion into the release commit when preparing a patch set.
+Unknown document, mapping, and asset fields fail validation so development
+metadata cannot enter the package schema. Preserve generation details,
+training warnings, gate results and qualification in the separate
+`provenance.json` receipt and maintainer report. The non-PGO path skips
+manifest selection and validation.

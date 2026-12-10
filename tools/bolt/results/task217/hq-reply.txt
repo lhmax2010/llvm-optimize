@@ -1,0 +1,27 @@
+PS2 keeps the release manifest limited to the generating LLVM version,
+profile mappings, and asset identities. The package compares that LLVM
+version with its own Version before CMake. Update both profiles when
+upgrading LLVM, or disable PGO for that build. This revision can be used
+directly for package verification.
+
+The Toolchain and Base-Dev builds passed three-architecture package and
+downstream checks. Both x86_64 builds passed the two driver checks, the
+runtime audit, the BOLT stale gate, and the strip layout check.
+Toolchain: https://quickbuild.tizen.org/build/1254245
+Base-Dev: https://quickbuild.tizen.org/build/1254243
+The Toolchain benchmark used 17-20% less compiler CPU time than the
+unoptimized variant and about 4% less than BOLT alone, with byte-identical
+object files. Base-Dev benchmark results are pending.
+
+All 826 value-counter warnings were recorded during the instrumented
+build. The subsequent training stage recorded zero warnings. The merge
+receipt lists exactly the 23 training raw profiles, and the resulting
+SHA256 matches the published Toolchain profdata. Those build-stage
+warnings did not enter the released profile.
+
+The logged Toolchain and Base-Dev project lists omit libc++ and
+libc++abi and disable LLVM tests. The worker logs show no TSan, MSan,
+or fuzzer libc++ child build. PS2 retains the existing Ninja graph
+coverage and raises its time budget to 300 seconds.
+
+PS2 package verification: <PS2 QB>

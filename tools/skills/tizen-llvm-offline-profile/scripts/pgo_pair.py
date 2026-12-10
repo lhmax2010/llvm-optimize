@@ -219,6 +219,7 @@ class Pipeline:
         self.cfg, self.root = cfg, absolute(output)
         self.paths = {key: str(absolute(value)) for key, value in cfg["paths"].items()}
         self.paths["project"] = cfg["project"]
+        self.paths["llvm_version"] = cfg["llvm_version"]
         self.paths["output"] = str(self.root)
         self.paths["profdata"] = str(self.root / "clang.profdata")
         self.rows = targets(rows, self.paths)
@@ -345,7 +346,7 @@ class Pipeline:
             "write-manifest": [self.action([sys.executable, str(Path(__file__).with_name("manifest.py")), "generate",
                                           "--output", str(self.root), "--project", self.cfg["project"],
                                           "--llvm-version", self.cfg["llvm_version"], "--profdata", str(self.profdata),
-                                          "--fdata", str(self.fdata), "--provenance", str(self.root / "provenance.json")])],
+                                          "--fdata", str(self.fdata)])],
         }
         return mapping
 
@@ -378,7 +379,7 @@ class Pipeline:
                                       "planning_lower_bound_gib_including_reserve": 125.626},
                 "notes": ["Pattern operands describe inventoried files and are never passed to a shell.",
                           "Stage checkpoints are validated by content identity before reuse.",
-                          "PGO match remains UNKNOWN. Final package qualification is separate."]}
+                          "Package and benchmark qualification are recorded separately."]}
 
     def admit(self, selected=(), available=None):
         start = time.monotonic()
@@ -612,7 +613,7 @@ class Pipeline:
                 total["violation_count"] += result["violation_count"]
                 violations.extend({"graph": str(ninja), **item} for item in result["violations"])
             report = attempt / "ninja-gate.json"
-            save(report, {**total, "violations": violations, "pgo_match": "UNKNOWN"})
+            save(report, {**total, "violations": violations})
             if violations:
                 raise RuntimeError(f'Ninja PGO check found {len(violations)} violation(s); see {report}')
             if not total["main"] or not total["runtime"]:
@@ -655,10 +656,10 @@ class Pipeline:
         provenance = {"source_identity": read(self.root / "source-identity.json"), "training": self.rows,
                       "tools": {**read(self.root / "ir-tools.json"), **read(self.root / "bolt-tools.json")},
                       "bolt_input": file_identity(self.bolt_input), "bolt_runtime": file_identity(self.bolt_runtime),
-                      "bolt_match": read(self.root / "bolt-match.json"), "pgo_match": "UNKNOWN",
+                      "bolt_match": read(self.root / "bolt-match.json"),
                       "instrumentation_warnings": warnings}
         save(self.root / "provenance.json", provenance)
-        manifest = generate(self.root, self.cfg["project"], self.cfg["llvm_version"], self.profdata, self.fdata, provenance)
+        manifest = generate(self.root, self.cfg["project"], self.cfg["llvm_version"], self.profdata, self.fdata)
         return [self.root / "llvm-profiles.manifest", self.root / "provenance.json",
                 self.root / manifest["profiles"][1]["bolt_profile"]["file"],
                 self.root / manifest["profiles"][1]["profdata"]["file"]]
@@ -785,7 +786,7 @@ class Pipeline:
                                                              "attempt": str(attempt), "artifacts": artifacts})
                     row["status"] = "PASS"
                 all_complete = all(self.checkpoint(name) for name in STAGES)
-                self.status["status"] = "UNQUALIFIED" if all_complete else "PARTIAL"
+                self.status["status"] = "COMPLETE" if all_complete else "PARTIAL"
             except (RuntimeError, OSError, TypeError, ValueError, KeyError, KeyboardInterrupt) as error:
                 self.status["reason"] = str(error) or type(error).__name__
                 if "watchdog" in self.status:

@@ -199,11 +199,7 @@ def substitute(value, workspace):
 def configure(workspace, name, email, t, d):
     source=workspace/'source'
     sha=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
-    recipe=(source/'packaging/llvm.spec').read_text()
-    version=re.search(r'(?m)^Version:\s+([0-9]+\.[0-9]+\.[0-9]+)\s*$',recipe)
-    if not version:
-        raise ValueError('LLVM spec needs a literal Version field')
-    version=version[1]
+    version=manifest.spec_version(source/'packaging/llvm.spec')
     site=substitute(json.loads((SKILL/'refresh.example.json').read_text()),workspace)
     site['identity']=[name,email]
     for project,snapshot in (('T',t),('D',d)):
@@ -286,23 +282,20 @@ def stage_ir(checkout):
     return {'checkout':str(checkout),'instrumentation':'IR'}
 
 
-def stage_profile(checkout, project, profdata):
+def stage_profile(checkout, project, profdata, llvm_version=None):
     """Install one temporary PGO-only Source in the private G4 checkout."""
     git=scratch_git(checkout,'g4')
     package=checkout/'packaging'
     selection=package/'llvm-profiles.manifest'
-    doc=json.loads(selection.read_text())
-    match=manifest.select(doc,project,True,False,allow_unqualified=True)
+    version=manifest.spec_version(package/'llvm.spec')
+    if llvm_version is not None and version != llvm_version:
+        raise ValueError('G4 recipe Version differs from the generation version')
     with tempfile.TemporaryDirectory(dir=package,prefix='.g4-profile-') as tmp:
         staged=Path(tmp)/f'{project}-clang.profdata.xz'
         identity=manifest.pack(profdata,staged)
         files=schedule_recipe(package)
-        match['profdata']=identity
-        doc['profiles']=[row for row in doc['profiles'] if row['project']!=project or not row['bolt']]
-        doc['status']='READY'
-        for row in doc['profiles']:
-            if 'status' in row:
-                row['status']='READY'
+        doc={'format':1, 'llvm_version':version,
+             'profiles':[{'project':project,'pgo':True,'bolt':False,'profdata':identity}]}
         staged.replace(package/staged.name)
     write_json(selection,doc)
     subprocess.run(git+['add','--',*files,str(selection),str(package/identity['file'])],check=True)
@@ -332,6 +325,7 @@ def argument_parser():
     profile.add_argument('--checkout',type=Path,required=True)
     profile.add_argument('--project',choices=PROJECTS,required=True)
     profile.add_argument('--profdata',type=Path,required=True)
+    profile.add_argument('--llvm-version')
     return cli
 
 
@@ -348,7 +342,7 @@ def main():
         elif args.command=='stage-ir':
             result=stage_ir(args.checkout.resolve())
         else:
-            result=stage_profile(args.checkout.resolve(),args.project,args.profdata.resolve())
+            result=stage_profile(args.checkout.resolve(),args.project,args.profdata.resolve(),args.llvm_version)
         print(json.dumps(result,indent=2))
     except (RuntimeError,OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
         parser.exit(1,f'STOP: {error}\n')

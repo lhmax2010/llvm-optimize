@@ -20,7 +20,7 @@ python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --pro
 | G5 BOLT tools and relink | Post-reconfigure Ninja gate, relocatable input, tool and loader receipts | Depends on reusable G4 objects |
 | G6 BOLT training and merge | Single-threaded instrumentation, 23 inputs and merged clang.fdata | About six minutes in a measured Base-Dev run |
 | G7 BOLT match | Rewritten Clang and N/M/S/U/Q, R and S/N | A few minutes |
-| G8 stage the pair | XZ assets, provenance and UNQUALIFIED manifest | A few minutes |
+| G8 stage the pair | XZ assets, version-bound manifest and separate provenance receipt | A few minutes |
 
 Planning estimates exclude downloads and admission waits. Preserve G4 until relink and packaging replay have completed. See [resource admission](../../tools/skills/tizen-llvm-offline-profile/references/resource-budget.md), [the build gates](../../tools/skills/tizen-llvm-offline-profile/references/gates.md) and [common failures](../../tools/skills/tizen-llvm-offline-profile/references/common-failures.md).
 
@@ -32,18 +32,21 @@ done
 
 ## Integrate and qualify
 
-Use a clean local integration checkout with both projects' Source declarations. Each command integrates one independently generated pair while preserving the other project's rows. Review the resulting combined manifest and the selected Source identities before QA. Keep the generated manifest UNQUALIFIED until product qualification.
+Use a clean local integration checkout with both projects' Source declarations.
+Generate both independent pairs for the same LLVM version, then integrate them
+together. The integrating project selects the packaging replay evidence.
+The spec compares its Version with the manifest LLVM version before CMake.
+After a version update, regenerate both pairs or explicitly disable PGO for
+that build. The version failure is an intentional refresh reminder.
 
 ```sh
-for project in T D; do
-  python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" integrate --project "$project"
-done
+python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" integrate --project T
 for project in T D; do
   python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" verify --project "$project"
 done
 ```
 
-Verification expands the spec for three architectures, tests the profile selection and helper argv, checks asset hashes, runs the configured helper suite and replays packaging after BOLT. Use the [qualification reference](../../tools/skills/tizen-llvm-offline-profile/references/qualification.md) for the QB-only status exception, package and tuning checks, and the combined release and READY upload. Use [project and snapshot rules](../../tools/skills/tizen-llvm-offline-profile/references/per-project.md) to pick the correct QB inputs. Keep the same Gerrit Change-Id for subsequent patch sets.
+Verification expands the spec for three architectures, tests the profile selection and helper argv, checks asset hashes, runs the configured helper suite and replays packaging after BOLT. Use the [qualification reference](../../tools/skills/tizen-llvm-offline-profile/references/qualification.md) for direct QB of the integration revision and for recording package and benchmark qualification. Use [project and snapshot rules](../../tools/skills/tizen-llvm-offline-profile/references/per-project.md) to pick the correct QB inputs. Keep the same Gerrit Change-Id for subsequent patch sets.
 
 ## Hand off
 
