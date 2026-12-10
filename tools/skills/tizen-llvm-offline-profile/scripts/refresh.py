@@ -3,7 +3,7 @@
 
 import argparse
 import configparser
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -47,6 +47,22 @@ def admission(stage, available, disk, page=4096, *, memory_ceiling_gib=20):
     return {'admitted': cap >= floor * GIB and disk >= required, 'memory_max': cap,
             'memory_floor': floor * GIB, 'memory_available': available, 'disk_available': disk,
             'disk_required': required, 'jobs': jobs, 'thinlto_jobs': jobs, 'link_jobs': 1}
+
+
+WAIT_SECONDS = 600
+
+
+def report_wait(stage, settings, retry_memory):
+    reasons = []
+    if settings['memory_max'] < settings['memory_floor']:
+        reasons.append(f"MemoryMax {settings['memory_max']} below {settings['memory_floor']} bytes")
+    if settings['disk_available'] < settings['disk_required']:
+        reasons.append(f"free disk {settings['disk_available']} below {settings['disk_required']} bytes")
+    if retry_memory and settings['memory_available'] <= retry_memory:
+        reasons.append(f'MemAvailable must exceed {retry_memory} bytes after the OOM')
+    next_check = datetime.now(timezone.utc) + timedelta(seconds=WAIT_SECONDS)
+    print(f'WAIT {stage}: {"; ".join(reasons)}. Next check: {next_check.isoformat(timespec="seconds")}',
+          file=sys.stderr, flush=True)
 
 
 def changes(before, after, failed):
@@ -383,7 +399,7 @@ class Workflow:
             if product.exists():
                 product.rename(keep / f'{i}-{product.name}')
 
-    def generate(self):
+    def generate(self, on_wait=None):
         self.preflight(False)
         self.work.mkdir(parents=True, exist_ok=True)
         self.output.parent.mkdir(parents=True, exist_ok=True)
@@ -412,7 +428,9 @@ class Workflow:
                         if not waiting:
                             self.transition(stage, 'WAITING', allocation=settings, retry_after=retry_memory)
                             waiting = True
-                        time.sleep(600)
+                        if on_wait is not None:
+                            on_wait(stage, settings, retry_memory)
+                        time.sleep(WAIT_SECONDS)
                         continue
                     self.transition(stage, 'RUNNING', attempt=attempt, allocation=settings)
                     status, log = self.run_unit(stage, settings, attempt)
@@ -424,7 +442,8 @@ class Workflow:
                         self.clean_retry(stage)
                         attempt, waiting = 2, False
                         continue
-                    self.transition(stage, status if status != 'OOM' else 'STOP', log=str(log), attempt=attempt)
+                    self.transition(stage, status if status != 'OOM' else 'STOP', log=str(log), attempt=attempt,
+                                    disk_after=shutil.disk_usage(self.workspace).free)
                     cleanup = self.contract.get('watchdog_cleanup', {}).get(stage)
                     if status == 'INTERRUPTED' and cleanup and stage in HEAVY:
                         path = scoped(self.workspace, cleanup)
@@ -561,6 +580,8 @@ def argument_parser():
         command = sub.add_parser(name)
         command.add_argument('--project', choices=('T', 'D'), required=True)
         command.add_argument('--dry-run', action='store_true')
+        if name == 'generate':
+            command.add_argument('--show-wait', action='store_true')
         if name == '_worker':
             command.add_argument('stage', choices=STAGES)
             command.add_argument('allocation', type=Path)
@@ -579,7 +600,7 @@ def main():
                 args.error('--config is required for this subcommand')
             workflow = Workflow(opts.config, opts.project)
             if opts.action == 'generate':
-                result = workflow.plan() if opts.dry_run else workflow.generate()
+                result = workflow.plan() if opts.dry_run else workflow.generate(report_wait if opts.show_wait else None)
             elif opts.action == 'report':
                 result = workflow.history
             elif opts.action == '_worker':

@@ -12,6 +12,7 @@ SKILL = Path(__file__).resolve().parents[1]
 REPO = SKILL.parents[2]
 sys.path.insert(0, str(SKILL/'scripts'))
 import g5_native
+import host_verify
 import manifest
 import prepare_host
 import refresh
@@ -47,6 +48,19 @@ class MaintainerDocsTests(unittest.TestCase):
                          {'check','preflight','generate','integrate','verify','report'})
         self.assertEqual({action for script,action in parsed if script=='prepare_host.py'},
                          {'training','snapshot','configure'})
+
+    def test_quick_path_is_the_same_and_has_three_parseable_commands(self):
+        excerpts = []
+        for doc in (SKILL/'SKILL.md', SKILL/'references/new-host.md'):
+            quick = re.search(r'## Quick path\n\n```sh\n(.*?)```', doc.read_text(), re.S)[1]
+            lines = quick.strip().splitlines()
+            self.assertEqual(len(lines), 3)
+            commands = [re.search(r'python3 -B "\$WORKSPACE/host_verify.py" (.*)', line)[1] for line in lines]
+            parsed = [host_verify.argument_parser().parse_args(shlex.split(command.replace('$PROJECT', 'T')))
+                      for command in commands]
+            self.assertEqual([args.command for args in parsed], ['setup', 'dryrun', 'run'])
+            excerpts.append(quick)
+        self.assertEqual(excerpts[0], excerpts[1])
 
     def test_examples_render_both_native_plans(self):
         with TemporaryDirectory() as directory:

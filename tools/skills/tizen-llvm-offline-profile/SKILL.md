@@ -5,6 +5,16 @@ description: Regenerate and qualify independent Clang PGO and BOLT profile pairs
 
 # Refresh the Tizen Clang profile pairs
 
+## Quick path
+
+```sh
+mkdir -p -- "$WORKSPACE" && (test -s "$WORKSPACE/host_verify.py" || (curl -fsSL https://raw.githubusercontent.com/lhmax2010/llvm-optimize/bolt-v4/tools/skills/tizen-llvm-offline-profile/scripts/host_verify.py -o "$WORKSPACE/host_verify.py.part" && mv -- "$WORKSPACE/host_verify.py.part" "$WORKSPACE/host_verify.py")) && python3 -B "$WORKSPACE/host_verify.py" setup --workspace "$WORKSPACE" --llvm-source "$LLVM_SOURCE" --llvm-revision "$LLVM_REVISION" --t-snapshot "$T_SNAPSHOT" --d-snapshot "$D_SNAPSHOT" --name "$MAINTAINER_NAME" --email "$MAINTAINER_EMAIL"
+python3 -B "$WORKSPACE/host_verify.py" dryrun --workspace "$WORKSPACE"
+python3 -B "$WORKSPACE/host_verify.py" run --workspace "$WORKSPACE" --project "$PROJECT"
+```
+
+## Workflow reference
+
 Use the [new-host guide](references/new-host.md) to set up a fresh build host and run the first preflight. Use the [maintainer workflow](../../../docs/workflow/llvm-pgo-bolt-refresh.md) to run, resume and qualify a refresh. Keep the T and D runs separate and use the same snapshot for each project's generation and QB. A build host with download-only access should return the [report template](references/report-template.md) and make local artifacts available to the maintainer.
 
 ## Profile selection and release
