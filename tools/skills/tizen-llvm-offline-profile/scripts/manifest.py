@@ -58,11 +58,11 @@ def verify_asset(info, root):
 
 
 def version_value(value):
-    return isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value) is not None
+    return isinstance(value, str) and bool(value)
 
 
 def spec_version(path):
-    match = re.search(r"(?m)^Version:[ \t]+([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$", path.read_text())
+    match = re.search(r"(?m)^Version:[ \t]+([^\s%]+)[ \t]*$", path.read_text())
     if not match:
         raise ValueError("LLVM spec needs a literal Version field")
     return match[1]
@@ -75,6 +75,8 @@ def select(doc, project, pgo, bolt, *, llvm_version):
         return {"baseline": True} if bolt else None
     if not isinstance(doc, dict) or not version_value(doc.get("llvm_version")):
         raise ValueError("missing or invalid llvm_version in llvm-profiles.manifest")
+    if not version_value(llvm_version):
+        raise ValueError("missing or invalid package LLVM version")
     if doc["llvm_version"] != llvm_version:
         raise ValueError(f"manifest LLVM {doc['llvm_version']} does not match package LLVM {llvm_version}")
     if doc.keys() != {"format", "llvm_version", "profiles"}:

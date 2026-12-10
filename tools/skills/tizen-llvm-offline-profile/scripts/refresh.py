@@ -536,8 +536,7 @@ class Workflow:
             raise RuntimeError('The product did not reject a corrupted profile')
 
         stale = work / 'stale-version.json'
-        major, minor, patch = map(int, version.split('.'))
-        pgo_pair.save(stale, {**doc, 'llvm_version': f'{major}.{minor}.{patch + 1}'})
+        pgo_pair.save(stale, {**doc, 'llvm_version': version + '.mismatch'})
         for project in ('T', 'D'):
             output = work / f'stale-{project}' / 'pgo-profiles'
             output.parent.mkdir()

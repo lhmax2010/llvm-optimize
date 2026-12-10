@@ -19,7 +19,7 @@ import time
 from bolt_stale_gate import GateError, audit_log
 from build_cleanup import remove_tree
 from stage_resources import WATCHDOG_DISK, WATCHDOG_MEMORY, admission as stage_admission, parallelism
-from manifest import file_identity, generate
+from manifest import file_identity, generate, version_value
 
 STAGES = (
     "instrumented-build", "ir-train", "merge-profdata", "pgo-build",
@@ -111,7 +111,7 @@ def pgo_runtime_target(output):
     parts = path.parts
     resource_dir = any(
         re.fullmatch(r'lib[^/]*', lib) and clang == 'clang'
-        and re.fullmatch(r'[0-9][0-9.]*', version) and resource == 'lib'
+        and bool(version) and resource == 'lib'
         for lib, clang, version, resource in zip(parts, parts[1:], parts[2:], parts[3:])
     )
     # clang-tidy's OpenMP checks belong to the Clang tooling build.
@@ -246,7 +246,7 @@ class Pipeline:
         self.ninja_roots = [absolute(self.expand(path)) for path in cfg["ninja_roots"]]
         if not self.ninja_roots:
             raise ValueError("at least the main Ninja root is required")
-        if cfg["project"] not in ("T", "D") or not re.fullmatch(r"\d+\.\d+\.\d+", cfg["llvm_version"]):
+        if cfg["project"] not in ("T", "D") or not version_value(cfg["llvm_version"]):
             raise ValueError("invalid project or LLVM version")
         if not re.fullmatch(r"[0-9a-f]{40}", cfg["source_commit"]):
             raise ValueError("source_commit must be a full lowercase commit ID")

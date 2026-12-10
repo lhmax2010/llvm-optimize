@@ -12,6 +12,9 @@ from build_jobs import read_cache
 from prepare_host import extract_rpm
 
 SCRIPTS = Path(__file__).resolve().parent
+from manifest import spec_version
+
+
 LINK_JOBS = re.compile(r"(?<![\w-])-Wl,--thinlto-jobs=\d+(?![\w])")
 
 
@@ -72,7 +75,8 @@ def build_tools(args):
     options=reconfigure_flags(read_cache(args.build))
     execute(argv,'python3','-B','/run/offline-scripts/build_jobs.py','reconfigure',target,'/usr/bin/cmake',*options)
     execute(argv,'python3','-B','/run/offline-packaging/clang-bolt-helper.py','pgo-check-ninja',
-            target,'/run/offline-packaging/llvm-profiles.manifest',args.project)
+            target,'/run/offline-packaging/llvm-profiles.manifest',args.project,
+            '--llvm-version',spec_version(args.packaging/'llvm.spec'))
     execute(argv,'ninja','-j',args.jobs,'llvm-bolt','merge-fdata','bolt_rt','llvm-strip')
     runtime=args.build/'lib64/libbolt_rt_instr.a'
     if not runtime.is_file():
@@ -98,8 +102,9 @@ def relink(args):
     shutil.copyfile(args.build/'bin/clang-with-relocs',args.output/'clang-with-relocs')
     args.package_root.mkdir(parents=True,exist_ok=True)
     repo=root.parent.parent/'repos'/args.gbs_profile/'x86_64'
-    packages=[p for p in repo.rglob('clang-*.x86_64.rpm')
-              if re.fullmatch(r'clang-\d+\.\d+\.\d+-[^/]+\.x86_64\.rpm',p.name)]
+    version = spec_version(args.packaging/'llvm.spec')
+    packages = [path for path in repo.rglob('clang-*.x86_64.rpm')
+                if path.name.startswith(f'clang-{version}-')]
     if len(packages)!=1:
         raise RuntimeError('Could not identify the G4 Clang RPM in the private GBS repo')
     extract_rpm(packages[0],args.package_root)

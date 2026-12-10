@@ -63,6 +63,16 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(pipeline.tool_environment(pipeline.custom("pgo-build")[0]["argv"]), {})
         self.assertEqual(pipeline.tool_environment(pipeline.rewrite()["argv"]), {})
 
+    def test_pipeline_version_accepts_suffixes_and_rejects_empty_values(self):
+        cfg = json.loads(self.example.read_text())
+        rows = json.loads((SKILL / "references/training-set.json").read_text())
+        for version in ("22.1.8.1", "22.1.8~rc1"):
+            cfg["llvm_version"] = version
+            self.assertEqual(pgo_pair.Pipeline(cfg, self.output, rows).paths["llvm_version"], version)
+        cfg["llvm_version"] = ""
+        with self.assertRaisesRegex(ValueError, "invalid project or LLVM version"):
+            pgo_pair.Pipeline(cfg, self.output, rows)
+
     def test_stage_selection_is_canonical_and_checked(self):
         self.assertEqual(pgo_pair.active_stages("bolt-match,ir-train"), ["ir-train", "bolt-match"])
         for value in ("unknown", "ir-train,ir-train"):

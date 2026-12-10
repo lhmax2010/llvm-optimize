@@ -1,9 +1,10 @@
 # Profile manifest schema
 
 The release manifest contains three document fields. `format` is the integer
-`1`, `llvm_version` is the LLVM version that generated both profile pairs,
+`1`, `llvm_version` records the version that generated both profile pairs,
 and `profiles` is the mapping array. The spec passes its own `Version` to
-the helper. A mismatch stops a selected PGO build before CMake and points to
+the helper. Both versions must be nonempty strings and match exactly,
+including any suffix. A mismatch stops a selected PGO build before CMake and points to
 the refresh workflow and the explicit PGO switch.
 
 A mapping has `project` (`T` or `D`), `pgo` (`true`), `bolt` (a Boolean),

@@ -221,7 +221,8 @@ def configure(workspace, name, email, t, d):
             f'[repo.packages]\nurl = {base}packages/\n\n[repo.debug]\nurl = {base}debug/\n')
         contract.update(qb_snapshot=snapshot,build_conf_sha256=sha256)
         for native in contract['native'].values():
-            native['upstream_tag']=f'upstream/{version}'
+            tag_version = version.replace('~', '%7E').replace('^', '%5E')
+            native['upstream_tag']=f'upstream/{tag_version}'
             native['package_nvr']=f'llvm-{version}-1'
         layout=json.loads((SKILL/'config.example.json').read_text())
         layout=substitute(layout,workspace)

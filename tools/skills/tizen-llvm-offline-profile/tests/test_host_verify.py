@@ -108,6 +108,13 @@ class HostVerifyTests(unittest.TestCase):
         self.assertIn('configured', self.host.identity('Test', 'test@example.invalid'))
         self.assertIn('SKIPPED', self.host.identity('Test', 'test@example.invalid'))
 
+    def test_export_uses_literal_suffixed_version(self):
+        upstream, revision = self.upstream()
+        self.host.source(str(upstream), revision)
+        spec = self.workspace/'source/packaging/llvm.spec'
+        spec.write_text('Name: llvm\nVersion: 22.1.8~rc1\n')
+        self.assertIn('refs/tags/upstream/22.1.8%7Erc1', self.host.export_refs(revision))
+
     def test_missing_export_branch_fails_when_fixed_create_is_denied(self):
         self.stub_setup('export_refs')
         upstream, revision = self.upstream()

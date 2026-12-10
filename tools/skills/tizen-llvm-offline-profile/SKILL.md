@@ -13,6 +13,9 @@ python3 -B "$WORKSPACE/host_verify.py" dryrun --workspace "$WORKSPACE"
 python3 -B "$WORKSPACE/host_verify.py" run --workspace "$WORKSPACE" --project "$PROJECT"
 ```
 
+For the Native Server verification, use LLVM revision
+`67192b4ef0f409fe1853cb4f503f40ac4acebda0` from Gerrit `refs/changes/11/365211/2`.
+
 ## Workflow reference
 
 Use the [new-host guide](references/new-host.md) to set up a fresh build host and run the first preflight. Use the [maintainer workflow](../../../docs/workflow/llvm-pgo-bolt-refresh.md) to run, resume and qualify a refresh. Keep the T and D runs separate and use the same snapshot for each project's generation and QB. A build host with download-only access should return the [report template](references/report-template.md) and make local artifacts available to the maintainer.
@@ -25,4 +28,4 @@ Generate both profiles for each project. Train BOLT on that project's actual PGO
 
 Use the resource policy in the driver and keep per-stage logs. Stop on a product gate failure and keep the first failing output. [Resource policy](references/resource-budget.md) · [Common failures](references/common-failures.md)
 
-After generation, integrate both version-matched pairs in one commit and use that revision directly for QB. The package compares the manifest LLVM version with the spec Version before CMake. Regenerate the pairs when the version changes or explicitly disable PGO for that build. Record qualification in the maintainer report and review discussion. Use the existing Gerrit Change-Id for subsequent patch sets. [Qualification and upload](references/qualification.md)
+After generation, integrate both version-matched pairs in one commit and use that revision directly for QB. The package checks that the manifest LLVM version and the spec Version are nonempty and exactly equal before CMake. Regenerate the pairs when the version changes or explicitly disable PGO for that build. Record qualification in the maintainer report and review discussion. Use the existing Gerrit Change-Id for subsequent patch sets. [Qualification and upload](references/qualification.md)

@@ -35,7 +35,9 @@ done
 Use a clean local integration checkout with both projects' Source declarations.
 Generate both independent pairs for the same LLVM version, then integrate them
 together. The integrating project selects the packaging replay evidence.
-The spec compares its Version with the manifest LLVM version before CMake.
+The spec and the workflow require nonempty versions and compare them exactly.
+The version check runs before CMake and accepts literal versions such as
+`22.1.8.1` and `22.1.8~rc1` when both values match.
 After a version update, regenerate both pairs or explicitly disable PGO for
 that build. The version failure is an intentional refresh reminder.
 

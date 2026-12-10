@@ -35,6 +35,8 @@ TOOLS = (
 SETUP_STEPS = ('Host tools', 'Sparse evidence checkout', 'Training inputs and SHA256',
                'T snapshot and sysroots', 'D snapshot and sysroots', 'LLVM source and revision',
                'GBS export branch and tag', 'Repository Git identity', 'Refresh and GBS configuration')
+VERIFICATION_REVISION = '67192b4ef0f409fe1853cb4f503f40ac4acebda0'
+VERIFICATION_REF = 'refs/changes/11/365211/2'
 NOT_RUN = 'not run'
 FIRST_GATE_ERROR = re.compile(
     r'BOLT_GATE_FAILED|PGO_GATE_FAILED|fatal error:|\berror:|RuntimeError:|^STOP:|'
@@ -147,7 +149,10 @@ class Host:
                 try:
                     self.git(staging, 'rev-parse', '--verify', f'{revision}^{{commit}}')
                 except RuntimeError:
-                    self.git(staging, 'fetch', '--no-tags', 'origin', revision)
+                    ref = VERIFICATION_REF if revision == VERIFICATION_REVISION else revision
+                    self.git(staging, 'fetch', '--no-tags', 'origin', ref)
+                    if self.git(staging, 'rev-parse', 'FETCH_HEAD^{commit}') != revision:
+                        raise ValueError(f'Fetched {ref} at the wrong revision')
                 self.git(staging, 'checkout', *(['-b', branch] if branch else ['--detach']), revision)
             else:
                 self.git(staging, 'checkout', 'bolt-v4')
@@ -267,10 +272,11 @@ class Host:
 
     def export_refs(self, revision):
         spec = self.path('source/packaging/llvm.spec').read_text()
-        version = re.search(r'(?m)^Version:\s+([0-9]+\.[0-9]+\.[0-9]+)\s*$', spec)
+        version = re.search(r'(?m)^Version:[ \t]+([^\s%]+)[ \t]*$', spec)
         if not version:
             raise ValueError('Cannot derive the GBS tag without a literal Version field')
-        refs = ('refs/heads/offline-export', f'refs/tags/upstream/{version[1]}')
+        tag_version = version[1].replace('~', '%7E').replace('^', '%5E')
+        refs = ('refs/heads/offline-export', f'refs/tags/upstream/{tag_version}')
         changed = []
         for name in CHECKOUTS:
             repo = self.path(name)
@@ -699,7 +705,8 @@ class Host:
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        f'Native Server verification revision: {VERIFICATION_REVISION} ({VERIFICATION_REF}).'))
     sub = parser.add_subparsers(dest='command', required=True)
     for name in ('setup', 'dryrun', 'run'):
         command = sub.add_parser(name)

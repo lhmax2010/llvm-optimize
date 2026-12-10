@@ -10,7 +10,12 @@ python3 -B "$WORKSPACE/host_verify.py" run --workspace "$WORKSPACE" --project "$
 
 The maintainer supplies the literal values for `WORKSPACE` (absolute canonical path), `LLVM_SOURCE` (authorized HTTPS or SSH URL, or an absolute local checkout inside that workspace), `LLVM_REVISION` (full commit ID), `T_SNAPSHOT`, `D_SNAPSHOT`, `MAINTAINER_NAME`, `MAINTAINER_EMAIL`, and `PROJECT` (`T` or `D`). Use the three commands in order and stop after the first nonzero exit. For a host verification handoff, the maintainer sends just the first two commands. The third command is the production generation run for the project the maintainer names.
 
-Return the printed path and contents of `reports/refresh-verification.md`. The report contains the first failure and points to logs. The bootstrap requires `curl` and Python, and the setup step checks the remaining tooling. The fixed export rule uses an existing local branch or tag in the pinned source history. Setup creates missing `offline-export` and `upstream/<version>` refs at the pinned revision in the private checkouts. It prints the target of each ref. The branch and tag names are for the native source archive export. Setup fails on a conflicting ref.
+For the ClineSR or Native Server verification, set `LLVM_REVISION=67192b4ef0f409fe1853cb4f503f40ac4acebda0`
+from Gerrit `refs/changes/11/365211/2`. The launcher fetches that ref when the pinned commit
+is missing and verifies its commit ID. Run setup and dryrun, then paste the report.
+
+Return the printed path and contents of `reports/refresh-verification.md`. The report contains the first failure and points to logs. The bootstrap requires `curl` and Python, and the setup step checks the remaining tooling. The fixed export rule uses an existing local branch or tag in the pinned source history. Setup creates missing `offline-export` and `upstream/<version>` refs at the pinned revision in the private checkouts. It prints the target of each ref. The local tag escapes Git revision operators
+as `%7E` for `~` and `%5E` for `^`. The package and manifest keep the literal version. The branch and tag names are for the native source archive export. Setup fails on a conflicting ref.
 
 The same setup command verifies and reuses completed local steps. Phase 1 checks identity, inputs and the eight-stage plan for both projects. Resource shortages appear in the preflight log. The real run prints the reason whenever a stage waits for resources and uses the driver's ten-minute recheck interval.
 
@@ -92,7 +97,10 @@ Set `LLVM_SOURCE` to the local or authorized LLVM repository supplied for the re
 
 ```sh
 export LLVM_SOURCE="$WORKSPACE/provisioned/llvm-recipe"
-export LLVM_REVISION="$(git -C "$LLVM_SOURCE" rev-parse HEAD)"
+export LLVM_REVISION=67192b4ef0f409fe1853cb4f503f40ac4acebda0
+export LLVM_REF=refs/changes/11/365211/2
+git -C "$LLVM_SOURCE" fetch --no-tags origin "$LLVM_REF"
+test "$(git -C "$LLVM_SOURCE" rev-parse FETCH_HEAD)" = "$LLVM_REVISION"
 export MAINTAINER_NAME="Release Maintainer"
 export MAINTAINER_EMAIL="maintainer@example.invalid"
 git clone --no-checkout "$LLVM_SOURCE" "$WORKSPACE/source"
