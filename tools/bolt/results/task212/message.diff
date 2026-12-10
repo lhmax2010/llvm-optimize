@@ -1,0 +1,14 @@
+--- reviewed
++++ upload
+@@ -6,6 +6,11 @@
+ print a message and use the baseline build steps. No project
+ configuration is required. Set _without_clang_pgo to disable PGO.
+ ARM keeps the baseline build steps.
++
++T and D are the Tizen-Base-Toolchain and Tizen-Base-Dev profile
++pairs, respectively. Other projects where _toolchain is undefined,
++including Tizen-Base, Base-X, and Base-SC, use the Tizen-Base-Dev
++pair. The BOLT stale gate checks profile matching when BOLT runs.
+ 
+ Ship the manifest with READY status for production builds. Reject
+ missing, duplicate or invalid mappings before CMake. Verify
