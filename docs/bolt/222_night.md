@@ -1,6 +1,6 @@
 # 222 · 技能收尾、PS2 QB 与 PGO 匹配度量
 
-A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 继续每 30 分钟观察。1255391 Running。 1255392 Running。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 120/120。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
+A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 112/112。 B 在 `2026-12-10T08:33:00-08:00` 复查时两组 QB 均为 Running。 C 通过 7/7 个 Tizen Clang 22.1.8 小程序用例，技能测试 120/120。未修改时为 0，热函数错配为 1000/8003（12.495314%），冷函数为 1/8003（0.012495%）。 D 跳过，磁盘距准入线差 175,351,367,263 B。 [A 测试原文](../../tools/bolt/results/task222/skill-tests.txt)
 
 ## A · 维护技能
 
@@ -8,12 +8,12 @@ A 已完成，技能提交 `58f5ce4eeb001e702323fd60328d3cfe80adfb20`，测试 1
 
 ## B · PS2 QB 审计
 
-| QB | 项目 | 状态 |
-| --- | --- | --- |
-| [1255391](https://quickbuild.tizen.org/build/1255391) | Tizen-Base-Dev | Running |
-| [1255392](https://quickbuild.tizen.org/build/1255392) | Tizen-Base-Toolchain | Running |
+| QB | 项目 | 状态 | 已运行 | 子构建 |
+| --- | --- | --- | --- | --- |
+| [1255391](https://quickbuild.tizen.org/build/1255391) | Tizen-Base-Dev | Running | 3 hours 49 minutes 42 seconds | 1255394 |
+| [1255392](https://quickbuild.tizen.org/build/1255392) | Tizen-Base-Toolchain | Running | 3 hours 48 minutes 55 seconds | 1255395 |
 
-[观察记录](../../tools/bolt/results/task222/qb/observations.json)
+每 30 分钟复查，观察上限为 `2026-12-10T14:57:10-08:00`。两组终态和包日志尚待核对。 [观察原文](../../tools/bolt/results/task222/qb/observations.json)
 
 ## C · PGO 匹配度量小程序验证
 
