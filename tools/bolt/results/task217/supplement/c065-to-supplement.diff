@@ -1,0 +1,25 @@
+diff --git a/packaging/clang-bolt-helper.py b/packaging/clang-bolt-helper.py
+index 0a70fc0fc5c7..4d31997dec7f 100644
+--- a/packaging/clang-bolt-helper.py
++++ b/packaging/clang-bolt-helper.py
+@@ -135,14 +135,14 @@ def profile_asset(info, filename=None):
+ def manifest_pairs(doc, llvm_version):
+     require(isinstance(doc, dict), 'profile manifest must be an object')
+     version = doc.get('llvm_version')
+-    require(isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version),
+-            'missing or invalid llvm_version in llvm-profiles.manifest')
+-    require(isinstance(llvm_version, str) and re.fullmatch(r'\d+\.\d+\.\d+', llvm_version),
+-            'missing or invalid package LLVM version')
++    recovery = ('Regenerate both profile pairs with the profile refresh workflow, '
++                "or build with --define '_without_clang_pgo 1'.")
++    require(isinstance(version, str) and version and isinstance(llvm_version, str) and llvm_version,
++            'llvm-profiles.manifest does not record the LLVM version its PGO/BOLT profiles '
++            f'were generated for. {recovery}')
+     require(version == llvm_version,
+             f'The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM {version}, '
+-            f'but this package is LLVM {llvm_version}. Regenerate both profile pairs with the '
+-            "profile refresh workflow, or build with --define '_without_clang_pgo 1'.")
++            f'but this package is LLVM {llvm_version}. {recovery}')
+     require(doc.keys() == {'format', 'llvm_version', 'profiles'}, 'unexpected profile manifest fields')
+     require(type(doc['format']) is int and doc['format'] == 1, 'unsupported profile manifest format')
+     records = doc['profiles']

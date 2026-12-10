@@ -1,0 +1,26 @@
+test_bad_mappings_stop_before_cmake (__main__.ToolchainPolicy.test_bad_mappings_stop_before_cmake) ... ok
+test_both_version_mismatches_stop_before_cmake_with_exact_message (__main__.ToolchainPolicy.test_both_version_mismatches_stop_before_cmake_with_exact_message) ... VERSION_MISMATCH D BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.7, but this package is LLVM 22.1.8. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+VERSION_MISMATCH T BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.7, but this package is LLVM 22.1.8. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+ok
+test_empty_manifest_version (__main__.ToolchainPolicy.test_empty_manifest_version) ... EMPTY_MANIFEST_VERSION BOLT_GATE_FAILED: llvm-profiles.manifest does not record the LLVM version its PGO/BOLT profiles were generated for. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+ok
+test_empty_package_version (__main__.ToolchainPolicy.test_empty_package_version) ... EMPTY_PACKAGE_VERSION BOLT_GATE_FAILED: llvm-profiles.manifest does not record the LLVM version its PGO/BOLT profiles were generated for. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+ok
+test_explicit_disable_skips_prepare_and_notice (__main__.ToolchainPolicy.test_explicit_disable_skips_prepare_and_notice) ... ok
+test_missing_manifest_version_in_both_projects (__main__.ToolchainPolicy.test_missing_manifest_version_in_both_projects) ... MISSING_MANIFEST_VERSION unset BOLT_GATE_FAILED: llvm-profiles.manifest does not record the LLVM version its PGO/BOLT profiles were generated for. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+MISSING_MANIFEST_VERSION clang BOLT_GATE_FAILED: llvm-profiles.manifest does not record the LLVM version its PGO/BOLT profiles were generated for. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+ok
+test_other_values_print_one_fallback_notice (__main__.ToolchainPolicy.test_other_values_print_one_fallback_notice) ... ok
+test_suffixed_versions_require_exact_equality (__main__.ToolchainPolicy.test_suffixed_versions_require_exact_equality) ... SUFFIX_MISMATCH BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.8, but this package is LLVM 22.1.8.1. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+SUFFIX_MISMATCH BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.8~rc2, but this package is LLVM 22.1.8.1. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+SUFFIX_MATCH 22.1.8.1 clang CMAKE_REACHED
+SUFFIX_MISMATCH BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.8, but this package is LLVM 22.1.8~rc1. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+SUFFIX_MISMATCH BOLT_GATE_FAILED: The PGO/BOLT profiles in llvm-profiles.manifest were generated for LLVM 22.1.8~rc2, but this package is LLVM 22.1.8~rc1. Regenerate both profile pairs with the profile refresh workflow, or build with --define '_without_clang_pgo 1'.
+SUFFIX_MATCH 22.1.8~rc1 unset CMAKE_REACHED
+ok
+test_unset_uses_d_and_clang_uses_t (__main__.ToolchainPolicy.test_unset_uses_d_and_clang_uses_t) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.618s
+
+OK
