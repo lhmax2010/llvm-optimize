@@ -2,12 +2,11 @@
 
 The reference workload contains 13 ARMv7 and 10 AArch64 compiler invocations. Use the same ordered rows for IR and BOLT training. Each invocation is a single translation-unit compile with the complete ordered argv in [training-set.json](training-set.json). Append -c INPUT -o OBJECT to that argv.
 
-## Obtain and verify the inputs
+## Repository files and integrity
 
-- Generate A at seed 73419 and scale 1, and B/C at the same seed and scale 2. The bundled generator writes all three inputs for each scale. Copy A from scale 1 and B/C from scale 2 into the configured synthetic directory. Verify the recorded bytes and SHA-256.
-- Obtain the .ii inputs from an authorized corpus mirror or reproduce them with the matching LLVM source and compiler, target sysroot, and dependency configuration. Enable the CMake compilation database in the pinned root, locate the source by its translation-unit name below, and take the corresponding compile argv. Preserve preprocessing flags, defines, include order, target and language mode. Remove the object/dependency outputs and replace the compile action with -E -o INPUT.ii. Preserve line markers. Use the matching architecture for each row.
-- The JSON hashes identify historical input bytes. A fresh preprocessing run can differ because of headers, macros or paths in line markers. On mismatch, use authorized matching bytes or approve a new input snapshot with newly computed hashes, full preprocessing argv and revised provenance, then regenerate both profiles. The two architecture directories are distinct even where filenames match.
-- LLVM source is generally Apache-2.0 with LLVM exceptions. Preserve applicable notices and consult the source tree license. Preprocessed files can contain headers from third parties and platform SDKs. Confirm redistribution rights for every captured input before transferring it. The preprocessed files and SDKs are supplied separately by the operator. The synthetic recipe generates benchmark inputs without distributing SDK headers.
+The generator is [scripts/generate_synthetic.py](../scripts/generate_synthetic.py). Use seed 73419 with scale 1 for A and scale 2 for B and C. The GitHub checkout contains the smaller ARM and AArch64 preprocessed inputs in [tools/bench_inputs/real_tu](../../../bench_inputs/real_tu/) and [tools/bench_inputs/real_tu_aarch64](../../../bench_inputs/real_tu_aarch64/). The two larger SemaExprCXX cases are the [ARM XZ](../assets/training/armv7l/llvm_sema_SemaExprCXX.ii.xz) and [AArch64 XZ](../assets/training/aarch64/llvm_sema_SemaExprCXX.ii.xz).
+
+Follow the [new-host corpus preparation](new-host.md). It materializes all 23 original byte streams, verifies the byte lengths and SHA256 against [training-set.json](training-set.json), and writes SHA256SUMS and a receipt. Preserve the two target identities even when the basenames match. Keep the underlying LLVM and SDK notices. If replacing any input, record the actual preprocessing argv, source, bytes and SHA256 and requalify both profile pairs.
 
 ## Ordered rows
 

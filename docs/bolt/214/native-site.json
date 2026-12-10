@@ -1,0 +1,179 @@
+{
+  "workspace": "$WORKSPACE",
+  "state_directory": "$WORKSPACE/state",
+  "identity": [
+    "Native Fixture",
+    "native-fixture@example.invalid"
+  ],
+  "projects": {
+    "T": {
+      "pipeline_config": "$WORKSPACE/projects/T/pipeline.json",
+      "output": "$WORKSPACE/projects/T/profiles",
+      "integration_repository": "$WORKSPACE/release-source",
+      "qb_snapshot": "tizen-base-toolchain_20261127.122133",
+      "build_conf": "$WORKSPACE/projects/T/build.conf",
+      "build_conf_sha256": "8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf",
+      "native": {
+        "instrumented-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "$WORKSPACE/projects/T/gbs.conf",
+          "checkout": "$WORKSPACE/projects/T/g1-source",
+          "root": "$WORKSPACE/projects/T/g1-root",
+          "profile": "offline_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": [
+            "jobs {jobs}",
+            "_smp_mflags -j{jobs}",
+            "_costomized_smp_mflags -j{jobs}",
+            "mlgo_build_jobs {jobs}",
+            "_without_clang_pgo 1",
+            "_without_clang_bolt 1"
+          ]
+        },
+        "pgo-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "$WORKSPACE/projects/T/gbs.conf",
+          "checkout": "$WORKSPACE/projects/T/g4-source",
+          "root": "$WORKSPACE/projects/T/g4-root",
+          "profile": "offline_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": [
+            "jobs {jobs}",
+            "_smp_mflags -j{jobs}",
+            "_costomized_smp_mflags -j{jobs}",
+            "mlgo_build_jobs {jobs}",
+            "_with_clang_pgo 1",
+            "_without_clang_bolt 1"
+          ]
+        }
+      },
+      "runtime": {
+        "root": "$WORKSPACE/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "programs": [
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/clang-with-relocs",
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/llvm-bolt",
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/merge-fdata"
+        ],
+        "allowed_sonames": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "libdl.so.2",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "librt.so.1",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "retry_outputs": {
+        "bolt-tools-relink": [
+          "$WORKSPACE/projects/T/profiles/clang-with-relocs",
+          "$WORKSPACE/projects/T/profiles/link.original"
+        ]
+      }
+    },
+    "D": {
+      "pipeline_config": "$WORKSPACE/projects/D/pipeline.json",
+      "output": "$WORKSPACE/projects/D/profiles",
+      "integration_repository": "$WORKSPACE/release-source",
+      "qb_snapshot": "tizen-base-dev_20261127.025007",
+      "build_conf": "$WORKSPACE/projects/D/build.conf",
+      "build_conf_sha256": "8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a",
+      "native": {
+        "instrumented-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "$WORKSPACE/projects/D/gbs.conf",
+          "checkout": "$WORKSPACE/projects/D/g1-source",
+          "root": "$WORKSPACE/projects/D/g1-root",
+          "profile": "offline_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": [
+            "jobs {jobs}",
+            "_smp_mflags -j{jobs}",
+            "_costomized_smp_mflags -j{jobs}",
+            "mlgo_build_jobs {jobs}",
+            "_without_clang_pgo 1",
+            "_without_clang_bolt 1"
+          ]
+        },
+        "pgo-build": {
+          "gbs": "/usr/bin/gbs",
+          "gbs_config": "$WORKSPACE/projects/D/gbs.conf",
+          "checkout": "$WORKSPACE/projects/D/g4-source",
+          "root": "$WORKSPACE/projects/D/g4-root",
+          "profile": "offline_standard",
+          "package_nvr": "llvm-22.1.8-1",
+          "upstream_branch": "offline-export",
+          "upstream_tag": "upstream/22.1.8",
+          "defines": [
+            "jobs {jobs}",
+            "_smp_mflags -j{jobs}",
+            "_costomized_smp_mflags -j{jobs}",
+            "mlgo_build_jobs {jobs}",
+            "_with_clang_pgo 1",
+            "_without_clang_bolt 1"
+          ]
+        }
+      },
+      "runtime": {
+        "root": "$WORKSPACE/projects/D/g4-root/local/BUILD-ROOTS/scratch.x86_64.0",
+        "programs": [
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/clang-with-relocs",
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/llvm-bolt",
+          "/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/merge-fdata"
+        ],
+        "allowed_sonames": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "libdl.so.2",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "librt.so.1",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "retry_outputs": {
+        "bolt-tools-relink": [
+          "$WORKSPACE/projects/D/profiles/clang-with-relocs",
+          "$WORKSPACE/projects/D/profiles/link.original"
+        ]
+      }
+    }
+  },
+  "verification": {
+    "rpm_config": "$WORKSPACE/rpm.json",
+    "helper_tests": [
+      "/usr/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "$SKILL/tests"
+    ],
+    "strip_replay": [
+      "/usr/bin/python3",
+      "-B",
+      "$SKILL/scripts/replay_bolt_packaging.py",
+      "--helper",
+      "{repository}/packaging/clang-bolt-helper.py",
+      "--rewritten",
+      "{output}/clang-bolt-qualified",
+      "--ordinary",
+      "{pgo_build}/bin/clang-22",
+      "--installed-root",
+      "{package_root}",
+      "--build",
+      "{pgo_build}",
+      "--work",
+      "{work}/elf-replay"
+    ]
+  }
+}

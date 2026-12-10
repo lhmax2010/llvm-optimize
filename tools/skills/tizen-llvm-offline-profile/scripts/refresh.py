@@ -15,6 +15,7 @@ import sys
 import time
 
 import check_helper_argv
+import build_jobs
 from build_cleanup import remove_tree
 import manifest
 import pgo_pair
@@ -24,7 +25,7 @@ from refresh_native import gbs_argv, inspect_runtime, native_probe, scoped
 GIB = 2**30
 DISK_BUILD, DISK_STOP = 336_578_967_135, 42_949_672_960
 HEAVY = {'instrumented-build', 'pgo-build'}
-SHORT = {'bolt-tools-relink', 'bolt-match', 'manifest'}
+SHORT = {'bolt-tools-relink', 'bolt-match', 'write-manifest'}
 BOLT_TRAIN = 'bolt-instrument-train-merge'
 STAGES = pgo_pair.STAGES
 GIT, SYSTEMD, CTL = '/usr/bin/git', '/usr/bin/systemd-run', '/usr/bin/systemctl'
@@ -32,13 +33,13 @@ REGEN_KEYS = ('llvm_version', 'source_tree', 'recipe_sha256', 'build_conf_sha256
               'snapshot', 'compiler_flags', 'training_sha256')
 
 
-def admission(stage, available, disk, page=4096):
+def admission(stage, available, disk, page=4096, *, memory_ceiling_gib=20):
     if stage in HEAVY:
-        reserve, maximum, floor, required = 8, 20, 10, DISK_BUILD
+        reserve, maximum, floor, required = 8, memory_ceiling_gib, 10, DISK_BUILD
     elif stage == BOLT_TRAIN:
-        reserve, maximum, floor, required = 2, 20, 16, DISK_STOP
+        reserve, maximum, floor, required = 2, memory_ceiling_gib, 16, DISK_STOP
     elif stage in SHORT:
-        reserve, maximum, floor, required = 4, 20, 8, DISK_STOP
+        reserve, maximum, floor, required = 4, memory_ceiling_gib, 8, DISK_STOP
     else:
         reserve, maximum, floor, required = 4, 6, 1, DISK_STOP
     cap = max(0, min(available - reserve * GIB, maximum * GIB)) // page * page
@@ -87,13 +88,32 @@ def verify_sysroots(rows):
         if len(roots) != 1 or not any(
             any(root.glob(pattern)) for root in roots
             for pattern in ('usr/include/c++/*/algorithm', 'usr/include/c++/algorithm',
-                            'usr/*/include/c++/*/algorithm', 'usr/lib/gcc/*/*/include/c++/algorithm')
+                            'usr/*/include/c++/*/algorithm', 'usr/lib/gcc/*/*/include/c++/algorithm',
+                            'usr/lib64/gcc/*/*/include/c++/algorithm')
         ):
             raise RuntimeError(f"Training sysroot lacks libstdc++ headers for {row['target']}: {roots}")
 
 
-def fallback_allowed(doc, project):
-    return not any(row['project'] == project for row in doc['profiles'])
+def product_gate_receipt(log, *, payload=False):
+    markers = ('PGO_NINJA_CHECK', 'PGO_NINJA_TIMING', 'PGO_RUNTIME_CHECK')
+    records = {name: [] for name in markers}
+    for line in log.read_text(errors='replace').splitlines():
+        line = re.sub(r'^\[\s*\d+s\]\s*', '', line).strip()
+        marker, _, body = line.partition(' ')
+        if marker in records:
+            records[marker].append(json.loads(body))
+    checks = records['PGO_NINJA_CHECK']
+    timing = records['PGO_NINJA_TIMING']
+    if (len(checks) != 1 or len(timing) != 1 or checks[0].get('violation_count') != 0
+            or not checks[0].get('profile_use') or not checks[0].get('runtime_compile')
+            or not 0 <= timing[0].get('seconds', 121) <= 120):
+        raise RuntimeError(f'Product Clang driver gate evidence is incomplete or failed: {log}')
+    if payload:
+        runtime = records['PGO_RUNTIME_CHECK']
+        if (len(runtime) != 1 or runtime[0].get('status') != 'PASS'
+                or not sum(runtime[0].get(k, 0) for k in ('archives', 'objects', 'executables', 'shared_libraries'))):
+            raise RuntimeError(f'Product runtime audit evidence is incomplete or failed: {log}')
+    return records
 
 
 class RefreshPipeline(pgo_pair.Pipeline):
@@ -122,6 +142,24 @@ class RefreshPipeline(pgo_pair.Pipeline):
             self.status['watchdog'] = measured
             raise RuntimeError('Stage crossed the disk stop line')
 
+    def custom(self, name):
+        settings = self.contract.get('native', {}).get(name)
+        if not settings:
+            return super().custom(name)
+        configured = self.command_config.get(name, [])
+        actions = super().custom(name) if configured else []
+        if any(action['argv'][0] == settings['gbs'] for action in actions):
+            return actions
+        values = {'revision': '<checkout-HEAD>', 'checkout': settings['checkout'], 'root': settings['root']}
+        return [*actions, self.action(gbs_argv(settings, values, 'build', int(self.paths['jobs'])),
+                                     cwd=settings['checkout'])]
+
+    def plan(self):
+        plan = super().plan()
+        # The selected recipe emits the product checks inside the GBS build root.
+        plan['pgo-build'] = self.custom('pgo-build')
+        return plan
+
     def stage(self, name, attempt):
         self.current_stage = name
         if name == 'ir-train':
@@ -137,9 +175,23 @@ class RefreshPipeline(pgo_pair.Pipeline):
             raw = list(scratch.glob('*.profraw'))
             if len(raw) != 1 or not raw[0].stat().st_size:
                 raise RuntimeError('Single training input did not emit a nonempty profraw')
-        outputs = super().stage(name, attempt)
+        if name == 'pgo-build':
+            if Path(self.paths['pgo_root']).exists():
+                raise RuntimeError('PGO build root already exists')
+            for index, action in enumerate(self.custom(name)):
+                build_log = self.run(attempt, f'build-{index}', action)
+            build_log = self.native_log(name, build_log)
+            report = attempt / 'product-pgo-gates.json'
+            pgo_pair.save(report, product_gate_receipt(build_log, payload=True))
+            outputs = [report]
+        else:
+            outputs = super().stage(name, attempt)
         if name in HEAVY and not (attempt / 'preflight-rpm.log').is_file():
             raise RuntimeError('No native tar-mode build-root sentinel verified')
+        if name in HEAVY:
+            log = self.native_log(name, attempt / f'build-{len(self.custom(name))-1}.txt')
+            counts = tuple(self.approved[k] for k in ('jobs','thinlto_jobs','link_jobs'))
+            build_jobs.require_rpm_log(log, counts)
         if name == 'bolt-tools-relink':
             contract = self.contract['runtime']
             deps = inspect_runtime(self.workspace, contract['root'], contract['programs'],
@@ -147,13 +199,27 @@ class RefreshPipeline(pgo_pair.Pipeline):
             path = attempt / 'in-root-loader.json'
             pgo_pair.save(path, deps)
             outputs.append(path)
+            gate = attempt / 'product-ninja-after-reconfigure.json'
+            log = self.contract.get('g5_ninja_log')
+            trace = scoped(self.workspace, log) if log else attempt / 'build-0.txt'
+            pgo_pair.save(gate, product_gate_receipt(trace))
+            outputs.append(gate)
         return outputs
 
+    def native_log(self, stage, default):
+        log = self.contract['native'][stage].get('build_log')
+        return scoped(self.workspace, log) if log else default
+
     def run(self, attempt, label, action):
-        settings = self.contract['native'].get(self.current_stage)
+        settings = self.contract.get('native', {}).get(self.current_stage)
         if settings and action['argv'][0] == settings['gbs']:
             if (attempt / 'preflight-rpm.log').exists():
                 raise RuntimeError('A stage may invoke only one native GBS build')
+            if '<checkout-HEAD>' in action['argv']:
+                revision = git(scoped(self.workspace, settings['checkout']), 'rev-parse', 'HEAD')
+                action = {**action, 'argv': [
+                    revision if token == '<checkout-HEAD>' else token for token in action['argv']
+                ]}
             native_probe(self.workspace, settings, action['argv'], self.approved['jobs'], attempt)
         return super().run(attempt, label, action)
 
@@ -166,6 +232,9 @@ class Workflow:
     def __init__(self, path, project):
         self.path = path.resolve()
         self.site = pgo_pair.read(self.path)
+        self.memory_ceiling = self.site.get('memory_ceiling_gib', 20)
+        if type(self.memory_ceiling) is not int or self.memory_ceiling < 20:
+            raise ValueError('memory_ceiling_gib must be an integer of at least 20')
         self.workspace = Path(self.site['workspace']).resolve(strict=True)
         self.work = scoped(self.workspace, self.site['state_directory'])
         self.project, self.contract = project, self.site['projects'][project]
@@ -187,7 +256,8 @@ class Workflow:
     def preflight(self, dry):
         mem, disk = pgo_pair.free_memory(), shutil.disk_usage(self.workspace).free
         result = {'project': self.project, 'snapshot': self.config['snapshot'], 'dry_run': dry,
-                  'admission': {step: admission(step, mem, disk) for step in STAGES}}
+                  'admission': {step: admission(step, mem, disk, os.sysconf('SC_PAGESIZE'),
+                                                memory_ceiling_gib=self.memory_ceiling) for step in STAGES}}
         if dry:
             result['pending_checks'] = ['build configuration SHA256', 'local Git identity', 'packaging ASCII',
                                         'training input SHA256 and libstdc++ headers']
@@ -206,6 +276,9 @@ class Workflow:
             raise RuntimeError('GBS buildconf does not point at the file with the verified digest')
         source = scoped(self.workspace, self.pipeline.paths['llvm'])
         git_identity(source, self.site['identity'])
+        if (git(source, 'rev-parse', 'HEAD') != self.config['source_commit']
+                or git(source, 'status', '--porcelain', '--untracked-files=no')):
+            raise RuntimeError('Pinned source revision or tracked working tree differs')
         result['packaging'] = require_ascii(source / 'packaging')
         self.pipeline.verify_inputs()
         verify_sysroots(self.pipeline.rows)
@@ -213,6 +286,7 @@ class Workflow:
 
     def plan(self):
         result = self.pipeline.dry_run(STAGES, True)
+        result.pop('historical_budget', None)
         result['preflight'] = self.preflight(True)
         for stage in result['stages']:
             name = stage['stage']
@@ -290,26 +364,6 @@ class Workflow:
         when = self.site.get('deadline')
         if not when or datetime.now(timezone.utc) < datetime.fromisoformat(when):
             return False
-        record = self.site.get('fallback')
-        if record and not any(row['stage'] == 'deadline' for row in self.history['events']):
-            source = scoped(self.workspace, record['repository'])
-            git_identity(source, self.site['identity'])
-            head = record['head']
-            if git(source, 'rev-parse', head + '^') != record['expected_parent']:
-                raise RuntimeError('Approved fallback is not a direct fast-forward of the expected head')
-            fallback_doc = json.loads(git(source, 'show', f'{head}:packaging/llvm-profiles.manifest'))
-            if not fallback_allowed(fallback_doc, self.project):
-                raise RuntimeError('Approved fallback has a profile row for the waiting project')
-            self.transition('deadline', 'FALLBACK_PREPARED', candidate=head)
-            if record.get('publish'):
-                branch = record['ref']
-                current = git(source, 'ls-remote', '--exit-code', record['remote'], branch).split()[0]
-                if current != record['expected_parent'] or not branch.startswith('refs/heads/'):
-                    raise RuntimeError('Fallback branch precondition changed')
-                git(source, 'push', record['remote'], f'{head}:{branch}')
-                if git(source, 'ls-remote', '--exit-code', record['remote'], branch).split()[0] != head:
-                    raise RuntimeError('Fallback push was not verified')
-                self.transition('deadline', 'FALLBACK_PUBLISHED', candidate=head)
         return True
 
     def clean_retry(self, stage):
@@ -317,7 +371,7 @@ class Workflow:
         if stage == 'bolt-tools-relink' and stage not in locations:
             raise RuntimeError('G5 retry requires explicit paths for partial stage outputs')
         defaults = {'bolt-match': ['clang-bolt-qualified', 'bolt-match.json'],
-                    'manifest': ['provenance.json', 'llvm-profiles.manifest',
+                    'write-manifest': ['provenance.json', 'llvm-profiles.manifest',
                                  f'{self.project}-clang.profdata.xz', f'{self.project}-clang.fdata.xz']}
         paths = locations.get(stage, [str(self.output / x) for x in defaults.get(stage, [])])
         keep = self.work / f'oom-{self.project}-{stage}-{time.time_ns()}'
@@ -353,7 +407,7 @@ class Workflow:
                         return self.history
                     memory = pgo_pair.free_memory()
                     settings = admission(stage, memory, shutil.disk_usage(self.workspace).free,
-                                         os.sysconf('SC_PAGESIZE'))
+                                         os.sysconf('SC_PAGESIZE'), memory_ceiling_gib=self.memory_ceiling)
                     if not settings['admitted'] or memory <= retry_memory:
                         if not waiting:
                             self.transition(stage, 'WAITING', allocation=settings, retry_after=retry_memory)
@@ -389,7 +443,7 @@ class Workflow:
         if dry:
             return dict(architectures=['x86_64', 'aarch64', 'armv7l'], argv_cases=8,
                         helper_tests=settings['helper_tests'], strip_replay=settings['strip_replay'],
-                        profiles='compressed and expanded SHA256; strict T/D modes and fallback')
+                        profiles='compressed and expanded SHA256; strict T/D modes and toolchain fallback')
         git_identity(repo, self.site['identity'])
         require_ascii(pkg)
         spec, helper = pkg / 'llvm.spec', pkg / 'clang-bolt-helper.py'
@@ -410,42 +464,51 @@ class Workflow:
                 (work / f'{project}-{arch}.spec').write_bytes(data)
         doc = pgo_pair.read(pkg / 'llvm-profiles.manifest')
         for project in ('T', 'D'):
-            missing = fallback_allowed(doc, project)
             for bolt in (False, True):
-                if not missing:
-                    manifest.validate(doc, pkg, project, True, bolt, allow_unqualified=True)
-            source_project = 'T' if missing else project
+                manifest.validate(doc, pkg, project, True, bolt, allow_unqualified=True)
             matrix = check_helper_argv.check(spec, helper, cfg, work / f'argv-{project}',
-                                            f'{source_project}-clang.profdata.xz', f'{source_project}-clang.fdata.xz',
+                                            f'{project}-clang.profdata.xz', f'{project}-clang.fdata.xz',
                                             'llvm-profiles.manifest')['matrix']
             if len([key for key in matrix if key.startswith(project)]) != 4 or any(
                     value['errors'] for key, value in matrix.items() if key.startswith(project)):
                 raise RuntimeError(f'Unexpected helper argv for {project}')
-        self.fallback_fixture(doc, pkg, helper, work)
+        expanded = subprocess.check_output(
+            [*cfg['argv'], *cfg['base_args'], '--target', 'x86_64-tizen-linux',
+             '--define', '_toolchain gcc', '--define', '_with_clang_pgo 1',
+             '--define', f'_sourcedir {pkg}', '-P', str(spec)],
+            env={**os.environ, **cfg.get('env', {})})
+        if b'PGO_PROFILE_FALLBACK' not in expanded or b'pgo-prepare' in expanded:
+            raise RuntimeError('An unsupported toolchain did not select the baseline build')
+        (work / 'other-toolchain.spec').write_bytes(expanded)
+        self.profile_rejection_fixture(doc, pkg, helper, work)
         for key in ('helper_tests', 'strip_replay'):
-            argv = [arg.format(repository=repo, work=work) for arg in settings[key]]
+            argv = [arg.format_map({**self.pipeline.paths, 'repository': str(repo), 'work': str(work)})
+                    for arg in settings[key]]
             with (work / f'{key}.log').open('xb') as out:
                 subprocess.run(argv, cwd=repo, stdout=out, stderr=subprocess.STDOUT, check=True)
         return {'status': 'PASS', 'project': self.project, 'work': str(work), 'argv': '8/8'}
 
-    def fallback_fixture(self, doc, pkg, helper, work):
+    def profile_rejection_fixture(self, doc, pkg, helper, work):
         absent = work / 'only-toolchain.json'
         pgo_pair.save(absent, {**doc, 'status': 'READY', 'profiles': [row for row in doc['profiles'] if row['project'] == 'T']})
         original = pkg / 'T-clang.profdata.xz'
         for suffix in ('PGO', 'BOLT'):
-            output = work / f'fallback-{suffix}'
+            output = work / f'missing-{suffix}' / 'pgo-profiles'
+            output.parent.mkdir()
             args = ['--bolt-profile', str(pkg / 'T-clang.fdata.xz')] if suffix == 'BOLT' else []
             p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'D', output,
-                                original, *args], capture_output=True, check=True)
-            if b'PGO_PROFILE_FALLBACK' not in p.stdout or not (output / 'no-project-profile').is_file():
-                raise RuntimeError('Missing D mapping did not use the released baseline options')
-        corrupt = work / 'corrupt-profdata.xz'
+                                original, *args], capture_output=True)
+            if p.returncode == 0 or b'missing profile mapping' not in p.stderr or output.exists():
+                raise RuntimeError('The product did not reject a missing selected profile')
+        corrupt = work / 'corrupt' / original.name
+        corrupt.parent.mkdir()
         corrupt.write_bytes(b'corrupt profile')
-        out = work / 'rejected-T'
+        out = work / 'rejected-T' / 'pgo-profiles'
+        out.parent.mkdir()
         p = subprocess.run([sys.executable, '-B', helper, 'pgo-prepare', absent, 'T', out, corrupt],
                            capture_output=True)
-        if p.returncode == 0 or (out / 'no-project-profile').exists():
-            raise RuntimeError('Bad asset was accepted or treated as a missing row')
+        if p.returncode == 0 or b'compressed profile identity mismatch' not in p.stderr or out.exists():
+            raise RuntimeError('The product did not reject a corrupted profile')
 
     def integrate(self, dry):
         source = scoped(self.workspace, self.contract['integration_repository'])
@@ -466,7 +529,11 @@ class Workflow:
             manifest.validate(pair, self.output, self.project, True, bolt, allow_unqualified=True)
         old = pgo_pair.read(path)
         old['profiles'] = [row for row in old['profiles'] if row['project'] != self.project] + pair['profiles']
+        old['llvm_version'] = pair['llvm_version']
         old['status'] = 'UNQUALIFIED'
+        for row in old['profiles']:
+            if 'status' in row:
+                row['status'] = old['status']
         old.setdefault('project_provenance', {})[self.project] = {key: pair['provenance'][key] for key in (
             'source_identity', 'bolt_match', 'pgo_match', 'bolt_input', 'bolt_runtime')}
         names = [f'{self.project}-clang.profdata.xz', f'{self.project}-clang.fdata.xz']
@@ -482,7 +549,7 @@ class Workflow:
         return {'status': 'PASS', 'revision': git(source, 'rev-parse', 'HEAD')}
 
 
-def main():
+def argument_parser():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--config', type=Path)
     sub = args.add_subparsers(dest='action', required=True)
@@ -497,6 +564,11 @@ def main():
         if name == '_worker':
             command.add_argument('stage', choices=STAGES)
             command.add_argument('allocation', type=Path)
+    return args
+
+
+def main():
+    args = argument_parser()
     opts = args.parse_args()
     try:
         if opts.action == 'check':

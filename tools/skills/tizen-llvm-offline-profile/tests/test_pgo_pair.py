@@ -19,7 +19,7 @@ class PlanTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.output = self.root / "no-output"
-        self.example = SKILL / "config.example.json"
+        self.example = SKILL / "tests/fixtures/legacy-pipeline.json"
 
     def plan(self, *args):
         result = subprocess.run([sys.executable, "-B", str(SKILL / "scripts/pgo_pair.py"),

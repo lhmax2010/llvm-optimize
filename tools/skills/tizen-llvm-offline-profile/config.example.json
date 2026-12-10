@@ -2,74 +2,99 @@
   "project": "T",
   "llvm_version": "22.1.8",
   "source_commit": "0000000000000000000000000000000000000000",
-  "snapshot": "pinned-toolchain-or-basedev-snapshot",
+  "snapshot": "tizen-base-toolchain_20261127.122133",
   "training": "bundled",
   "paths": {
-    "llvm": "/path/to/llvm-project",
-    "skill_scripts": "/path/to/profile-skill/scripts",
-    "rpm_build_shell": "/var/tmp/llvm-stage-jobs/build-shell",
-    "gbs_config": "/path/to/config/gbs.conf",
-    "instrumented_source": "/path/to/offline/ir-source",
-    "pgo_source": "/path/to/offline/pgo-source",
-    "instrumented_root": "/path/to/jobs/ir-gbs",
-    "pgo_root": "/path/to/jobs/pgo-gbs",
-    "pgo_build": "/path/to/jobs/pgo-gbs/build",
-    "package_root": "/path/to/jobs/pgo-gbs/shipping-payload",
-    "inputs": "/path/to/training",
-    "synthetic_dir": "/path/to/training/synthetic",
-    "sysroot_armv7l": "/path/to/sysroots/armv7l",
-    "sysroot_aarch64": "/path/to/sysroots/aarch64",
-    "resource_dir": "/path/to/sysroots/clang-resource/22",
-    "instrumented_chroot": "/path/to/jobs/ir-gbs/local/BUILD-ROOTS/scratch.x86_64.0",
-    "pgo_chroot": "/path/to/jobs/pgo-gbs/local/BUILD-ROOTS/scratch.x86_64.0"
+    "llvm": "/srv/native-server/llvm-profile/source",
+    "skill_scripts": "/srv/native-server/llvm-profile/evidence/tools/skills/tizen-llvm-offline-profile/scripts",
+    "gbs_config": "/srv/native-server/llvm-profile/projects/T/gbs.conf",
+    "instrumented_source": "/srv/native-server/llvm-profile/projects/T/g1-source",
+    "instrumented_root": "/srv/native-server/llvm-profile/projects/T/g1-root",
+    "pgo_source": "/srv/native-server/llvm-profile/projects/T/g4-source",
+    "pgo_root": "/srv/native-server/llvm-profile/projects/T/g4-root",
+    "pgo_build": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo",
+    "inputs": "/srv/native-server/llvm-profile/training",
+    "synthetic_dir": "/srv/native-server/llvm-profile/training/synthetic",
+    "sysroot_armv7l": "/srv/native-server/llvm-profile/projects/T/sysroots/armv7l",
+    "sysroot_aarch64": "/srv/native-server/llvm-profile/projects/T/sysroots/aarch64",
+    "resource_dir": "/srv/native-server/llvm-profile/projects/T/sysroots/x86_64/usr/lib64/clang/22",
+    "package_root": "/srv/native-server/llvm-profile/projects/T/g5/installed-root"
   },
   "tools": {
-    "git": "/path/to/bin/git",
-    "ninja": "/path/to/bin/ninja",
-    "readelf": "/path/to/bin/llvm-readelf",
-    "instrumented_clang": "{instrumented_root}/build/bin/clang-22",
-    "llvm_profdata": "/path/to/pinned-llvm/bin/llvm-profdata",
-    "llvm_bolt": "{pgo_build}/bin/llvm-bolt",
-    "merge_fdata": "{pgo_build}/bin/merge-fdata"
+    "git": "/usr/bin/git",
+    "ninja": "/usr/bin/ninja",
+    "readelf": "/usr/bin/readelf",
+    "instrumented_clang": "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/bin/clang-22",
+    "llvm_profdata": "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/bin/llvm-profdata",
+    "llvm_bolt": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/llvm-bolt",
+    "merge_fdata": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/bin/merge-fdata"
   },
-  "environment": {
-    "LD_LIBRARY_PATH": "/path/to/matching/runtime/lib64"
+  "tool_launchers": {
+    "instrumented_clang": {
+      "loader": "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "library_path": [
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+      ]
+    },
+    "llvm_profdata": {
+      "loader": "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "library_path": [
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g1-root/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+      ]
+    },
+    "llvm_bolt": {
+      "loader": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "library_path": [
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+      ]
+    },
+    "merge_fdata": {
+      "loader": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "library_path": [
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+      ]
+    },
+    "bolt-instrumented-clang": {
+      "loader": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64/ld-linux-x86-64.so.2",
+      "library_path": [
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64",
+        "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+      ]
+    }
   },
-  "profile_path_in_build": "/path/to/jobs/pgo/clang.profdata",
+  "training_extra_args": {
+    "ir": [
+      "-fintegrated-cc1"
+    ],
+    "bolt": [
+      "-fintegrated-cc1"
+    ]
+  },
+  "profile_path_in_build": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/pgo-profiles/clang.profdata",
   "ninja_roots": [
     "{pgo_build}"
   ],
   "bolt_input": "{output}/clang-with-relocs",
-  "bolt_runtime": "/path/to/jobs/pgo-gbs/bolt-runtime/libbolt_rt_instr.a",
+  "bolt_runtime": "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD/llvm-22.1.8/build-pgo/lib64/libbolt_rt_instr.a",
   "commands": {
     "instrumented-build": [
       {
         "argv": [
           "/usr/bin/python3",
-          "{skill_scripts}/build_jobs.py",
-          "install",
-          "{instrumented_chroot}"
-        ],
-        "cwd": "{instrumented_source}"
-      },
-      {
-        "argv": [
-          "/path/to/bin/gbs",
-          "-c",
-          "{gbs_config}",
-          "build",
-          "-A",
-          "x86_64",
-          "--include-all",
-          "--noinit",
-          "--threads",
-          "{jobs}",
-          "--buildroot",
-          "{instrumented_root}",
-          "--define",
-          "mlgo_build_jobs {jobs}",
-          "--define",
-          "_buildshell {rpm_build_shell}"
+          "-B",
+          "{skill_scripts}/prepare_host.py",
+          "stage-ir",
+          "--checkout",
+          "{instrumented_source}"
         ],
         "cwd": "{instrumented_source}"
       }
@@ -77,40 +102,16 @@
     "pgo-build": [
       {
         "argv": [
-          "/path/to/bin/cp",
-          "--",
-          "{profdata}",
-          "{pgo_source}/packaging/offline-clang.profdata"
-        ],
-        "cwd": "{pgo_source}"
-      },
-      {
-        "argv": [
           "/usr/bin/python3",
-          "{skill_scripts}/build_jobs.py",
-          "install",
-          "{pgo_chroot}"
-        ],
-        "cwd": "{pgo_source}"
-      },
-      {
-        "argv": [
-          "/path/to/bin/gbs",
-          "-c",
-          "{gbs_config}",
-          "build",
-          "-A",
-          "x86_64",
-          "--include-all",
-          "--noinit",
-          "--threads",
-          "{jobs}",
-          "--buildroot",
-          "{pgo_root}",
-          "--define",
-          "mlgo_build_jobs {jobs}",
-          "--define",
-          "_buildshell {rpm_build_shell}"
+          "-B",
+          "{skill_scripts}/prepare_host.py",
+          "stage-pgo",
+          "--checkout",
+          "{pgo_source}",
+          "--project",
+          "{project}",
+          "--profdata",
+          "{profdata}"
         ],
         "cwd": "{pgo_source}"
       }
@@ -119,32 +120,27 @@
       {
         "argv": [
           "/usr/bin/python3",
-          "{skill_scripts}/build_jobs.py",
-          "reconfigure",
-          "{pgo_build}",
-          "/path/to/bin/cmake",
-          "-S",
-          "{llvm}/llvm",
           "-B",
+          "{skill_scripts}/g5_native.py",
+          "build",
+          "--root",
+          "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0",
+          "--build",
           "{pgo_build}",
-          "-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp;bolt",
-          "-DBOLT_ENABLE_RUNTIME=ON",
-          "-DBOLT_INCLUDE_TESTS=OFF",
-          "-DBOLT_TARGETS_TO_BUILD=X86",
-          "-DBOLT_BUILD_TOOLS=OFF"
-        ],
-        "cwd": "{pgo_build}"
-      },
-      {
-        "argv": [
-          "/path/to/bin/ninja",
-          "-C",
-          "{pgo_build}",
-          "-j",
+          "--packaging",
+          "{pgo_source}/packaging",
+          "--profdata",
+          "{profdata}",
+          "--project",
+          "{project}",
+          "--clang",
+          "clang-22",
+          "--jobs",
           "{jobs}",
-          "llvm-bolt",
-          "merge-fdata",
-          "bolt_rt"
+          "--thinlto-jobs",
+          "{thinlto_jobs}",
+          "--link-jobs",
+          "{link_jobs}"
         ],
         "cwd": "{pgo_build}"
       }
@@ -152,72 +148,47 @@
     "relink-strip-debug": [
       {
         "argv": [
-          "/path/to/bin/ninja",
-          "-t",
-          "commands",
-          "-s",
-          "bin/clang-22"
-        ],
-        "cwd": "{pgo_build}",
-        "stdout": "{output}/link.original"
-      },
-      {
-        "argv": [
-          "/path/to/bin/python3",
+          "/usr/bin/python3",
           "-B",
-          "{llvm}/packaging/clang-bolt-helper.py",
-          "replay",
-          "{output}/link.original",
-          "{output}/clang-relinked",
-          "{output}/clang-relinked.d",
-          "{output}/relink.sh"
-        ],
-        "cwd": "{pgo_build}"
-      },
-      {
-        "argv": [
-          "/path/to/bin/sh",
-          "{output}/relink.sh"
-        ],
-        "cwd": "{pgo_build}"
-      },
-      {
-        "argv": [
-          "/path/to/pinned-llvm/bin/llvm-strip",
-          "--strip-debug",
-          "-o",
-          "{output}/clang-with-relocs",
-          "{output}/clang-relinked"
+          "{skill_scripts}/g5_native.py",
+          "relink",
+          "--root",
+          "/srv/native-server/llvm-profile/projects/T/g4-root/local/BUILD-ROOTS/scratch.x86_64.0",
+          "--build",
+          "{pgo_build}",
+          "--packaging",
+          "{pgo_source}/packaging",
+          "--output",
+          "{output}",
+          "--package-root",
+          "{package_root}",
+          "--gbs-profile",
+          "offline_standard",
+          "--thinlto-jobs",
+          "{thinlto_jobs}"
         ],
         "cwd": "{pgo_build}"
       }
     ]
   },
   "resources": {
-    "tier": "normal",
+    "tier": "refresh",
     "tiers": {
-      "normal": {
-        "admission_memory_bytes": 34359738368,
-        "admission_disk_bytes": 150323855360,
-        "memory_max_bytes": 25769803776,
-        "jobs": 6
-      },
-      "reduced": {
-        "admission_memory_bytes": 30064771072,
-        "admission_disk_bytes": 139586437120,
-        "memory_max_bytes": 23622320128,
+      "refresh": {
+        "admission_memory_bytes": 19327352832,
+        "admission_disk_bytes": 336578967135,
+        "memory_max_bytes": 21474836480,
         "jobs": 2
       }
     },
-    "stop_memory_bytes": 3221225472,
-    "stop_disk_bytes": 16106127360,
+    "stop_memory_bytes": 0,
+    "stop_disk_bytes": 42949672960,
     "watchdog_seconds": 30,
     "defer_seconds": 0,
-    "max_seconds": 21600,
-    "lock_path": "/path/to/jobs/locks/profile-generation.lock",
+    "max_seconds": 14400,
+    "lock_path": "/srv/native-server/llvm-profile/projects/T/pipeline.lock",
     "disk_paths": [
-      "/path/to/jobs"
-    ],
-    "stage_admission": true
+      "/srv/native-server/llvm-profile/projects/T"
+    ]
   }
 }

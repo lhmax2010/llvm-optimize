@@ -218,6 +218,7 @@ class Pipeline:
     def __init__(self, cfg, output, rows):
         self.cfg, self.root = cfg, absolute(output)
         self.paths = {key: str(absolute(value)) for key, value in cfg["paths"].items()}
+        self.paths["project"] = cfg["project"]
         self.paths["output"] = str(self.root)
         self.paths["profdata"] = str(self.root / "clang.profdata")
         self.rows = targets(rows, self.paths)

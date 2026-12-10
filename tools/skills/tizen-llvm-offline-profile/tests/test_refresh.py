@@ -37,7 +37,7 @@ class RefreshTests(unittest.TestCase):
             cfg['resources']['lock_path'] = str(self.root / f'{project}-pipeline.lock')
             contract = {'pipeline_config': str(put(self.root / f'{project}-pipeline.json', cfg)),
                         'qb_snapshot': cfg['snapshot'], 'output': str(self.root / f'{project}-output'),
-                        'integration_repository': str(self.root / f'{project}-repo'), 'native': {},
+                        'integration_repository': str(self.root / f'{project}-repo'), 'native': pgo_pair.read(SKILL / 'refresh.example.json')['projects'][project]['native'],
                         'runtime': {'root': str(self.root / f'{project}-root'), 'allowed_sonames': ['libc.so.6']}}
             site['projects'][project] = contract
         return put(self.root / 'refresh.json', site)
@@ -46,7 +46,7 @@ class RefreshTests(unittest.TestCase):
         gib = refresh.GIB
         for stage, minimum in [('instrumented-build', 18), ('pgo-build', 18), ('ir-train', 5),
                                ('merge-profdata', 5), ('bolt-tools-relink', 12),
-                               (refresh.BOLT_TRAIN, 18), ('bolt-match', 12), ('manifest', 12)]:
+                               (refresh.BOLT_TRAIN, 18), ('bolt-match', 12), ('write-manifest', 12)]:
             with self.subTest(stage=stage):
                 self.assertFalse(refresh.admission(stage, minimum*gib-1, refresh.DISK_BUILD)['admitted'])
                 self.assertTrue(refresh.admission(stage, minimum*gib, refresh.DISK_BUILD)['admitted'])
@@ -165,8 +165,8 @@ class RefreshTests(unittest.TestCase):
         pg.write_bytes(b'fixture PGO')
         bolt.write_bytes(b'fixture BOLT')
         doc = manifest.generate(self.root, 'T', '22.1.8', pg, bolt, {})
-        self.assertTrue(refresh.fallback_allowed(doc, 'D'))
-        self.assertFalse(refresh.fallback_allowed(doc, 'T'))
+        with self.assertRaisesRegex(ValueError, 'missing profile mapping'):
+            manifest.select(doc, 'D', True, True, allow_unqualified=True)
         manifest.validate(doc, self.root, 'T', True, True, allow_unqualified=True)
         (self.root / 'T-clang.fdata.xz').write_bytes(b'corrupt')
         with self.assertRaises(ValueError):

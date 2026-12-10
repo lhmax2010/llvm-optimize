@@ -33,10 +33,14 @@ def verify_asset(info, root):
         raise ValueError(f"compressed profile identity mismatch: {name}")
     total = 0
     sha = hashlib.sha256()
+    marker = b"PLACEHOLDER"
+    tail = b""
     with lzma.open(source, "rb") as stream:
         while block := stream.read(1 << 20):
-            if total == 0 and block.lstrip().upper().startswith(b"PLACEHOLDER"):
+            search = tail + block
+            if marker in search:
                 raise ValueError(f"placeholder profile: {name}")
+            tail = search[-(len(marker) - 1):]
             total += len(block)
             if total > info["bytes"]:
                 raise ValueError(f"uncompressed profile exceeds declared size: {name}")
@@ -60,6 +64,8 @@ def select(doc, project, pgo, bolt, *, allow_unqualified=False):
             raise ValueError("invalid mapping key")
         if key in rows:
             raise ValueError("duplicate profile mapping")
+        if row.get("status", doc["status"]) != doc["status"]:
+            raise ValueError("profile row status differs from the document status")
         if not row.get("profdata") or bool(row.get("bolt_profile")) != key[2]:
             raise ValueError("invalid mapping assets")
         rows[key] = row
