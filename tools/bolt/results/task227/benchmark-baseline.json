@@ -1,0 +1,76 @@
+{
+  "qb": 1252647,
+  "revision": "5ad2a9f7b61f5471d19090751fe764d7b1b513a9",
+  "optimized_revision": "67192b4ef0f409fe1853cb4f503f40ac4acebda0",
+  "same_revision": false,
+  "same_snapshot": "tizen-base-dev_20261127.025007",
+  "different_paths": [
+    "packaging/clang-bolt-helper.py",
+    "packaging/llvm-profiles.manifest",
+    "packaging/llvm.spec"
+  ],
+  "worker_excerpt": [
+    {
+      "line": 737,
+      "text": "[   39s] + echo 'PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options'"
+    },
+    {
+      "line": 738,
+      "text": "[   39s] PGO_PROFILE_FALLBACK: llvm_pgo_project is not set; using baseline build options"
+    },
+    {
+      "line": 741,
+      "text": "[   39s] + cmake -G Ninja -DTIZEN=1 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLLVM_HOST_TRIPLE=x86_64-tizen-linux-gnu -DLLVM_DEFAULT_TARGET_TRIPLE=x86_64-tizen-linux-gnu -DLLVM_TARGET_TRIPLE_ENV=x86_64-tizen-linux-gnu '-DCMAKE_ASM_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument' '-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument' '-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument' '-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1' -DLLVM_USE_LINKER=lld -DLLVM_ENABLE_LTO=Thin -DCMAKE_RANLIB=/usr/bin/llvm-ranlib -DCMAKE_AR=/usr/bin/llvm-ar -DLLVM_ENABLE_ASSERTIONS=No -DLLVM_ENABLE_RTTI=ON -DCMAKE_BUILD_TYPE=Release '-DLLVM_TARGETS_TO_BUILD=X86;ARM;AArch64;BPF' -DCLANG_ENABLE_ARCMT=OFF -DLLVM_BUILD_LLVM_DYLIB=ON -DCLANG_BUILD_CLANG_DYLIB=ON -DLLVM_LINK_LLVM_DYLIB=ON -DCLANG_LINK_CLANG_DYLIB=ON -DTIZEN_HYBRID_LINK=ON -DBUILD_SHARED_LIBS=OFF -DLLVM_TOOL_LLVM_DRIVER_BUILD=OFF '-DLLVM_ENABLE_PROJECTS=clang;lldb;clang-tools-extra;lld;compiler-rt;openmp' -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF -DLLVM_BUILD_EXAMPLES=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_BUILD_TESTS=OFF -DLLVM_INCLUDE_TESTS=OFF -DLLVM_ENABLE_DOXYGEN=OFF -DLLVM_BUILD_DOCS=OFF -DLLVM_INCLUDE_DOCS=OFF -DLLVM_OPTIMIZED_TABLEGEN=ON -DCMAKE_INSTALL_PREFIX=/usr -DLLVM_LIBDIR_SUFFIX=64 -DCLANG_RESOURCE_DIR=../lib64/clang/22 -DLLVM_BINUTILS_INCDIR=/usr/include -DLLVM_PARALLEL_COMPILE_JOBS=6 -DLLVM_PARALLEL_LINK_JOBS=2 -DTENSORFLOW_AOT_PATH=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/mlgo_sysroot -DLLVM_MLGO_EXPORT_TF_XLA_RUNTIME=OFF '-DLLVM_MLGO_EMBED_TF_XLA_RUNTIME_OBJECTS=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/xla_runtime_objects/xla_compiled_cpu_function.cc.o;/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/xla_runtime_objects/cpu_function_runtime.cc.o;/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/xla_runtime_objects/custom_call_status.cc.o;/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/xla_runtime_objects/executable_run_options.cc.o;/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/xla_runtime_objects/runtime_single_threaded_matmul_f32.cc.o' -DLLVM_OVERRIDE_MODEL_HEADER_INLINERSIZEMODEL=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/InlinerSizeModel.h -DLLVM_OVERRIDE_MODEL_OBJECT_INLINERSIZEMODEL=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/InlinerSizeModel.o -DLLVM_OVERRIDE_MODEL_HEADER_REGALLOCEVICTMODEL=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/RegAllocEvictModel.h -DLLVM_OVERRIDE_MODEL_OBJECT_REGALLOCEVICTMODEL=/home/abuild/rpmbuild/BUILD/llvm-22.1.8/mlgo_verify_assets/RegAllocEvictModel.o ../llvm"
+    }
+  ],
+  "downloadable": [
+    "clang-22.1.8-3.1.x86_64.rpm",
+    "libllvm-22.1.8-3.1.x86_64.rpm",
+    "llvm-22.1.8-3.1.x86_64.rpm"
+  ],
+  "rpm_index": "https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261208.165429/repos/standard/packages/x86_64/",
+  "worker_url": "https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/tizen-base-dev_20261208.165429/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt",
+  "initial_configuration_comparison": {
+    "-DCMAKE_ASM_FLAGS": {
+      "baseline": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "pgo_bolt": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "equal": true
+    },
+    "-DCMAKE_C_FLAGS": {
+      "baseline": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "pgo_bolt": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "equal": true
+    },
+    "-DCMAKE_CXX_FLAGS": {
+      "baseline": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "pgo_bolt": " -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+      "equal": true
+    },
+    "-DLLVM_ENABLE_LTO": {
+      "baseline": "Thin",
+      "pgo_bolt": "Thin",
+      "equal": true
+    },
+    "-DLLVM_ENABLE_PROJECTS": {
+      "baseline": "clang;lldb;clang-tools-extra;lld;compiler-rt;openmp",
+      "pgo_bolt": "clang;lldb;clang-tools-extra;lld;compiler-rt;openmp",
+      "equal": true
+    },
+    "-DLLVM_TARGETS_TO_BUILD": {
+      "baseline": "X86;ARM;AArch64;BPF",
+      "pgo_bolt": "X86;ARM;AArch64;BPF",
+      "equal": true
+    },
+    "-DCLANG_DEFAULT_LINKER": {
+      "baseline": null,
+      "pgo_bolt": null,
+      "equal": true
+    },
+    "-DLLVM_USE_LINKER": {
+      "baseline": "lld",
+      "pgo_bolt": "lld",
+      "equal": true
+    }
+  },
+  "baseline_contains_bolt_strip_pass": true
+}
