@@ -238,7 +238,24 @@ class HostVerifyTests(unittest.TestCase):
         code, terminal, report = self.invoke('run', '--project', 'T')
         self.assertEqual(code, 0)
         self.assertIn('RUN PASS (T)', terminal)
+        self.assertIn('profile generation passed. Qualification is pending.', terminal)
         self.assertIn('G8 write-manifest | PASS', report)
+
+    def test_ninja_budget_reports_actual_value_or_missing(self):
+        def receipt(output, stage, name=None):
+            if output.parent.name != 'T':
+                return {}
+            timing = {'seconds': 49, 'workers': 4, 'ninja_calls': 60}
+            if stage == 'pgo-build':
+                timing['budget_seconds'] = 300
+            return {'PGO_NINJA_TIMING': [timing], 'PGO_NINJA_CHECK': [{'violation_count': 0}]}
+
+        self.host.receipt = receipt
+        self.host.data = {}
+        self.host.render()
+        report = self.host.report.read_text()
+        self.assertIn('| T | G4 before build | 49 | 4 | 60 | 300 | 251.000 | 0 |', report)
+        self.assertIn('| T | G5 reconfiguration | 49 | 4 | 60 | missing | missing | 0 |', report)
 
     def test_live_generate_accepts_wait_notice_and_json_in_the_log(self):
         script = self.host.directory(self.host.skill/'scripts')/'refresh.py'

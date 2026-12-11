@@ -6,7 +6,7 @@ Copy this template once per run and include one row per project and stage. Use I
 
 - Evidence revision, LLVM revision and tree, recipe SHA256, tool versions and host identity
 - T and D generation snapshots and planned QB snapshots, build.conf compressed and expanded SHA256
-- Corpus SHA256SUMS digest, 23-file check, target sysroot RPM versions and bootstrap Clang
+- Ordered training identity digest, 23-file check, target sysroot RPM versions and bootstrap toolchain identity
 - Git identity, packaging ASCII scan and preflight/dry-run results
 - Admission measurements, any exclusive-host limit changes and deadline
 
@@ -16,8 +16,9 @@ Copy this template once per run and include one row per project and stage. Use I
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
 | T/D | G1–G8 | | | | | | | | | |
 
-- G2 smoke and training status, number of nonempty samples, LLVM profile warning count and first warning
-- G4 runtime audit status, inspected files and archive members, archive conversion retry lines and count
+- G1 static-counter warning count and original lines
+- G2 smoke and training status, number of nonempty samples and counter audit. For a warning, include the failed input index, its original warning and retained artifact hashes.
+- G4 compiler and product log SHA256, runtime audit status, inspected files and archive members, archive conversion retry lines and count
 - G5 input ELF, runtime archive, tools and loader identities, resolved libraries and return code
 - G6 instrumentation thread count and actual peak process VmHWM
 

@@ -1,6 +1,6 @@
 # Refresh LLVM PGO and BOLT profiles
 
-Follow the [new-host guide](../../tools/skills/tizen-llvm-offline-profile/references/new-host.md) to stage the source, both snapshots and all 23 training inputs. Create a refresh when the pinned LLVM version, source tree, recipe, toolchain, build configuration, snapshot, ordered flags or training identity changes. Investigate and requalify a failed gate. Use independent T and D profile pairs.
+Follow the [new-host guide](../../tools/skills/tizen-llvm-offline-profile/references/new-host.md) to stage the source, both snapshots and all 23 training inputs. Refresh when the LLVM version, source tree, recipe, snapshot toolchain identity, build configuration, snapshot, ordered compiler flags or ordered training identity changes. The toolchain identity uses compiler and binutils RPM versions from verified snapshot primary metadata. When package versions are unavailable, the pinned snapshot ID, its primary metadata digest when recorded, and the separate build.conf digest provide the refresh locks. Investigate and requalify a failed gate. Use independent T and D profile pairs.
 
 ## Run or resume generation
 
@@ -14,11 +14,11 @@ python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --pro
 | Stage | Expected output | Planning estimate |
 | --- | --- | --- |
 | G1 instrumented build | GBS export, root sentinel, IR-instrumented clang and matching llvm-profdata | 30–65 minutes |
-| G2 IR training | Smoke receipt and 23 nonempty profraw files | Several minutes |
+| G2 IR training | Compile ten preprocessed LLVM sources for armv7l and aarch64, plus three synthetic sources (23 runs). A separate smoke compile runs first, and its profraw stays out of G3. | Several minutes |
 | G3 merge | Hashed clang.profdata | Several minutes |
-| G4 PGO build | PGO compiler, product driver-gate log and nonempty runtime audit | About 75 minutes in a measured Base-Dev run |
+| G4 PGO build | PGO compiler and product log with checkpoint hashes, driver gate and nonempty runtime audit | About 75 minutes in a measured Base-Dev run |
 | G5 BOLT tools and relink | Post-reconfigure Ninja gate, relocatable input, tool and loader receipts | Depends on reusable G4 objects |
-| G6 BOLT training and merge | Single-threaded instrumentation, 23 inputs and merged clang.fdata | About six minutes in a measured Base-Dev run |
+| G6 BOLT training and merge | Single-threaded instrumentation, then the same ten LLVM inputs for both targets and three synthetic inputs (23 runs) to produce clang.fdata | About six minutes in a measured Base-Dev run |
 | G7 BOLT match | Rewritten Clang and N/M/S/U/Q, R and S/N | A few minutes |
 | G8 stage the pair | XZ assets, version-bound manifest and separate provenance receipt | A few minutes |
 
@@ -48,7 +48,13 @@ for project in T D; do
 done
 ```
 
-Verification expands the spec for three architectures, tests the profile selection and helper argv, checks asset hashes, runs the configured helper suite and replays packaging after BOLT. Use the [qualification reference](../../tools/skills/tizen-llvm-offline-profile/references/qualification.md) for direct QB of the integration revision and for recording package and benchmark qualification. Use [project and snapshot rules](../../tools/skills/tizen-llvm-offline-profile/references/per-project.md) to pick the correct QB inputs. Keep the same Gerrit Change-Id for subsequent patch sets.
+Verification expands the spec for three architectures, tests the profile selection and helper argv, checks asset hashes, runs the configured helper suite and replays packaging after BOLT. Qualification then requires:
+
+1. Pass the G7 BOLT match gate with `-stale-threshold=5` and both R and S/N at most 5%. Every package build using BOLT rechecks the gate.
+2. Run both T and D QB builds on their matching generation snapshots and save the gate results for the integration revision.
+3. Run the [compile-time benchmark protocol](../../tools/skills/tizen-llvm-offline-profile/references/qualification.md#compile-time-benchmark) using the tested packages and record object comparisons.
+
+A successful generation is reported by `host_verify.py` as RUN PASS. Use the [qualification reference](../../tools/skills/tizen-llvm-offline-profile/references/qualification.md) to track QB and benchmark results separately. Use [project and snapshot rules](../../tools/skills/tizen-llvm-offline-profile/references/per-project.md) to pick the correct QB inputs. Keep the same Gerrit Change-Id for subsequent patch sets.
 
 ## Hand off
 

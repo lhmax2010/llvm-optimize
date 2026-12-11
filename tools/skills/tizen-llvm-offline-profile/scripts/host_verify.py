@@ -40,6 +40,7 @@ VERIFICATION_REF = 'refs/changes/11/365211/2'
 NOT_RUN = 'not run'
 FIRST_GATE_ERROR = re.compile(
     r'BOLT_GATE_FAILED|PGO_GATE_FAILED|fatal error:|\berror:|RuntimeError:|^STOP:|'
+    r'Training ran out of static value-profile counters|'
     r'PGO_(?:NINJA|RUNTIME)_CHECK.*(?:"status"\s*:\s*"FAIL"|"violation_count"\s*:\s*[1-9])', re.I)
 
 
@@ -421,25 +422,13 @@ class Host:
                     self.path(f'projects/{project}/{name}')
         return site
 
-    def check_inputs(self, site, project):
-        contract = site['projects'][project]
-        pipe = read(self.path(contract['pipeline_config']))
-        source = self.path('source')
-        spec = self.path(source/'packaging/llvm.spec')
-        build = spec.read_text().partition('\n%build\n')[2]
-        for marker in ('\n%install\n', '\n%check\n', '\n%files'):
-            build = build.split(marker, 1)[0]
-        current = {'llvm_version': pipe['llvm_version'], 'source_tree': self.git(source, 'rev-parse', 'HEAD^{tree}'),
-                   'recipe_sha256': digest(spec), 'build_conf_sha256': digest(self.path(contract['build_conf'])),
-                   'snapshot': pipe['snapshot'], 'training_sha256': digest(self.path('training/SHA256SUMS')),
-                   'compiler_flags': [line.strip() for line in build.splitlines() if line.strip()]}
+    def check_inputs(self, project):
         dest = self.logs / f'{project}-current-inputs.json'
-        write_json(dest, current)
         prior = self.path(f'projects/{project}/previous-inputs.json')
         if not prior.is_file():
             prior = self.logs / f'{project}-unrecorded-inputs.json'
             write_json(prior, {})
-        return ['--previous', prior, '--current', dest]
+        return ['--previous', prior, '--project', project, '--write-current', dest]
 
     def refresh(self, action, project, *argv, live=False):
         options = ['--project', project, *argv] if action != 'check' else list(argv)
@@ -453,13 +442,13 @@ class Host:
         self.data['dryrun'] = results = {}
         label = 'configuration'
         try:
-            site = self.refresh_config()
+            self.refresh_config()
             for project in PROJECTS:
                 results[project] = {}
                 for action in ('check', 'preflight', 'generate'):
                     label = f'{project} {action}' + (' --dry-run' if action == 'generate' else '')
                     results[project][action] = {'status': 'FAIL'}
-                    options = {'check': lambda: self.check_inputs(site, project),
+                    options = {'check': lambda: self.check_inputs(project),
                                'preflight': lambda: [], 'generate': lambda: ['--dry-run']}[action]()
                     result, log = self.refresh(action, project, *options)
                     if action == 'check' and type(result.get('regenerate_or_requalify')) is not bool:
@@ -528,7 +517,7 @@ class Host:
             return 1
         entry['status'] = 'PASS'
         entry['output'] = site['projects'][project]['output']
-        print(f'RUN PASS ({project})', flush=True)
+        print(f'RUN PASS ({project}): profile generation passed. Qualification is pending.', flush=True)
         return 0
 
     def optional_json(self, path):
@@ -556,7 +545,7 @@ class Host:
             identity = self.optional_json(Path(source).with_name(f'{project}-current-inputs.json')) if source else {}
             lines.extend((f'- {project} LLVM tree: {identity.get("source_tree", NOT_RUN)}',
                           f'- {project} recipe SHA256: {identity.get("recipe_sha256", NOT_RUN)}',
-                          f'- {project} corpus SHA256SUMS digest: {identity.get("training_sha256", NOT_RUN)}'))
+                          f'- {project} ordered training identity SHA256: {identity.get("training_sha256", NOT_RUN)}'))
             preflight = self.data.get('dryrun', {}).get(project, {}).get('preflight', {}).get('log')
             preflight = self.optional_json(preflight) if preflight else {}
             allocation = preflight.get('admission', {}).get('instrumented-build', {})
@@ -631,12 +620,15 @@ class Host:
                 receipt = self.receipt(output, stage, name)
                 timing = next(iter(receipt.get('PGO_NINJA_TIMING', [])), {})
                 check = next(iter(receipt.get('PGO_NINJA_CHECK', [])), {})
-                budget = timing.get('budget_seconds', 120) if timing else NOT_RUN
-                remaining = f'{budget - timing["seconds"]:.3f}' if 'seconds' in timing else NOT_RUN
+                budget = timing.get('budget_seconds', 'missing') if timing else NOT_RUN
+                remaining = NOT_RUN if not timing else 'missing'
+                if type(budget) is int and 'seconds' in timing:
+                    remaining = f'{budget - timing["seconds"]:.3f}'
                 lines.append(f'| {project} | {label} | {timing.get("seconds", NOT_RUN)} | '
                              f'{timing.get("workers", NOT_RUN)} | {timing.get("ninja_calls", NOT_RUN)} | '
                              f'{budget} | {remaining} | {check.get("violation_count", NOT_RUN)} |')
         lines += ['', '## Qualification and diagnostics', '']
+        lines.append('A RUN PASS records successful profile generation. Qualification requires separate QB and benchmark evidence.')
         for project, (output, manifest) in collected.items():
             provenance = self.optional_json(output/'provenance.json')
             runtime = self.receipt(output, 'pgo-build', 'product-pgo-gates.json')

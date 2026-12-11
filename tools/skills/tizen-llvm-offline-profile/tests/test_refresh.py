@@ -137,8 +137,9 @@ class RefreshTests(unittest.TestCase):
         step = refresh.STAGES[0]
         kept = workflow.output / 'clang'
         kept.write_bytes(b'fixture')
+        audit = put(workflow.output / refresh.CHECKPOINT_EVIDENCE[step], {'count': 0})
         put(workflow.output / f'{step}.done.json', {'stage': step, 'identity': workflow.pipeline.state_digest,
-            'artifacts': [{'path': str(kept), **manifest.file_identity(kept)}]})
+            'artifacts': [{'path': str(path), **manifest.file_identity(path)} for path in (kept, audit)]})
         workflow.transition(step, 'PASS')
         second = refresh.Workflow(site, 'T')
         self.assertTrue(second.pipeline.checkpoint(step))
@@ -159,8 +160,11 @@ class RefreshTests(unittest.TestCase):
             log.write_text('deterministic offline fixture\n')
             if (stage, attempt) == ('bolt-match', 1):
                 return 'OOM', log
+            artifacts = [log]
+            if stage in refresh.CHECKPOINT_EVIDENCE:
+                artifacts.append(put(workflow.output / refresh.CHECKPOINT_EVIDENCE[stage], {'fixture': True}))
             put(workflow.output / f'{stage}.done.json', {'stage': stage, 'identity': workflow.pipeline.state_digest,
-                'artifacts': [{'path': str(log), **manifest.file_identity(log)}]})
+                'artifacts': [{'path': str(path), **manifest.file_identity(path)} for path in artifacts]})
             return 'PASS', log
 
         with patch.object(refresh.Workflow, 'preflight', return_value={}), \

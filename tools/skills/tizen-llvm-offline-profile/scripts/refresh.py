@@ -4,6 +4,7 @@
 import argparse
 import configparser
 from datetime import datetime, timedelta, timezone
+import gzip
 import hashlib
 import json
 import os
@@ -14,12 +15,14 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
 import check_helper_argv
 import build_jobs
 from build_cleanup import remove_tree
 import manifest
 import pgo_pair
+import qualification_export
 from refresh_native import gbs_argv, inspect_runtime, native_probe, scoped
 
 
@@ -27,11 +30,18 @@ GIB = 2**30
 DISK_BUILD, DISK_STOP = 336_578_967_135, 42_949_672_960
 HEAVY = {'instrumented-build', 'pgo-build'}
 SHORT = {'bolt-tools-relink', 'bolt-match', 'write-manifest'}
+CHECKPOINT_EVIDENCE = {
+    'instrumented-build': 'g1-static-counters.json',
+    'ir-train': 'g2-static-counters.json',
+    'pgo-build': 'g4-handoff.json',
+}
 BOLT_TRAIN = 'bolt-instrument-train-merge'
 STAGES = pgo_pair.STAGES
 GIT, SYSTEMD, CTL = '/usr/bin/git', '/usr/bin/systemd-run', '/usr/bin/systemctl'
 REGEN_KEYS = ('llvm_version', 'source_tree', 'recipe_sha256', 'build_conf_sha256',
-              'snapshot', 'compiler_flags', 'training_sha256')
+              'snapshot', 'compiler_flags', 'training_sha256', 'toolchain_identity')
+PACKAGE_NS = '{http://linux.duke.edu/metadata/common}'
+TOOLCHAIN_PACKAGES = {'clang', 'llvm', 'gcc', 'gcc-c++', 'binutils', 'lld'}
 
 
 def admission(stage, available, disk, page=4096, *, memory_ceiling_gib=20):
@@ -70,6 +80,54 @@ def changes(before, after, failed):
     missing = sorted({key for key in REGEN_KEYS if key not in before or key not in after})
     reasons = [f'changed:{key}' for key in REGEN_KEYS if before.get(key) != after.get(key)]
     return [*map(lambda key: f'unrecorded:{key}', missing), *reasons, *[f'failed:{name}' for name in failed]]
+
+
+def training_identity(rows, extra):
+    """Hash the portable effective training plans for both compiler modes."""
+    plans = []
+    for row in rows:
+        command = [*row['compiler_args'], '-c', row['file'], '-o', '{object}']
+        plans.append({
+            'name': row['name'], 'target': row['target'], 'sha256': row['sha256'],
+            'bytes': row['bytes'],
+            'ir': [*command, *extra.get('ir', [])],
+            'bolt': [*command, *extra.get('bolt', [])],
+        })
+    return hashlib.sha256(json.dumps(plans, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def snapshot_toolchain(directory, project, snapshot):
+    identity = {'snapshot': snapshot, 'source': 'pinned-snapshot'}
+    receipt = directory / 'snapshot.json'
+    primary = directory / 'primary.xml.gz'
+    if not receipt.is_file():
+        return identity
+    doc = pgo_pair.read(receipt)
+    if (doc['project'], doc['snapshot']) != (project, snapshot):
+        raise ValueError('Toolchain metadata belongs to a different project or snapshot')
+    record = doc.get('primary', {})
+    algorithm = next((key for key in ('sha512', 'sha256', 'sha1') if key in record), None)
+    if not algorithm:
+        return identity
+    identity['primary_lock'] = {algorithm: record[algorithm]}
+    if not primary.is_file():
+        return identity
+    with primary.open('rb') as stream:
+        if hashlib.file_digest(stream, algorithm).hexdigest() != record[algorithm]:
+            raise ValueError('Toolchain primary metadata does not match the pinned snapshot')
+    packages = []
+    with gzip.open(primary, 'rb') as stream:
+        for package in ET.parse(stream).getroot().findall(PACKAGE_NS + 'package'):
+            name = package.findtext(PACKAGE_NS + 'name')
+            arch = package.findtext(PACKAGE_NS + 'arch')
+            if name in TOOLCHAIN_PACKAGES and arch == 'x86_64':
+                version = package.find(PACKAGE_NS + 'version')
+                packages.append((name, version.attrib['epoch'], version.attrib['ver'], version.attrib['rel']))
+    names = {row[0] for row in packages}
+    if 'binutils' in names and names.intersection({'clang', 'gcc'}):
+        return {'snapshot': snapshot, 'source': 'snapshot-rpm-evr',
+                'packages': [list(row) for row in sorted(set(packages))]}
+    return identity
 
 
 def git(repo, *args):
@@ -190,7 +248,7 @@ class RefreshPipeline(pgo_pair.Pipeline):
             argv[argv.index('-o') + 1] = str(scratch / 'smoke.o')
             receipt = {**first, 'argv': argv, 'cwd': str(scratch),
                        'extra_env': {'LLVM_PROFILE_FILE': str(scratch / '%m-%p.profraw')}}
-            self.run(attempt, 'single-input-smoke', receipt)
+            self.run_ir_training(attempt, 'single-input-smoke', receipt, 0, self.rows[0]['name'])
             raw = list(scratch.glob('*.profraw'))
             if len(raw) != 1 or not raw[0].stat().st_size:
                 raise RuntimeError('Single training input did not emit a nonempty profraw')
@@ -202,7 +260,14 @@ class RefreshPipeline(pgo_pair.Pipeline):
             build_log = self.native_log(name, build_log)
             report = attempt / 'product-pgo-gates.json'
             pgo_pair.save(report, product_gate_receipt(build_log, payload=True))
-            outputs = [report]
+            compiler = scoped(self.workspace, str(Path(self.paths['pgo_build']) / 'bin' /
+                                                 ('clang-' + self.cfg['llvm_version'].split('.')[0])))
+            handoff = attempt / CHECKPOINT_EVIDENCE[name]
+            pgo_pair.save(handoff, {
+                'compiler': {'path': str(compiler), **manifest.file_identity(compiler)},
+                'log': {'path': str(build_log), **manifest.file_identity(build_log)},
+            })
+            outputs = [report, handoff, compiler, build_log]
         else:
             outputs = super().stage(name, attempt)
         if name in HEAVY and not (attempt / 'preflight-rpm.log').is_file():
@@ -211,6 +276,19 @@ class RefreshPipeline(pgo_pair.Pipeline):
             log = self.native_log(name, attempt / f'build-{len(self.custom(name))-1}.txt')
             counts = tuple(self.approved[k] for k in ('jobs','thinlto_jobs','link_jobs'))
             build_jobs.require_rpm_log(log, counts)
+        if name == 'instrumented-build':
+            warnings = pgo_pair.static_counter_warnings(log)
+            audit = attempt / CHECKPOINT_EVIDENCE[name]
+            pgo_pair.save(audit, {'count': len(warnings), 'warnings': warnings,
+                                  'log': {'path': str(log), **manifest.file_identity(log)}})
+            outputs.append(audit)
+        if name == 'ir-train':
+            logs = [attempt / 'single-input-smoke.txt',
+                    *(attempt / f'ir-{index:02d}.txt' for index in range(len(self.rows)))]
+            audit = attempt / CHECKPOINT_EVIDENCE[name]
+            pgo_pair.save(audit, {'count': 0, 'logs': [
+                {'path': str(path), **manifest.file_identity(path)} for path in logs]})
+            outputs.append(audit)
         if name == 'bolt-tools-relink':
             contract = self.contract['runtime']
             deps = inspect_runtime(self.workspace, contract['root'], contract['programs'],
@@ -224,6 +302,15 @@ class RefreshPipeline(pgo_pair.Pipeline):
             pgo_pair.save(gate, product_gate_receipt(trace))
             outputs.append(gate)
         return outputs
+
+    def checkpoint(self, name):
+        if not super().checkpoint(name):
+            return False
+        if name in CHECKPOINT_EVIDENCE:
+            checkpoint = pgo_pair.read(self.root / (name + '.done.json'))
+            if not any(Path(row['path']).name == CHECKPOINT_EVIDENCE[name] for row in checkpoint['artifacts']):
+                raise RuntimeError(f'Checkpoint for {name} predates required artifact evidence. Use a fresh run.')
+        return True
 
     def native_log(self, stage, default):
         log = self.contract['native'][stage].get('build_log')
@@ -248,7 +335,7 @@ def timestamp():
 
 
 class Workflow:
-    def __init__(self, path, project):
+    def __init__(self, path, project, *, resume_state=True):
         self.path = path.resolve()
         self.site = pgo_pair.read(self.path)
         self.memory_ceiling = self.site.get('memory_ceiling_gib', 20)
@@ -264,13 +351,33 @@ class Workflow:
             raise ValueError('Project or generation/QB snapshot mismatch')
         path = (Path(__file__).resolve().parents[1] / 'references/training-set.json'
                 if self.config['training'] == 'bundled' else Path(self.config['training']))
-        self.pipeline = RefreshPipeline(self.config, self.output, pgo_pair.read(path), self.contract, self.workspace)
+        self.training = pgo_pair.read(path)
+        self.pipeline = RefreshPipeline(self.config, self.output, self.training, self.contract, self.workspace)
         self.digest = hashlib.sha256(json.dumps(self.site, sort_keys=True).encode()).hexdigest()
         self.history = {'project': project, 'snapshot': self.config['snapshot'], 'config': self.digest, 'events': []}
-        if self.state.is_file():
+        if resume_state and self.state.is_file():
             self.history = pgo_pair.read(self.state)
             if self.history['config'] != self.digest:
                 raise RuntimeError('Refresh configuration changed since the first recorded transition')
+
+    def input_identity(self):
+        source = scoped(self.workspace, self.pipeline.paths['llvm'])
+        spec = source / 'packaging/llvm.spec'
+        build_conf = scoped(self.workspace, self.contract['build_conf'])
+        build = spec.read_text().partition('\n%build\n')[2]
+        for marker in ('\n%install\n', '\n%check\n', '\n%files'):
+            build = build.split(marker, 1)[0]
+        self.pipeline.verify_inputs()
+        return {
+            'llvm_version': manifest.spec_version(spec),
+            'source_tree': git(source, 'rev-parse', 'HEAD^{tree}'),
+            'recipe_sha256': manifest.file_identity(spec)['sha256'],
+            'build_conf_sha256': manifest.file_identity(build_conf)['sha256'],
+            'snapshot': self.config['snapshot'],
+            'compiler_flags': [line.strip() for line in build.splitlines() if line.strip()],
+            'training_sha256': training_identity(self.training, self.config.get('training_extra_args', {})),
+            'toolchain_identity': snapshot_toolchain(build_conf.parent, self.project, self.config['snapshot']),
+        }
 
     def preflight(self, dry):
         mem, disk = pgo_pair.free_memory(), shutil.disk_usage(self.workspace).free
@@ -616,8 +723,14 @@ def argument_parser():
     sub = args.add_subparsers(dest='action', required=True)
     check = sub.add_parser('check')
     check.add_argument('--previous', type=Path, required=True)
-    check.add_argument('--current', type=Path, required=True)
+    source = check.add_mutually_exclusive_group(required=True)
+    source.add_argument('--current', type=Path)
+    source.add_argument('--project', choices=('T', 'D'))
+    check.add_argument('--write-current', type=Path)
     check.add_argument('--failed-gate', action='append', default=[])
+    export = sub.add_parser('export')
+    export.add_argument('--evidence', type=Path, required=True)
+    export.add_argument('--output', type=Path, required=True)
     for name in ('preflight', 'generate', 'integrate', 'verify', 'report', '_worker'):
         command = sub.add_parser(name)
         command.add_argument('--project', choices=('T', 'D'), required=True)
@@ -634,8 +747,23 @@ def main():
     args = argument_parser()
     opts = args.parse_args()
     try:
+        if opts.action == 'export':
+            qualification_export.export(opts.evidence, opts.output, opts.config)
+            return
         if opts.action == 'check':
-            reasons = changes(pgo_pair.read(opts.previous), pgo_pair.read(opts.current), opts.failed_gate)
+            if opts.project:
+                if not opts.config:
+                    args.error('--config is required when check takes --project')
+                workflow = Workflow(opts.config, opts.project, resume_state=False)
+                current = workflow.input_identity()
+                if opts.write_current:
+                    pgo_pair.save(scoped(workflow.workspace, str(opts.write_current.resolve())),
+                                  current, replace=True)
+            else:
+                if opts.write_current:
+                    args.error('--write-current requires --project')
+                current = pgo_pair.read(opts.current)
+            reasons = changes(pgo_pair.read(opts.previous), current, opts.failed_gate)
             result = {'regenerate_or_requalify': bool(reasons), 'reasons': reasons}
         else:
             if not opts.config:

@@ -24,6 +24,8 @@ Use the [new-host guide](references/new-host.md) to set up a fresh build host an
 
 PGO is on by default on x86_64. The initial RPM `%_toolchain` selects T when it is `clang` and D when it is undefined. Other defined values print a fallback notice and use the baseline build. Set `_without_clang_pgo` to disable PGO. ARM stays on the baseline path. QB cannot supply project macros. [Project and snapshot rules](references/per-project.md)
 
+Refresh when the LLVM version, source tree, recipe, snapshot toolchain identity, build configuration, snapshot, ordered compiler flags or ordered training identity changes. The toolchain identity uses compiler and binutils RPM versions from verified snapshot primary metadata. When package versions are unavailable, the pinned snapshot ID, its primary metadata digest when recorded, and the separate build.conf digest provide the refresh locks.
+
 Generate both profiles for each project. Train BOLT on that project's actual PGO Clang and record the identity of its relocation-bearing input. Report each gate against the exact profile files and build under test. [Training inputs](references/training-set.md) · [Manifest](references/manifest-schema.md) · [Gates](references/gates.md)
 
 Use the resource policy in the driver and keep per-stage logs. Stop on a product gate failure and keep the first failing output. [Resource policy](references/resource-budget.md) · [Common failures](references/common-failures.md)

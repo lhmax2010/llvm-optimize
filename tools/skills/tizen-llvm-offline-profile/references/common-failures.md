@@ -6,8 +6,9 @@
 | GBS export or root setup stops early | Verify the pinned build.conf digest, upstream branch/tag and tar-mode source directory. The adapter must prepopulate `local/sources` and prove the controlled `%build` sentinel and exit before running the real recipe. |
 | Unsupported loaded library or external loader paths at G5 | Recheck using the retained G4 root namespace and the matching loader. Require approved SONAMEs and verify the paths inside that root. Preserve the unedited trace. |
 | Ninja flags appear correct but the gate rejects an edge | Read the driver diagnostics and response files. Confirm actual driver argv, the expected profdata path, the runtime target classification and the second gate after reconfiguration. |
+| Static value-profile counters run out during G2 | Check the failed input and its original output in the counter failure receipt. Increase `-vp-counters-per-site` for the instrumentation build, then repeat training with a fresh output directory. |
 | Old profile files remain in a build directory | Use the build and profile receipts to confirm the profdata digest. Use a fresh private build directory when the profdata changes. |
-| BOLT stale ratios exceed 5% | Compare the G5 ELF and tool hashes with the manifest and G6 receipts, then retrain as required. Keep the raw counter output and the first failure. |
+| BOLT stale ratios exceed 5% | Compare the G5 ELF and tool hashes with the external provenance and G6 receipts. Match their profile assets to the manifest by SHA256 and size, then retrain as required. Keep the raw counter output and the first failure. |
 | Strip moves a file offset | Inspect LOAD bytes, addresses and permissions, the entry point and remaining allocated sections using the product loaded-image gate. |
 | Workers hit an archive conversion limit | Preserve the specific `ARCHIVE_MEMBER_RETRY` and memory diagnostics. Separate the per-process address-space limit from a cgroup OOM. |
 | ARM acceleration fails to start | Verify the actual patchelf RPM in the ARM acceleration worker logs and the snapshot or Gerrit source of the fix. |

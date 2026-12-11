@@ -17,7 +17,7 @@ is missing and verifies its commit ID. Run setup and dryrun, then paste the repo
 Return the printed path and contents of `reports/refresh-verification.md`. The report contains the first failure and points to logs. The bootstrap requires `curl` and Python, and the setup step checks the remaining tooling. The fixed export rule uses an existing local branch or tag in the pinned source history. Setup creates missing `offline-export` and `upstream/<version>` refs at the pinned revision in the private checkouts. It prints the target of each ref. The local tag escapes Git revision operators
 as `%7E` for `~` and `%5E` for `^`. The package and manifest keep the literal version. The branch and tag names are for the native source archive export. Setup fails on a conflicting ref.
 
-The same setup command verifies and reuses completed local steps. Phase 1 checks identity, inputs and the eight-stage plan for both projects. Resource shortages appear in the preflight log. The real run prints the reason whenever a stage waits for resources and uses the driver's ten-minute recheck interval.
+The same setup command verifies and reuses completed local steps. Phase 1 checks identity, inputs and the eight-stage plan for both projects. Resource shortages appear in the preflight log. RUN PASS means generation passed. Qualification is tracked separately. The real run prints the reason whenever a stage waits for resources and uses the driver's ten-minute recheck interval.
 
 ## Manual reference
 
@@ -142,40 +142,18 @@ printf '{"argv":["%s"],"base_args":[],"env":{}}\n' "$(command -v rpmspec)" > "$W
 
 If Tizen RPM is staged in its own root, put its loader and rpmspec path in `rpm.json`'s argv, and supply the matching `RPM_CONFIGDIR` and macro arguments there. Use RPM 4.14.1 with the real snapshot macros for qualification. Initial configuration is local. Leave the optional evidence remote unset on a download-only host.
 
-Provide a JSON array of actual ordered compiler flags for each pinned recipe as `compiler-flags.json` under its project directory. Use the same representation as the previous release's input receipt. This comparison works with the previous receipt at `previous-inputs.json`. On the first refresh, create that baseline receipt after generation and qualification.
+The input check records the LLVM recipe flags, ordered training rows (target, argv and source identity), toolchain and build configuration. The quick path uses the same calculation. Save the current-inputs receipt as the previous-inputs file after qualification.
 
 ```sh
 for project in T D; do
-  export PROJECT_DIR="$WORKSPACE/projects/$project"
-  python3 - <<'PY'
-import hashlib, json, os, subprocess
-from pathlib import Path
-
-workspace = Path(os.environ["WORKSPACE"])
-project = Path(os.environ["PROJECT_DIR"])
-source = workspace / "source"
-pipeline = json.loads((project / "pipeline.json").read_text())
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-identity = {
-    "llvm_version": pipeline["llvm_version"],
-    "source_tree": subprocess.check_output(
-        ["git", "-C", source, "rev-parse", "HEAD^{tree}"], text=True).strip(),
-    "recipe_sha256": sha(source / "packaging/llvm.spec"),
-    "build_conf_sha256": sha(project / "build.conf"),
-    "snapshot": pipeline["snapshot"],
-    "compiler_flags": json.loads((project / "compiler-flags.json").read_text()),
-    "training_sha256": sha(workspace / "training/SHA256SUMS"),
-}
-(project / "current-inputs.json").write_text(json.dumps(identity, indent=2) + "\n")
-PY
+  PROJECT_DIR="$WORKSPACE/projects/$project"
   previous="$PROJECT_DIR/previous-inputs.json"
   if ! test -f "$previous"; then
     previous="$PROJECT_DIR/unrecorded-inputs.json"
     printf '{}\n' > "$previous"
   fi
-  python3 -B "$SKILL/scripts/refresh.py" check \
-    --previous "$previous" --current "$PROJECT_DIR/current-inputs.json"
+  python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" check \
+    --project "$project" --previous "$previous" --write-current "$PROJECT_DIR/current-inputs.json"
   python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" preflight --project "$project"
   python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --project "$project" --dry-run
 done

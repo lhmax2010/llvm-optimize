@@ -47,7 +47,7 @@ class MaintainerDocsTests(unittest.TestCase):
                             opts = PARSERS[script]().parse_args(tokens)
                             parsed.add((script, getattr(opts,'action',getattr(opts,'command',None))))
         self.assertEqual({action for script,action in parsed if script=='refresh.py'},
-                         {'check','preflight','generate','integrate','verify','report'})
+                         {'check','preflight','generate','integrate','verify','report','export'})
         self.assertEqual({action for script,action in parsed if script=='prepare_host.py'},
                          {'training','snapshot','configure'})
 

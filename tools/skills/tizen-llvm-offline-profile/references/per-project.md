@@ -5,7 +5,7 @@
 | T | Tizen-Base-Toolchain | `_toolchain` is `clang` |
 | D | Tizen-Base-Dev | `_toolchain` is undefined |
 
-Generate both IR profdata and BOLT fdata separately for T and D. Use the same ordered training workload with each project's own instrumented compiler, build configuration, snapshot and PGO Clang. The G5 ELF identity binds the BOLT input to the specific PGO compiler used to generate the fdata. Keep each project's G5 identity and G7 counts with its manifest row.
+Generate both IR profdata and BOLT fdata separately for T and D. Use the same ordered training workload with each project's own instrumented compiler, build configuration, snapshot and PGO Clang. The G5 ELF identity binds the BOLT input to the specific PGO compiler used to generate the fdata. Keep each project's G5 ELF identity and G7 counts in the external provenance. Match that record to the manifest through its profile asset SHA256 values and sizes.
 
 Undefined `_toolchain` on x86_64 also selects D on projects such as Tizen-Base, Base-X and Base-SC. Assess those builds by their own gate results. An initial value other than `clang` selects the baseline path and emits `PGO_PROFILE_FALLBACK`. Selected T or D builds reject missing, duplicate or corrupt mappings before CMake. `_without_clang_pgo` disables PGO. ARM builds keep the baseline path.
 

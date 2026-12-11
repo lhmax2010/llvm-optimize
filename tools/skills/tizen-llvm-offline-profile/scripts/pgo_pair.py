@@ -41,6 +41,11 @@ BOLT_OPTIONS = [
     "-split-all-cold", "-split-eh", "-dyno-stats", "--thread-count=1",
     "-stale-threshold=5", "-use-old-text",
 ]
+STATIC_COUNTER_WARNING = "Running out of static counters"
+COUNTER_RECOVERY = (
+    "Training ran out of static value-profile counters. Increase -vp-counters-per-site "
+    "for the instrumentation build, then repeat training with a fresh output directory."
+)
 
 
 def timestamp():
@@ -65,6 +70,12 @@ def save(path, data, replace=False):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def static_counter_warnings(log):
+    with log.open(encoding="utf-8", errors="replace") as stream:
+        return [{"line": number, "text": line.rstrip("\r\n")}
+                for number, line in enumerate(stream, 1) if STATIC_COUNTER_WARNING in line]
 
 
 def targets(rows, variables):
@@ -548,13 +559,35 @@ class Pipeline:
             profile_dir = work if mode == "ir" else self.root / "bolt"
             pattern = "*.profraw" if mode == "ir" else "clang*.fdata"
             before = set(profile_dir.glob(pattern))
-            self.run(attempt, f"{mode}-{index:02d}", action)
+            label = f"{mode}-{index:02d}"
+            if mode == "ir":
+                self.run_ir_training(attempt, label, action, index + 1, self.rows[index]["name"], raw)
+            else:
+                self.run(attempt, label, action)
             after = set(profile_dir.glob(pattern))
             new = after - before
             if not before <= after or len(new) != 1 or next(iter(new)).stat().st_size == 0:
                 raise RuntimeError(f"expected exactly one fresh nonempty training profile for {index}")
             raw.extend(new)
         return raw
+
+    def run_ir_training(self, attempt, label, action, number, name, prior_profiles=()):
+        try:
+            self.run(attempt, label, action)
+        finally:
+            log = attempt / (label + ".txt")
+            warnings = static_counter_warnings(log) if log.is_file() else []
+            if warnings:
+                current = Path(action["cwd"])
+                artifacts = [*prior_profiles, *(path.parent / "input.o" for path in prior_profiles),
+                             *current.glob("*.profraw"), *current.glob("*.o"),
+                             *(attempt / "smoke").glob("*.profraw"), *(attempt / "smoke").glob("*.o")]
+                save(attempt / "static-counter-failure.json", {
+                    "input_number": number, "input_name": name, "log": str(log), **warnings[0],
+                    "artifacts": [{"path": str(path), **file_identity(path)}
+                                  for path in sorted(set(artifacts)) if path.is_file()],
+                })
+                raise RuntimeError(f"{COUNTER_RECOVERY}\n{label}: {warnings[0]['text']}")
 
     def record_tools(self, attempt, names):
         result = {}
@@ -658,8 +691,12 @@ class Pipeline:
                       "bolt_input": file_identity(self.bolt_input), "bolt_runtime": file_identity(self.bolt_runtime),
                       "bolt_match": read(self.root / "bolt-match.json"),
                       "instrumentation_warnings": warnings}
-        save(self.root / "provenance.json", provenance)
         manifest = generate(self.root, self.cfg["project"], self.cfg["llvm_version"], self.profdata, self.fdata)
+        provenance["manifest"] = {
+            **file_identity(self.root / "llvm-profiles.manifest"),
+            "pair": manifest["profiles"][1],
+        }
+        save(self.root / "provenance.json", provenance)
         return [self.root / "llvm-profiles.manifest", self.root / "provenance.json",
                 self.root / manifest["profiles"][1]["bolt_profile"]["file"],
                 self.root / manifest["profiles"][1]["profdata"]["file"]]
