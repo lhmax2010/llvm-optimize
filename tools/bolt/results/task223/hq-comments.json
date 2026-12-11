@@ -1,0 +1,66 @@
+{
+  "change": 365211,
+  "url": "https://review.tizen.org/gerrit/c/platform/upstream/llvm/+/365211",
+  "status": "NEW",
+  "patchset": 2,
+  "revision": "67192b4ef0f409fe1853cb4f503f40ac4acebda0",
+  "notedb_commit": "8f3a9a4ababf077a0e9b3861ab7e61e457ac99bb",
+  "cross_checked": [
+    "Gerrit SSH query",
+    "Gerrit NoteDb"
+  ],
+  "system_upload_event": {
+    "displayed_author": "Lin Hao",
+    "time_pacific": "2026-12-10T04:18:52-08:00",
+    "message": "Uploaded patch set 2.\n\nOutdated Votes:\n* Code-Review+1 (copy condition: \"changekind:NO_CHANGE OR is:MIN\")\n* Verified+1 (copy condition: \"changekind:NO_CHANGE\")\n"
+  },
+  "ps1_votes_not_copied": [
+    {
+      "label": "Verified",
+      "value": "1",
+      "author": "Lin Hao",
+      "time_pacific": "2026-12-09T20:12:02-08:00"
+    },
+    {
+      "label": "Code-Review",
+      "value": "1",
+      "author": "Lin Hao",
+      "time_pacific": "2026-12-09T20:12:02-08:00"
+    }
+  ],
+  "ps2_approvals": [],
+  "human_top_level": [
+    {
+      "author": "Dongkyun Son",
+      "time_pacific": "2026-12-10T15:35:15-08:00",
+      "patchset": 2,
+      "message": "Patch Set 2:\n\n(2 comments)\n\nQuestions for @lhmax2025 on PS2 (see inline comments)."
+    }
+  ],
+  "human_inline": [
+    {
+      "author": "Dongkyun Son",
+      "time_pacific": "2026-12-10T15:35:15-08:00",
+      "patchset": 2,
+      "file": "packaging/clang-bolt-helper.py",
+      "line": 845,
+      "gerrit_line": 845,
+      "comment_id": "bd5ace9a_eaf36223",
+      "side": 1,
+      "message": "verify_pgo_ninja only audits the main Ninja graph (ninja -t commands). ExternalProject libcxx sub-builds created by add_custom_libcxx (libcxx_tsan_*, libcxx_msan_*, libcxx_fuzzer_*) are not covered. Has anyone confirmed that -fprofile-instr-use is absent from those build directories? Could the audit be extended to nested builds?"
+    },
+    {
+      "author": "Dongkyun Son",
+      "time_pacific": "2026-12-10T15:35:15-08:00",
+      "patchset": 2,
+      "file": "packaging/llvm-profiles.manifest",
+      "line": null,
+      "gerrit_line": 0,
+      "comment_id": "12898785_e3c54435",
+      "side": 1,
+      "message": "PS2 removes the status field and the provenance block (about 1470 lines), so pgo_match, bolt_match, the training recipes and the instrumentation warning summary are no longer in the repo. Where is this evidence kept now? With READY removed, I could not find a qualification record in the tree that justifies shipping these profiles. Could you point to it, or confirm it lives outside the tree?\n\nAlso, the instrumented build reported 826 'Running out of static counters' warnings in PS1. Has the impact on profile quality been assessed, and is a retrain with a higher -vp-counters-per-site planned?"
+    }
+  ],
+  "new_reviewbot_top_level": 0,
+  "new_reviewbot_inline": 0
+}
