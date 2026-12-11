@@ -1,0 +1,32 @@
+{
+  "change": 365211,
+  "patchset": 2,
+  "revision": "67192b4ef0f409fe1853cb4f503f40ac4acebda0",
+  "notedb_commit": "02d5606a91fb513181b626631b0f06665ec99205",
+  "previous_notedb_commit": "8f3a9a4ababf077a0e9b3861ab7e61e457ac99bb",
+  "cross_checked": [
+    "Gerrit SSH query",
+    "Gerrit NoteDb"
+  ],
+  "publication_shape": "one file-level reply containing all four answers and one generated patchset/vote event",
+  "top_level_reply_count": 0,
+  "inline_reply_count": 1,
+  "top_level_event": {
+    "author": "Lin Hao",
+    "published_at_pst": "2026-12-10T22:14:40-08:00",
+    "message": "Patch Set 2: Code-Review+1 Verified+1\n\n(1 comment)"
+  },
+  "inline_replies": [
+    {
+      "author": "Lin Hao",
+      "published_at_pst": "2026-12-10T22:14:40-08:00",
+      "published_at_utc": "2026-12-11T06:14:40Z",
+      "file": "packaging/llvm-profiles.manifest",
+      "gerrit_line": 0,
+      "comment_id": "fe264034_015f0957",
+      "side": 1,
+      "parent_comment_id": "12898785_e3c54435",
+      "message": "Thanks for the review. Here are answers to the questions on PS1 and PS2.\n\n**1. READY status, pgo_match and the provenance block**\n\nPS2 removes them from the manifest. Developers cannot reliably set a release status by hand, so the build now checks the profile binding itself. The manifest records the LLVM version the profiles were generated for. Before CMake, the helper compares that version with the spec `%{version}`. If the version is missing or different, the build stops with recovery instructions: regenerate both profile pairs, or build with `--define '_without_clang_pgo 1'`. The manifest now keeps only what the build verifies: the Toolchain/Base-Dev mapping, the LLVM version, the file names, the sizes and the SHA256.\n\nThe pgo_match metric is not part of this change. Its measurement method is still being validated, and it will be proposed as a separate change once it is ready.\n\n**2. How the profiles are generated, maintained and qualified**\n\nThe qualification record and the generation scripts are kept outside the source tree, and we can share them on request. The tree keeps only what the build needs to verify the files.\n\nGeneration: the two pairs, T for Tizen-Base-Toolchain and D for Tizen-Base-Dev, are generated independently, each in its own project's build environment. A scripted workflow writes a receipt with file hashes at every stage:\n\n- G1: build an IR-instrumented clang from the same source and spec.\n- G2: run it on a fixed training workload of 23 single-file compiles. The workload is 10 preprocessed LLVM sources (Sema, CodeGen, MC, Transforms and the ARM backend), each compiled for both armv7l and aarch64, plus 3 synthetic C++ sources.\n- G3: merge the 23 raw profiles into `clang.profdata`.\n- G4: build the PGO clang.\n- G5-G6: instrument the PGO clang for BOLT and run the same 23 compiles to produce `clang.fdata`.\n- G7: check the BOLT profile match.\n- G8: compress the pair and write the manifest with the LLVM version and the digests.\n\nMaintenance: when the LLVM version changes, the build rejects the old pair before CMake, so a refresh cannot be missed. The maintainer regenerates both pairs, or disables PGO for that build. A refresh is also required when the build configuration or the training workload changes. Every refreshed pair is qualified the same way: the BOLT match gate (R and S/N at most 5%, which is checked again in every package build), QB on both projects, and a compile-time benchmark.\n\nQualification of the pairs in this change:\n\n- Tizen-Base-Toolchain (pair T), https://quickbuild.tizen.org/build/1255392 : passed on all three architectures. BOLT stale R 0.010176%, S/N 0.005088%. The version, digest, Ninja, runtime audit and strip checks all passed.\n- Tizen-Base-Dev (pair D), https://quickbuild.tizen.org/build/1255391 : passed on all three architectures. BOLT stale R 0.005088%, S/N 0%. The same checks passed.\n- Controlled Toolchain benchmark: clang CPU time was about 17-20% lower than the unoptimized build and about 4% lower than BOLT alone, with byte-identical object files. The Base-Dev benchmark is still pending.\n\n**3. The 826 'Running out of static counters' warnings**\n\nAll 826 warnings were recorded in G1, while building the instrumented compiler, when instrumented LLVM tools run as part of that build. The G2 training run recorded none. The G3 merge used exactly the 23 raw profiles from G2, and the merged profile's digest matches the shipped Toolchain profile. Data from the build itself never entered the release profile, so the warnings do not affect profile quality. No retrain is planned. If a future refresh shows this warning during training, we will raise `-vp-counters-per-site`.\n\n**4. Nested libc++ sub-builds (libcxx_tsan/msan/fuzzer)**\n\nThis change targets the modules the Toolchain and Base-Dev builds use today. In those builds these sub-builds are not created:\n\n- The project list is `clang;lldb;clang-tools-extra;lld;compiler-rt;openmp`, plus `bolt` after the BOLT reconfiguration.\n- The libc++ and libc++abi sources are not provided.\n- LLVM tests are off.\n\ncompiler-rt creates these libc++ copies only when the libc++ and libc++abi sources are available, and the MSan copy also requires tests. Neither QB log contains any of them, and both main-graph checks passed with zero violations.\n\nEnabling these modules is planned for the coming months. The same change that enables them will extend the PGO check to each child graph once it is configured, so that the new sub-builds are covered from the first build that creates them. Until then the package audit remains in place: it inspects the shipped files themselves, independently of the build graph."
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "audited_bolt_v4_revision": "a8e8d087ef814c2f1dbd039aab0f525ac635e3f5",
+  "gerrit": {
+    "change": 365211,
+    "patchset": 2,
+    "revision": "67192b4ef0f409fe1853cb4f503f40ac4acebda0",
+    "status": "NEW",
+    "query_time_pst": "2026-12-10T22:13:17-08:00",
+    "notedb_commit": "02d5606a91fb513181b626631b0f06665ec99205",
+    "reply_status": "published_as_one_file_level_comment",
+    "owner_reply_top_level_count": 0,
+    "owner_reply_inline_count": 1,
+    "commitment_sources": "four numbered points in the archived verbatim reply, plus the owner delivery dates and requirements",
+    "first_read_notedb_commit": "8f3a9a4ababf077a0e9b3861ab7e61e457ac99bb",
+    "rechecked_at_pst": "2026-12-10T22:19:57-08:00",
+    "reply_published_at_pst": "2026-12-10T22:14:40-08:00",
+    "generated_top_level_event_count": 1
+  },
+  "skill_root": "tools/skills/tizen-llvm-offline-profile",
+  "coverage": [
+    {
+      "id": "C6.1",
+      "requirement": "Independent T and D environments with hashed output receipts for every stage",
+      "assessment": "partially_covered",
+      "evidence": [
+        "SKILL.md:21,27",
+        "references/per-project.md:3-12",
+        "docs/workflow/llvm-pgo-bolt-refresh.md:7-23",
+        "scripts/refresh.py:251-274",
+        "scripts/pgo_pair.py:683-693,768-786",
+        "references/manifest-schema.md:10-20"
+      ],
+      "remaining": [
+        "Define required artifacts for each G1-G8 receipt. G4 records the product gate JSON but does not list the G4 compiler artifact in its checkpoint.",
+        "Capture reproducible receipt and log identities where the external qualification export needs them.",
+        "Put G5 ELF identity and G7 counts in external provenance linked by the manifest asset identity. The released row has no receipt fields."
+      ]
+    },
+    {
+      "id": "C6.2",
+      "requirement": "Exact G1-G8 flow and the same ordered 23 training invocations at G2 and G6",
+      "assessment": "covered_with_documentation_gap",
+      "evidence": [
+        "references/training-set.md:3,13-37",
+        "docs/workflow/llvm-pgo-bolt-refresh.md:14-23",
+        "scripts/refresh.py:182-196",
+        "scripts/pgo_pair.py:304-321,543-557,583-590,624-665",
+        "references/manifest-schema.md:1-21",
+        "scripts/manifest.py:119-146"
+      ],
+      "remaining": [
+        "State the ten LLVM sources times two targets plus three synthetic files in the workflow. Explain that the G2 smoke compile is separate and its profraw is excluded from G3."
+      ]
+    },
+    {
+      "id": "C6.3",
+      "requirement": "Pre-CMake version binding and refresh on changes to build configuration or training",
+      "assessment": "covered_with_input_identity_gap",
+      "evidence": [
+        "SKILL.md:3,31",
+        "docs/workflow/llvm-pgo-bolt-refresh.md:3,35-42",
+        "references/training-set.md:9",
+        "scripts/refresh.py:33-34,69-72,284-305,635-639",
+        "scripts/host_verify.py:204-218,424-442",
+        "Gerrit 365211 PS2 packaging/llvm.spec:463",
+        "Gerrit 365211 PS2 packaging/clang-bolt-helper.py:135-145"
+      ],
+      "remaining": [
+        "Quick-path training comparison hashes SHA256SUMS. It misses changes to target or ordered training argv that leave file hashes unchanged. Include the ordered logical training definition.",
+        "The workflow names toolchain changes but the check input schema has no toolchain identity. Provide a stable package/compiler identity or document explicitly which pin detects the change.",
+        "Align SKILL.md with the workflow's explicit configuration and training triggers."
+      ]
+    },
+    {
+      "id": "C6.4",
+      "requirement": "BOLT stale gate during refresh and every paired package build, plus T and D QB and benchmarks",
+      "assessment": "qualification_documented_handoff_incomplete",
+      "evidence": [
+        "references/gates.md:10-16",
+        "references/qualification.md:3-10",
+        "references/report-template.md:39-44",
+        "docs/workflow/llvm-pgo-bolt-refresh.md:51-55",
+        "scripts/bolt_stale_gate.py",
+        "scripts/host_verify.py:639-650",
+        "scripts/refresh.py:613-629,635-647",
+        "tools/bolt/results/task222/qb/1255391/audit.json",
+        "tools/bolt/results/task222/qb/1255392/audit.json",
+        "references/common-failures.md:10",
+        "scripts/host_verify.py:626-638"
+      ],
+      "remaining": [
+        "State the product recheck explicitly and link the exact benchmark command/protocol from the numbered qualification steps.",
+        "Keep a real-run pass separate from combined T and D QB and benchmark qualification. Produce a combined handoff artifact.",
+        "Remove the legacy 120-second report fallback. Use the 300-second recorded budget or mark the field missing.",
+        "Use the external stage receipts for G5 ELF and BOLT tool hashes in common-failures.md. These hashes are not found in the release manifest."
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "G01",
+      "commitments": [
+        "C3"
+      ],
+      "status": "implementation_missing",
+      "due_pst": "2026-12-18",
+      "evidence": [
+        "scripts/refresh.py:182-207",
+        "scripts/pgo_pair.py:543-557,655-681",
+        "references/gates.md:16",
+        "references/report-template.md:15-19"
+      ],
+      "deliverable": "Count and report static-counter exhaustion separately by stage. G1 records it and continues. G2 smoke or a training compile stops the stage before a valid checkpoint or G3 and prints the recovery instruction.",
+      "acceptance": "Fixtures for G1 warning only, G2 smoke warning, G2 training warning and clean T/D. Failure receipt and first original warning survive."
+    },
+    {
+      "id": "G02",
+      "commitments": [
+        "C4",
+        "C6"
+      ],
+      "status": "export_missing_sample_available",
+      "due_pst": "2026-12-18",
+      "evidence": [
+        "scripts/refresh.py:613-629,635-647",
+        "scripts/host_verify.py:639-656",
+        "tools/bolt/results/task224/qualification-sample.md"
+      ],
+      "deliverable": "Read-only English qualification export over both projects' receipts, release manifest, QB evidence and benchmark results. Use stable receipt labels and digests. Keep source mapping internal.",
+      "acceptance": "Deterministic export, manifest and receipt identity checks, forbidden-string and internal-path scan, mismatched/missing receipt fixtures and a refreshed sample."
+    },
+    {
+      "id": "G03",
+      "commitments": [
+        "C6"
+      ],
+      "status": "partially_covered",
+      "due_pst": "2026-12-18",
+      "coverage": [
+        "C6.1",
+        "C6.2",
+        "C6.3",
+        "C6.4"
+      ],
+      "deliverable": "Synchronize trigger and receipt schemas, G1-G8 documentation, hard BOLT gate evidence and explicit post-generation QB and benchmark handoff.",
+      "acceptance": "Test build.conf-only and ordered-argv-only changes, both project configurations, all stage receipt fields, resume identity, unqualified handoff, CLI references and the full skill suite."
+    },
+    {
+      "id": "G04",
+      "commitments": [
+        "C5",
+        "C6"
+      ],
+      "status": "controlled_run_pending",
+      "due_pst": "2026-12-24",
+      "evidence": [
+        "docs/bolt/168_benchmark_controlled.md",
+        "references/qualification.md:8",
+        "scripts/benchmark.py",
+        "docs/bolt/223_hq_review2.md"
+      ],
+      "deliverable": "Base-Dev same-recipe baseline and paired Base-Dev PGO+BOLT package benchmark on a quiet host using the performance governor.",
+      "acceptance": "Verified compiler/corpus identities, fixed core and launch path, CPU ratios with confidence intervals, byte-for-byte object comparison and raw per-TU data."
+    },
+    {
+      "id": "G05",
+      "commitments": [
+        "C1"
+      ],
+      "status": "phase_2_pending",
+      "due_pst": "2026-12-31",
+      "evidence": [
+        "docs/bolt/222_night.md",
+        "references/pgo-match.md",
+        "references/pgo-match-method.md",
+        "scripts/pgo_match.py"
+      ],
+      "deliverable": "Full LLVM measurement and hot-TU negative control on the pinned Toolchain snapshot. Submit the validated method separately after deciding the measurement is reliable.",
+      "acceptance": "Record deduplicated counts, mismatch_weight and coverage of the full diagnostic inventory, plus resource use, timings and a threshold recommendation grounded in evidence."
+    },
+    {
+      "id": "G06",
+      "commitments": [
+        "C2"
+      ],
+      "status": "design_only_until_feature_enablement",
+      "due_pst": "2026-12-31",
+      "evidence": [
+        "docs/bolt/223_hq_review2.md",
+        "tools/bolt/results/task223/qb-nested-evidence.json",
+        "Gerrit 365211 PS2 compiler-rt/cmake/Modules/AddCompilerRT.cmake:703-738",
+        "Gerrit 365211 PS2 compiler-rt/lib/fuzzer/CMakeLists.txt:138-177"
+      ],
+      "deliverable": "Finalize the child graph audit design. The implementation belongs to the future change that enables the modules and must cover libFuzzer partial linking.",
+      "acceptance": "Design enumerates expected graphs, configure/build dependency order, effective driver probing, missing graph failure and validation with actual child graphs."
+    },
+    {
+      "id": "G07",
+      "commitments": [
+        "C6"
+      ],
+      "status": "real_run_pending",
+      "due_pst": "2026-12-24",
+      "evidence": [
+        "docs/bolt/215_host_verify.md",
+        "docs/bolt/222_night.md",
+        "references/new-host.md:8-20"
+      ],
+      "deliverable": "Native Server T and D host_verify real runs using PS2 on each matching snapshot after both Phase 1 checks.",
+      "acceptance": "Both RUN PASS reports, all stage receipt and artifact identities, retained gate logs, first failure if any, and complete handoff without remote writes from the server."
+    }
+  ],
+  "qualification_sample_receipt_index": {
+    "T": [
+      "tools/bolt/results/task133-n/G1-recovery.json",
+      "tools/bolt/results/task138-n-20261119/G2.json",
+      "tools/bolt/results/task138-n-20261119/G3.json",
+      "tools/bolt/results/task160/g-chain/G4-pgo-clang.json",
+      "tools/bolt/results/task166/G5/relink-artifacts.json",
+      "tools/bolt/results/task166/G6/result.json",
+      "tools/bolt/results/task166/G7/bolt-match.json",
+      "tools/bolt/results/task166/G8/result.json"
+    ],
+    "D": [
+      "tools/bolt/results/task190/G1-D.json",
+      "tools/bolt/results/task190/G2-D-inputs.json",
+      "tools/bolt/results/task190/G3-D-profdata.json",
+      "tools/bolt/results/task193/G4-D-state.json",
+      "tools/bolt/results/task194/G5-D-handoff.json",
+      "tools/bolt/results/task194/G6-D-fdata.json",
+      "tools/bolt/results/task194/G7-D-stale.json",
+      "tools/bolt/results/task194/G8-D-state.json"
+    ]
+  }
+}
