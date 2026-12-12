@@ -47,6 +47,15 @@ for row in old['single_inputs']:
 manifest={'variants':{'B0':variant},'single_inputs':old['single_inputs']}
 calibration.record(out/'calibration-env.json',{'runtime':runtime,'compiler':variant,
                   'inputs':old['single_inputs'],'cpu_set':list(calibration.MULTI)})
+if '--prepare-only' in sys.argv:
+    import subprocess
+    fixed=calibration.bench.use_variant(variant,calibration.FIXED)
+    command=[fixed['loader'],'--inhibit-cache','--library-path',':'.join(fixed['library_path']),
+             fixed['clang'],'--no-default-config','--version']
+    version=subprocess.check_output(command,text=True)
+    assert 'clang version 22.1.8' in version
+    print(version,end='')
+    sys.exit(0)
 index=1+len(list((out/'calibration').glob('attempt-*.json')))
 while True:
     started=time.monotonic()

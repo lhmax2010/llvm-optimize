@@ -100,7 +100,8 @@ def main():
     if not args.preflight and output.exists() and read(output).get('status')=='PASS':
         print(f'{pkg} {variant} {args.rep} checkpoint already passed',flush=True)
         return
-    assert os.sched_getaffinity(0)==cpu_set,os.sched_getaffinity(0)
+    if not args.preflight:
+        assert os.sched_getaffinity(0)==cpu_set,os.sched_getaffinity(0)
     guard=int((cgroup/'memory.max').read_text())
     assert 10*(1<<30)<=guard<=20*(1<<30),guard
     shared.mkdir(parents=True,exist_ok=True)
@@ -193,6 +194,18 @@ def main():
         row['clang_sha256']=digest(scratch/'usr/bin/clang-22')
         assert row['clang_sha256']==expected['elf_sha256']
         row['llvm_rpm_versions']={key:val for key,val in row['packages'].items() if val['name'] in llvm_names}
+        bad_headers={}
+        for key,installed in row['llvm_rpm_versions'].items():
+            rpm_info=expected['rpm'][installed['name']]
+            expected_header=sp.check_output(
+                ['rpm','-qp','--qf','%{SHA1HEADER}',rpm_info['path']],text=True).strip()
+            if installed['header_sha1']!=expected_header:
+                bad_headers[key]={'observed':installed['header_sha1'],'expected':expected_header}
+        if bad_headers:
+            row['status']='FAIL'
+            row['repodata_input_mismatch']=bad_headers
+            write(output,row)
+            raise RuntimeError(f'Installed LLVM RPM headers differ from the selected overlay: {bad_headers}')
         row['parallel_build_lines']=[ln[:380] for ln in log.splitlines()
             if re.search(r'\b(?:make|cmake|configure|ninja)\b.*(?:-j *7\b|--parallel=0?7\b)',ln)][:40]
         row['cumulated_nevr']=sorted(set(re.findall(r'\bcumulate ([\w.+~%-]+)\s*$',log,re.M)))
@@ -220,6 +233,14 @@ def main():
         print(f'PASS {pkg} {variant} {args.rep}: CPU {user+system:.2f}s wall {seconds:.2f}s',flush=True)
     else:
         row['failure_excerpt']=log.splitlines()[-80:]
+        partial=data/'failed-artifacts'/pkg/f'{args.rep:02d}-{variant}'
+        row['partial_outputs']=[]
+        for parent in ('RPMS','SRPMS'):
+            for file in (repo/parent).rglob('*.rpm'):
+                dest=partial/parent/file.name
+                dest.parent.mkdir(exist_ok=True,parents=True)
+                file.replace(dest)
+                row['partial_outputs'].append(str(dest))
         write(output,row)
         print(f'FAIL {pkg} {variant} {args.rep}: {logfile}',flush=True)
     return proc.returncode

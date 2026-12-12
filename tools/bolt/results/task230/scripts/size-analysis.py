@@ -147,3 +147,22 @@ with (output/"elf-size.tsv").open("w") as out:
         print(section,*[row[name] for name in cols],sep="\t",file=out)
 (output/"size-analysis.json").write_text(json.dumps({"elf":elfs,"primary_metadata":rpm_set,"clang_rpms":rpms,
                                                    "build_log":log_evidence,"install_time":"not measured"},indent=2)+"\n")
+
+def digest_section(key, section):
+    item=elfs[key]
+    info=item["sections"][section]
+    with Path(item["path"]).open("rb") as stream:
+        stream.seek(int(info["file_offset"],16))
+        return hashlib.sha256(stream.read(info["size"])).hexdigest()
+
+g4_text=digest_section("D-G4",".text")
+b3_old_text=digest_section("B3",".bolt.org.text")
+values={key:elfs[key]["bytes"] for key in ("B0","B1","B3","D-G4")}
+(output/"original-text-identity.json").write_text(json.dumps({
+    "G4 historical source commit":"36986ea8fb29d0a85fb48ff99494e4a060c30ed6",
+    "D-G4 .text":g4_text,"B3 .bolt.org.text":b3_old_text,
+    "equal_original_text":g4_text==b3_old_text,
+    "reconciliation_bytes":{"B3_minus_B1":values["B3"]-values["B1"],
+                            "D_G4_minus_B0":values["D-G4"]-values["B0"],
+                            "B3_minus_D_G4":values["B3"]-values["D-G4"],
+                            "B1_minus_B0":values["B1"]-values["B0"]}},indent=2)+"\n")

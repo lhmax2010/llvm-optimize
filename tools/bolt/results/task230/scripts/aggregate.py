@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from random import Random
 from statistics import median
+from collections import Counter
 
 from repository import local
 
@@ -21,6 +22,11 @@ def distribution(values):
 
 def represent(row):
     return {n:row[n] for n in (*labels,'max_memory_bytes','clang_share_lower_bound','clang')}
+
+def pgo_over_bolt(data):
+    if 'T-B1' not in data:
+        return {}
+    return {k:distribution([q[k]/p[k] for p,q in zip(data['T-B1'],data['T-B3'])]) for k in labels}
 
 def metrics(data):
     a=data['T-B0']
@@ -54,15 +60,19 @@ for pkg in source:
             continue
         summary={}
         for variant,d in json.loads(p.read_text()).items():
+            categories=Counter(change['kind'] for item in d['outputs'].values()
+                               for change in item['elf_changes'].values())
             summary[variant]={'unexpected_build_root_changes':len(d['non_llvm_changes']),
                               'extra_or_missing_rpms':d['only_left_rpms']+d['only_right_rpms'],
                               'elf_comparisons':sum(row['left_elfs'] for row in d['outputs'].values()),
                               'elf_path_sets_differ':sum(row['left_elfs']!=row['right_elfs'] for row in d['outputs'].values()),
-                              'elf_differ':sum(len(row['elf_changes']) for row in d['outputs'].values())}
+                              'elf_differ':sum(len(row['elf_changes']) for row in d['outputs'].values()),
+                              'elf_difference_kinds':dict(categories)}
         correctness.setdefault(pkg,{})[str(num)]=summary
 results={'variants':variants,'method':{'ratio':'median of within-round variant/baseline ratios',
          'ci':'paired round bootstrap; percentile limits are not robust with only three rounds'},
-         'packages':{p:metrics(r) for p,r in data.items()},'correctness':correctness,'incomplete':missing}
+         'packages':{p:metrics(r) for p,r in data.items()},'correctness':correctness,'incomplete':missing,
+         'T-B3_over_T-B1':{p:pgo_over_bolt(r) for p,r in data.items()} if 'T-B1' in variants else {}}
 if data:
     total={}
     for v in variants:
@@ -77,6 +87,8 @@ if data:
                'clang':{'seconds_lower_bound':clang,
                         'observed_processes':sum(r['clang']['observed_processes'] for r in rows)}})
     results['aggregate']=metrics(total)
+    if 'T-B1' in variants:
+        results['T-B3_over_T-B1']['aggregate']=pgo_over_bolt(total)
     if len(data)>1:
         rng=Random(230)
         selected=sorted(data)

@@ -4,6 +4,7 @@ import hashlib
 import json
 import mmap
 from pathlib import Path
+from itertools import combinations
 import shutil
 import struct
 import subprocess as sp
@@ -188,10 +189,11 @@ def main():
     rows={v:json.loads((out/'builds'/args.package/f'{args.round:02d}-{v}.json').read_text()) for v in names}
     assert all(r['status']=='PASS' for r in rows.values())
     result={}
-    for v in names[1:]:
-        d=compare(rows[names[0]],rows[v])
-        result[v]=d
-        print(args.package,args.round,v, 'non-LLVM difference',len(d['non_llvm_changes']), 'ELF differences',
+    for baseline,candidate in combinations(names,2):
+        d=compare(rows[baseline],rows[candidate])
+        label=f'{candidate}/{baseline}'
+        result[label]=d
+        print(args.package,args.round,label, 'non-LLVM difference',len(d['non_llvm_changes']), 'ELF differences',
               sum(len(info['elf_changes']) for info in d['outputs'].values()))
     target=checks/args.package/f'round-{args.round:02d}.json'
     target.parent.mkdir(exist_ok=True,parents=True)

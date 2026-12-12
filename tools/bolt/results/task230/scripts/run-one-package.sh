@@ -3,7 +3,11 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 if [[ ${4:-} == --deps ]]; then exit 98; fi
 unit="llvm-opt-task230-pkg-$1-${2,,}-$3"
-if [[ ${4:-} == --preflight ]]; then unit="$unit-preflight"; fi
+cpus=1-7
+if [[ ${4:-} == --preflight ]]; then
+    unit="$unit-preflight"
+    cpus=8-19
+fi
 limit=$(python3 -B - <<'PY'
 from pathlib import Path
 import os,time,shutil
@@ -25,6 +29,6 @@ PY
 )
 exec systemd-run --user --wait --pipe --collect --unit="$unit" \
     -p "MemoryMax=$limit" -p MemorySwapMax=0 -p CPUQuota=800% -p CPUWeight=50 -p Nice=10 \
-    -p IOSchedulingClass=idle -p KillMode=control-group -p OOMPolicy=stop -p AllowedCPUs=1-7 \
+    -p IOSchedulingClass=idle -p KillMode=control-group -p OOMPolicy=stop -p "AllowedCPUs=$cpus" \
     --setenv="TASK230_UNIT=$unit.service" --working-directory="$PWD" \
-    /usr/bin/taskset -c 1-7 /usr/bin/python3 -B "$PWD/package-worker.py" "$@"
+    /usr/bin/taskset -c "$cpus" /usr/bin/python3 -B "$PWD/package-worker.py" "$@"

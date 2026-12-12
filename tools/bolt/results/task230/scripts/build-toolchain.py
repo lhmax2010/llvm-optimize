@@ -14,13 +14,13 @@ from zoneinfo import ZoneInfo
 from repository import local, buildroot_nevrs
 
 GIB = 1 << 30
-DISK_MINIMUM = 96 * GIB
 DISK_FLOOR = 42_949_672_960
 PS2 = '67192b4ef0f409fe1853cb4f503f40ac4acebda0'
 ws = local.parents[2]
 out = local.parent / 'report/tools/bolt/results/task230'
 cgroup = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().strip().split('::')[-1].lstrip('/')
 mode = 'T-B1' if '--only-bolt' in sys.argv else 'T-B0'
+DISK_MINIMUM = (112 if mode=='T-B1' else 96) * GIB
 root = local / mode
 root.mkdir(exist_ok=True)
 
@@ -39,6 +39,7 @@ def stat():
                 cap=min(available - 8*GIB, 20*GIB)//page*page)
 
 if '--admit' in sys.argv:
+    admission_started=time.monotonic()
     while True:
         sample = stat()
         passed = sample['free'] >= DISK_MINIMUM and sample['cap'] >= 10*GIB
@@ -47,6 +48,10 @@ if '--admit' in sys.argv:
         if passed:
             print(sample['cap'],flush=True)
             sys.exit(0)
+        if mode=='T-B1' and time.monotonic()-admission_started>=1800:
+            save('state',{'state':'skipped','reason':'optional control had no resource admission for 30 minutes',
+                          'last_sample':sample})
+            sys.exit(3)
         print(f'WAIT 600 seconds: {sample}',file=sys.stderr,flush=True)
         time.sleep(600)
 

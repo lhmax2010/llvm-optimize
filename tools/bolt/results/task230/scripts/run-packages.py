@@ -42,3 +42,8 @@ for pkg,order in sequence.items():
     (out/'package-failures.json').write_text(json.dumps(failures,indent=2)+'\n')
     sp.run(['/usr/bin/python3','-B',str(local/'aggregate.py')],check=True)
 print(f'Package schedule completed with {len(failures)} build or comparison failures',flush=True)
+
+# Each package has its own checkpoints. Publish the report even if another
+# sample must be resumed after a failed stage.
+sp.run(['/usr/bin/python3','-B',str(local/'cleanup-package-tree.py')],check=True)
+sp.run(['/usr/bin/bash',str(local/'finalize.sh')],check=True)

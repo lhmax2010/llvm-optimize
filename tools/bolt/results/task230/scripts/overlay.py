@@ -25,10 +25,12 @@ for p in src.glob('*.rpm'):
     rpms[name]={'name':dest.name,'sha256':digest(dest),'path':str(dest)}
 assert set(rpms)==allowed,set(rpms)^allowed
 p=Path(rpms['clang']['path'])
+listage=sp.check_output(['rpm','-qp','--qf','[%{FILENAMES}\t%{FILESIZES}\n]',p],text=True)
+elf_size=int(re.search(r'^/usr/bin/clang-22\t(\d+)$',listage,re.M)[1])
 with sp.Popen(['rpm2cpio',p],stdout=sp.PIPE) as one:
     with sp.Popen(['cpio','--quiet','-i','--to-stdout','./usr/bin/clang-22'],stdin=one.stdout,stdout=sp.PIPE) as two:
         one.stdout.close()
         elf=hashlib.file_digest(two.stdout,'sha256').hexdigest()
         assert two.wait()==one.wait()==0
 sp.run(['createrepo_c','--workers','1',target],check=True)
-(target/'images.json').write_text(json.dumps({'variant':variant,'elf_sha256':elf,'rpm':rpms},indent=2)+'\n')
+(target/'images.json').write_text(json.dumps({'variant':variant,'elf_sha256':elf,'elf_bytes':elf_size,'rpm':rpms},indent=2)+'\n')

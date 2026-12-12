@@ -115,8 +115,7 @@ assert {'clang','llvm','libllvm'}<=receipts.keys()
 for log in (root/'preflight-rpm.log', logfile):
     target=out/f'{mode}-{log.name}.gz'
     # Keep delta evidence compact; the full logs are already in the task archive.
-    if log.name=='preflight-rpm.log':
-        target.write_bytes(gzip.compress(log.read_bytes(),compresslevel=5,mtime=0))
+    target.write_bytes(gzip.compress(log.read_bytes(),compresslevel=5,mtime=0))
 before=shutil.disk_usage(root).free
 if sp.run(['systemctl','--user','is-active','--quiet',f'llvm-opt-task230-{mode.lower()}.service']).returncode==0:
     raise RuntimeError('The build service must finish before cleanup')
