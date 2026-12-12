@@ -136,7 +136,10 @@ Paired CPU time reductions versus unoptimized / BOLT only: multi-thread 17.1% / 
 
 | Run | TUs | Rounds | PGO+BOLT / unoptimized [95% CI] | PGO+BOLT / BOLT only [95% CI] |
 | --- | ---: | ---: | --- | --- |
-| Multi-thread | pending | pending | pending | pending |
-| Single-thread | pending | pending | pending | pending |
+| Multi-thread | 177 | 10 | 0.8170 [0.8092, 0.8248] | 0.9732 [0.9699, 0.9767] |
+| Single-thread | 30 | 5 | 0.8045 [0.7928, 0.8176] | 0.9580 [0.9542, 0.9614] |
 
-Round-total medians and object results: pending.
+Paired CPU time reductions versus unoptimized / BOLT only: multi-thread 18.3% / 2.7%, single-thread 19.5% / 4.2%.
+
+- Multi-thread median CPU seconds (unoptimized / BOLT only / PGO+BOLT): 100.813 / 86.048 / 83.039. Formal object comparisons: 5,310 identical, 0 other.
+- Single-thread median CPU seconds (unoptimized / BOLT only / PGO+BOLT): 73.772 / 63.384 / 60.759. Formal object comparisons: 450 identical, 0 other.

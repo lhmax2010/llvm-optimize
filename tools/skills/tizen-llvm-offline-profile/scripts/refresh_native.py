@@ -1,5 +1,7 @@
 """Native GBS probing and in-root loader checks for the refresh driver."""
 
+import base64
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -51,7 +53,12 @@ def gbs_argv(settings, values, operation, jobs):
     if operation == 'export':
         return [gbs, '-c', config, 'export', '--commit', revision, *common, '--outdir-directly',
                 '-o', values['export'], checkout]
-    defines = [flag for macro in settings['defines'] for flag in ('--define', macro.format(jobs=jobs))]
+    macros = [macro.format(jobs=jobs) for macro in settings['defines']]
+    if 'preview_defines' in settings:
+        preview = [macro.format(jobs=jobs) for macro in settings['preview_defines']]
+        encoded = base64.b64encode(json.dumps(preview).encode()).decode()
+        macros.append(f'_offline_g4_preview_defines {encoded}')
+    defines = [flag for macro in macros for flag in ('--define', macro)]
     return [gbs, '-c', config, 'build', '-A', 'x86_64', '-B', root, '-c', revision, *defines,
             '--threads=1', '--baselibs', '--style=tar', *common, checkout]
 

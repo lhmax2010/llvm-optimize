@@ -131,6 +131,14 @@ def results_text(manifest, totals, summaries, comparisons):
             for group, s in row['groups'].items():
                 lines.append(f'| {key} | {LABELS[group]} | {s["tus"]}/{s["available_tus"]} | '
                              f'{interval(s)} | {s["p"]:.4g} |')
+        lines.extend(('', '| 变体 | 频率 min / 中位数 / max (MHz) | 封装温度 min / 中位数 / max (°C) | 采样数 |',
+                      '|---|---:|---:|---:|'))
+        for variant, values in t['clocks'].items():
+            frequency, temperature = (values[k] for k in ('frequency_mhz_min_median_max',
+                                                          'pkg_temp_c_min_median_max'))
+            frequency_text = ' / '.join(f'{v:.1f}' for v in frequency) if frequency else '不可读'
+            temperature_text = ' / '.join(f'{v:.1f}' for v in temperature) if temperature else '不可读'
+            lines.append(f'| {variant} | {frequency_text} | {temperature_text} | {values["samples"]} |')
         lines.extend(('', f'预热对象 {t["warmup_pairs"]["IDENTICAL"]} 对一致。'
                           f'异常复跑数 {t["retries"]}，对象与原轮一致。'
                           f'正式轮起止检测到构建进程名的轮次为 {t["rounds_with_build_processes"] or "无"}。'
@@ -144,6 +152,15 @@ def results_text(manifest, totals, summaries, comparisons):
             includes_one = delta['ci'][0] <= 1 <= delta['ci'][1]
             lines.append(f'| {"多线程" if mode=="multi" else "单线程"} | {name} | {interval(row["base_dev"])} | '
                          f'{interval(row["toolchain"])} | {interval(delta)} | {"是" if includes_one else "否"} |')
+    lines.append('')
+    for mode, item in comparisons.items():
+        description = []
+        for key, label in (('B3/B0', 'PGO+BOLT 相对未优化'), ('B3/B1', 'PGO+BOLT 相对仅 BOLT')):
+            low, high = item[key]['base_dev_over_toolchain']['ci']
+            result = ('Base-Dev 的 CPU 降幅更大' if high < 1 else 'Base-Dev 的 CPU 降幅更小'
+                      if low > 1 else '配对差异区间包含 1')
+            description.append(f'{label}时，{result}')
+        lines.append(f'- {"7 核" if mode == "multi" else "单核"}。' + '。'.join(description) + '。')
     lines.extend(('', '横向比较对每个共同 TU 计算两工程的效应比后重抽样。Toolchain 来自 168 的历史轮次，'
                       '差异也包含两工程编译器及其构建环境差别。'
                       f' [逐对数据]({LINK}toolchain-comparison.json)', ''))
@@ -224,7 +241,7 @@ def main():
     if (EVIDENCE/'skill-tests.txt').is_file():
         v = (EVIDENCE/'skill-tests.txt').read_text()
         footer = next((line for line in v.splitlines() if line.startswith('Ran ')), '')
-        lines.extend((f'技能测试通过。{footer}，较任务 225 新增 8 项。 [测试原文]({LINK}skill-tests.txt)', ''))
+        lines.extend((f'技能测试通过。{footer}，较任务 225 新增 9 项。 [测试原文]({LINK}skill-tests.txt)', ''))
     if (EVIDENCE/'configure-fixture.json').is_file():
         f = read(EVIDENCE/'configure-fixture.json')
         lines.extend((f'PS2 原始源码的 configure-only 夹具比较了 {f["g1_edges"]:,} 个 G1 和 '

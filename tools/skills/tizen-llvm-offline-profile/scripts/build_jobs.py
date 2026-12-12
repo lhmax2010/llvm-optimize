@@ -138,7 +138,9 @@ def main():
         verify(directory, counts, "configure")
         if reference := os.environ.get("PROFILE_G4_SPEC"):
             import profile_flags
-            profile_flags.capture_preview(directory, argv, Path(reference), os.environ["PROFILE_RPM_OPTFLAGS"])
+            defines = profile_flags.preview_defines(os.environ["PROFILE_G4_DEFINES"])
+            profile_flags.capture_preview(directory, argv, Path(reference),
+                                          os.environ["PROFILE_RPM_OPTFLAGS"], defines)
     elif len(argv) == 2 and argv[0] == "install":
         print(install(Path(argv[1]), from_environment()))
     elif len(argv) >= 3 and argv[0] == "reconfigure":

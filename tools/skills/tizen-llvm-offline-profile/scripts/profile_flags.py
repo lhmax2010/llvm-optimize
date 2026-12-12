@@ -1,5 +1,6 @@
 """Configure a G4 preview and check its compiler options against G1."""
 
+import base64
 import gzip
 import json
 from pathlib import Path
@@ -62,10 +63,20 @@ def ninja_rows(directory):
     return json.loads(result)
 
 
-def capture_preview(directory, argv, spec, optflags):
+def preview_defines(encoded):
+    if not encoded:
+        raise ValueError('G4 RPM macro inputs were not passed to the G1 staging adapter. ' + RECOVERY)
+    macros = json.loads(base64.b64decode(encoded, validate=True))
+    if not isinstance(macros, list) or any(not isinstance(value, str) for value in macros):
+        raise ValueError('Invalid G4 RPM macro inputs. ' + RECOVERY)
+    return macros
+
+
+def capture_preview(directory, argv, spec, optflags,
+                    rpm_defines=('_with_clang_pgo 1', '_without_clang_bolt 1')):
+    defines = [part for value in rpm_defines for part in ('--define', value)]
     expanded = subprocess.check_output(
-        ['/usr/bin/rpmspec', '-P', '--target', 'x86_64', '--define', '_with_clang_pgo 1',
-         '--define', '_without_clang_bolt 1', str(spec)], text=True)
+        ['/usr/bin/rpmspec', '-P', '--target', 'x86_64', *defines, str(spec)], text=True)
     config = {definition(arg): arg.split('=', 1)[1] for arg in argv
               if definition(arg) and '=' in arg}
     variables = {}
@@ -81,7 +92,7 @@ def capture_preview(directory, argv, spec, optflags):
     # profile-use file. The comparison excludes the PGO action options.
     with tempfile.TemporaryDirectory(dir=directory.parent, prefix='offline-g4-preview-') as temp:
         subprocess.run(['/usr/bin/cmake', *forwarded, '-S', source, '-B', temp], check=True)
-        receipt = {'expanded_cmake_argv': expected, 'rpm_optflags': optflags,
+        receipt = {'expanded_cmake_argv': expected, 'rpm_optflags': optflags, 'rpm_defines': rpm_defines,
                    'rows': ninja_rows(temp)}
     with gzip.open(directory / PREVIEW, 'wt', encoding='utf-8') as stream:
         json.dump(receipt, stream)

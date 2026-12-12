@@ -4,6 +4,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import profile_flags
+from refresh_native import gbs_argv
 
 
 def row(flags, directory, output='lib/core.cpp.o'):
@@ -54,3 +55,12 @@ class FlagTests(unittest.TestCase):
         config = 'Optflags: x86_64 %{__optflags} -m64 -march=nehalem -msse4.2 -mfpmath=sse\n'
         self.assertEqual(profile_flags.missing_project_options(config, '-m64 -O2'),
                          ['-march=nehalem', '-msse4.2', '-mfpmath=sse'])
+
+    def test_preview_uses_g4_macros_with_resolved_job_count(self):
+        settings = {'gbs': 'gbs', 'gbs_config': 'fixture.conf', 'upstream_branch': 'offline',
+                    'upstream_tag': 'fixture', 'defines': ['_without_clang_pgo 1'],
+                    'preview_defines': ['_with_clang_pgo 1', '_with_mlgo 1', 'jobs {jobs}']}
+        args = gbs_argv(settings, {'revision': 'fixture', 'checkout': 'src', 'root': 'root'}, 'build', 2)
+        macro = next(arg for arg in args if arg.startswith('_offline_g4_preview_defines '))
+        self.assertEqual(profile_flags.preview_defines(macro.split(' ', 1)[1]),
+                         ['_with_clang_pgo 1', '_with_mlgo 1', 'jobs 2'])

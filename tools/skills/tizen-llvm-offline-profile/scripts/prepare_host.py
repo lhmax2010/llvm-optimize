@@ -277,7 +277,8 @@ def schedule_recipe(package, *, instrument=False):
                             f'Source{checker_no}: {checker.name}\n'
                             'BuildRequires: compiler-rt\n\n%description\n', 1)
         preview = (f'\ninstall -m 0644 "%{{SOURCE{checker_no}}}" "$PWD/offline-schedule/{checker.name}" || exit 1'
-                   f'\nexport PROFILE_G4_SPEC="%{{SOURCE{reference_no}}}"')
+                   f'\nexport PROFILE_G4_SPEC="%{{SOURCE{reference_no}}}"'
+                   '\nexport PROFILE_G4_DEFINES="%{?_offline_g4_preview_defines}"')
     # RPM's environment can already contain CFLAGS. Both offline stages
     # deliberately take the starting flags from the same project RPM macros.
     text = text.replace('\n%build\n',

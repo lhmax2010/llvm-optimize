@@ -221,8 +221,15 @@ class RefreshPipeline(pgo_pair.Pipeline):
             self.status['watchdog'] = measured
             raise RuntimeError('Stage crossed the disk stop line')
 
+    def native_settings(self, name):
+        native = self.contract.get('native', {})
+        settings = native.get(name)
+        if settings and name == 'instrumented-build':
+            return {**settings, 'preview_defines': native['pgo-build']['defines']}
+        return settings
+
     def custom(self, name):
-        settings = self.contract.get('native', {}).get(name)
+        settings = self.native_settings(name)
         if not settings:
             return super().custom(name)
         configured = self.command_config.get(name, [])
@@ -303,6 +310,7 @@ class RefreshPipeline(pgo_pair.Pipeline):
             flags_receipt = attempt / G1_FLAGS_RECEIPT
             pgo_pair.save(flags_receipt, {**result,
                                           'rpm_optflags': expected['rpm_optflags'],
+                                          'g4_rpm_defines': expected.get('rpm_defines', []),
                                           'expected_cmake': expected['expanded_cmake_argv'],
                                           'g4_preview_sha256': manifest.file_identity(preview)['sha256']})
             if result['status'] != 'PASS':
@@ -347,7 +355,7 @@ class RefreshPipeline(pgo_pair.Pipeline):
         return scoped(self.workspace, log) if log else default
 
     def run(self, attempt, label, action):
-        settings = self.contract.get('native', {}).get(self.current_stage)
+        settings = self.native_settings(self.current_stage)
         if settings and action['argv'][0] == settings['gbs']:
             if (attempt / 'preflight-rpm.log').exists():
                 raise RuntimeError('A stage may invoke only one native GBS build')
