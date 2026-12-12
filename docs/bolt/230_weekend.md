@@ -46,7 +46,7 @@ T-B3 从验过仓库摘要的 clang RPM 解出，ELF 摘要与 QB 的 strip 后�
 
 T-B0 的首条 CMake 命令与 QB 比较，只少 LLVM_PROFDATA_FILE 和 TIZEN_PGO_EXCLUDE_RUNTIMES 两项。内存档位控制并发及 ThinLTO 链接线程。T-B0 的 6,255 条编译命令均保留 -march=nehalem、-msse4.2 和 -mfpmath=sse，PGO profile-use、profile-generate 参数命中数均为零。 [CMake 对照](../../tools/bolt/results/task230/T-B0-cmake-diff.json) · [编译图检查](../../tools/bolt/results/task230/T-B0-compile-flags.json)
 
-**T-B0 构建通过。** PGO 和 BOLT 均关闭。实际构建耗时 8256.5 s。保留 22 个 x86_64 RPM。逐包文件清单中，10 包有差异，0 包无可比的 QB 文件清单。各差异按原始路径列在证据中。 [RPM 摘要、清单与门禁](../../tools/bolt/results/task230/T-B0-rpm-audit.json) · [清理记录](../../tools/bolt/results/task230/T-B0-cleanup.json)
+**T-B0 构建通过。** PGO 和 BOLT 均关闭。实际构建耗时 8256.5 s。保留 22 个 x86_64 RPM。逐包文件清单中，10 包有差异，0 包无可比的 QB 文件清单。各差异按原始路径列在证据中。 [RPM 摘要、清单与门禁](../../tools/bolt/results/task230/T-B0-rpm-audit.json) · [原始构建日志](../../tools/bolt/results/task230/T-B0-gbs.log.gz) · [清理记录](../../tools/bolt/results/task230/T-B0-cleanup.json)
 
 12 个普通子包中，0 包有路径差异。
 
@@ -54,13 +54,26 @@ T-B0 的首条 CMake 命令与 QB 比较，只少 LLVM_PROFDATA_FILE 和 TIZEN_P
 
 本地构建和 QB 均出现 rootstrap 检查器批量查询 spec 路径的报错，随后两项检查均报告 SUCCESS 并完成打包。T-B0 峰值 14.52 GiB，cgroup 未记录 OOM。
 
-T-B1 当前状态为 preflight。
+**T-B1 构建通过。** PGO 关闭，BOLT stale 和 strip 通过（R=0.008477%，S/N=0.004239%）。实际构建耗时 12064.1 s。保留 22 个 x86_64 RPM。逐包文件清单中，10 包有差异，0 包无可比的 QB 文件清单。各差异按原始路径列在证据中。 [RPM 摘要、清单与门禁](../../tools/bolt/results/task230/T-B1-rpm-audit.json) · [原始构建日志](../../tools/bolt/results/task230/T-B1-gbs.log.gz) · [清理记录](../../tools/bolt/results/task230/T-B1-cleanup.json)
+
+12 个普通子包中，0 包有路径差异。
 
 | 变体 | RPM | 字节 | SHA256 |
 |---|---|---:|---|
 | T-B0 | clang-22.1.8-1.x86_64.rpm | 65,658,689 | cef1eeeef7a76d4a1234d366ba8f23aa0754284147ed0d9e6f1cf2e1dbffe9bc |
 | T-B0 | libllvm-22.1.8-1.x86_64.rpm | 23,673,001 | c2fabad0dcfdfccbce90a1e06afd7d48238065852f5b7914a2fb85a76e6515e7 |
 | T-B0 | llvm-22.1.8-1.x86_64.rpm | 41,710,629 | 55a8a7dce4aee28a7e16fe049b573b2ee17be682a59a0a20c75518e54e866f42 |
+| T-B1 | clang-22.1.8-1.x86_64.rpm | 69,233,769 | 5fb898c7967511f7c95fecf5d918ef70a1eed3627e70e98606dbef6634d2fe33 |
+| T-B1 | libllvm-22.1.8-1.x86_64.rpm | 23,667,889 | 6d4653510a8a4026d156c621cde74692e44ffce8331b6cdad19c2970efe0df66 |
+| T-B1 | llvm-22.1.8-1.x86_64.rpm | 41,716,937 | 58a603a21b03683f288da1d8bf3cfe1e544e9b88fd2f30887d0a35682e64d2e3 |
+
+| 变体 | clang-22 字节 | ELF SHA256 |
+|---|---:|---|
+| T-B0 | 140,108,848 | 01a7ecb1f5002b1c151a1f87557790a22fba316c08f14fc295c18c9809fbfa66 |
+| T-B1 | 152,531,696 | 8b5e9c6909c1e19defc2104ec3b5a94beb17a259a437c160e43b5095fd1dcf13 |
+| T-B3 | 221,381,024 | 1d6756f00c95bd83bd5734e7497022ff8274a511674c9ea7e8bd50b62eb9bb27 |
+
+[全部覆盖 RPM 摘要](../../tools/bolt/results/task230/compiler-overlays.json)
 
 ## 三、整包构建时间
 
@@ -78,6 +91,8 @@ T-B1 当前状态为 preflight。
 | cmake | 1,618 | 1,861 | 261 | large C++, build tool and utilities |
 
 源文件按 SRC RPM 的源码 tar 统计，包含条件构建、测试及随包供应的文件。x86_64 实际编译的子集由包配置决定。八包的 T-B3 预检均在编译前受控退出。 [预检清单](../../tools/bolt/results/task230/package-preflight/)
+
+T-B0 与 T-B3 的八组预检实际安装清单均只有相同的五个 LLVM 包不同。 [逐包构建根差异](../../tools/bolt/results/task230/package-preflight-comparison.json)
 
 正式轮尚未取得准入。校准复用任务 229 的 30 个 TU 和 CPU 1–7，任何不合格会阻塞等待。
 
