@@ -12,7 +12,7 @@ Base-Dev 的 clang-22 从仅 BOLT 到 PGO+BOLT 增加 **68,851,168 B（45.14%）
 | Base-Dev B3，QB 1255391 | 221,382,048 | 3c15d43df33d78ef452779497bc650d3d145da6f898e7d2ad2de22468bbf636b | 5 |
 | Toolchain T-B3，QB 1255392 | 221,381,024 | 1d6756f00c95bd83bd5734e7497022ff8274a511674c9ea7e8bd50b62eb9bb27 | 5 |
 
-T-B3 从验过仓库摘要的 clang RPM 解出，ELF 摘要与 QB 的 strip 后收据相符。D G4 取自任务 196 的保留 RPM，原构建提交为 36986ea8。其 .text、.rodata 和 .eh_frame 的尺寸与 B3 的相应旧节一致，其中 .text 逐节校验的摘要为 35b1d2d799ea6d9daf8c13fbfa28ce13c22f2486305f88193ce3a41fb41f1dd5。用该历史参照拆分整文件差值，PGO 阶段相对 B0 少 14,485,120 B，B3 相对 D G4 多 95,758,464 B，B1 相对 B0 多 12,422,176 B。体积增长主要是旧布局保留。历史 G4 的配方和构建环境与 QB 1255391 有差异，无法单独量化内联的贡献。 [二进制、仓库摘要与日志收据](../../tools/bolt/results/task230/size-analysis.json) · [QB 1255392 的 llvm 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261210.124421/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt)
+T-B3 从验过仓库摘要的 clang RPM 解出，ELF 摘要与 QB 的 strip 后收据相符。D G4 取自任务 196 的保留 RPM，原构建提交为 36986ea8。其 .text、.rodata 和 .eh_frame 的尺寸与 B3 的相应旧节一致，其中 .text 逐节校验的摘要为 35b1d2d799ea6d9daf8c13fbfa28ce13c22f2486305f88193ce3a41fb41f1dd5。用该历史参照拆分整文件差值，PGO 阶段相对 B0 少 14,485,120 B，B3 相对 D G4 多 95,758,464 B，B1 相对 B0 多 12,422,176 B。Toolchain T-B3 的旧 .text 节为 80,727,182 B。QB 有该次 BOLT 输入的 SHA256 收据，本次可用的完整预重排 ELF 是 D G4。体积增长主要是旧布局保留。历史 G4 的配方和构建环境与 QB 1255391 有差异，无法单独量化内联的贡献。 [二进制、仓库摘要与日志收据](../../tools/bolt/results/task230/size-analysis.json) · [QB 1255392 的 llvm 日志](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Toolchain/tizen-base-toolchain_20261210.124421/builddata/buildlogs/standard/x86_64/succeeded/llvm.buildlog.txt)
 
 | B1 → B3 组成 | 字节变化 |
 |---|---:|
@@ -77,6 +77,10 @@ T-B0 的首条 CMake 命令与 QB 比较，只少 LLVM_PROFDATA_FILE 和 TIZEN_P
 
 ## 三、整包构建时间
 
+**8 包、3 变体、72 次受控构建全部通过。** PGO+BOLT 相对未优化对照的整包 CPU 时间减少 12.2%，墙钟减少 3.5%。
+
+相对仅 BOLT，CPU 时间再减少 1.3%，墙钟时间的 95% 区间跨过 1。
+
 从 QB 1255392 和 20261211.091714 正式快照的成功日志中选出八包。两边的包源码 srcmd5 相同，所选配方的日志均未执行 %check。源码包通过 RPM 内部摘要验证，并锁定 SHA256。公共仓库基于 20261127.122133。 [选包证据](../../tools/bolt/results/task230/package-survey.json) · [源码与归档](../../tools/bolt/results/task230/package-sources.json)
 
 | 软件包 | C 源文件 | C++ 源文件 | QB 日志耗时 (s) | 样本用途 |
@@ -95,6 +99,8 @@ T-B0 的首条 CMake 命令与 QB 比较，只少 LLVM_PROFDATA_FILE 和 TIZEN_P
 T-B0 与 T-B3 的八组预检实际安装清单均只有相同的五个 LLVM 包不同。 [逐包构建根差异](../../tools/bolt/results/task230/package-preflight-comparison.json)
 
 原始 GBS 预检和计时日志都已归档。 [GBS 日志归档](../../tools/bolt/results/task230/package-build-logs.tar.gz)
+
+正式构建从 2026-12-12 14:02:02 PST 到 2026-12-12 14:56:33 PST，共 54 分 31 秒。72 个实际构建日志都确认了七路并发参数，CPU 1–7 在每次开始与结束时均为 performance，各构建 cgroup 的 OOM kill 为 0。 [最终核对](../../tools/bolt/results/task230/benchmark-verification.json)
 
 **受控条件。** 校准时间 2026-12-12T13:58:46.068889-08:00，CPU 1–7。校准阈值沿用任务 229。每次重复运行 CPU 差≤3%、墙钟差≤5%，所选 P 核的两秒抽样最高忙碌比例≤10%。有 1 次尝试，最后一轮的负载为 [1.427734375, 4.8203125, 4.6025390625]。 [准入与环境](../../tools/bolt/results/task230/admission.json)
 
@@ -147,6 +153,8 @@ T-B0 与 T-B3 的八组预检实际安装清单均只有相同的五个 LLVM 包
 已比较 828 个 ELF（含归档中的 ELF 对象）；有 0 项加载段或分配节差异。经记录的非 LLVM 构建根差异为 0 项，产出 RPM 缺失或新增 0 项。原始清单逐路径列出文件摘要、时间戳、Build ID 和可加载字节差异。 [逐轮正确性证据](../../tools/bolt/results/task230/correctness/)
 
 完整 RPM 的 SHA256 有 378 对不同。已入包路径差异 0 项，文件内容摘要差异 0 项，mtime 差异 3177 项。 [RPM 文件与元数据差异](../../tools/bolt/results/task230/rpm-payload-summary.json)
+
+RPM 头部的构建时间字段一致。文件级差异均为 mtime，文件摘要和 ELF 加载内容保持一致。
 
 CMake 占 T-B0 样本合计 CPU 中位数约 82.7%。将包和配对轮次一起重抽样时，T-B3/T-B0 的 95% 区间为 CPU [0.8615, 1.0031]、墙钟 [0.9173, 1.0842]。这个区间体现包组合变化带来的不确定性。
 

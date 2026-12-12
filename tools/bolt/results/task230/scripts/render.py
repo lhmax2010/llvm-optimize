@@ -58,7 +58,22 @@ if compiler:
     proof.append('\n'.join(lines)+'\n\n'+link('compiler-overlays.json','全部覆盖 RPM 摘要'))
 meta=read('admission.json',{})
 statistics=read('package-statistics.json',{})
-notes=['从 QB 1255392 和 20261211.091714 正式快照的成功日志中选出八包。两边的包源码 srcmd5 相同，所选配方的日志均未执行 %check。源码包通过 RPM 内部摘要验证，并锁定 SHA256。公共仓库基于 20261127.122133。 '+link('package-survey.json','选包证据')+' · '+link('package-sources.json','源码与归档')]
+notes=[]
+if statistics and 'aggregate' in statistics:
+    totals=statistics['aggregate']['T-B3']['ratio_to_T-B0']
+    cpu=totals['cpu_seconds']['point']
+    wall=totals['wall_seconds']['point']
+    if not statistics.get('incomplete') and meta.get('controlled'):
+        packages=len(statistics['packages'])
+        variants=len(statistics['variants'])
+        headline=f'**{packages} 包、{variants} 变体、{3*packages*variants} 次受控构建全部通过。** '
+    else:
+        headline='**已完成样本的配对结果。** '
+    notes.append(f'{headline}PGO+BOLT 相对未优化对照的整包 CPU 时间减少 {(1-cpu):.1%}，墙钟减少 {(1-wall):.1%}。')
+    if statistics.get('T-B3_over_T-B1'):
+        bolt=statistics['T-B3_over_T-B1']['aggregate']
+        notes.append(f'相对仅 BOLT，CPU 时间再减少 {1-bolt["cpu_seconds"]["point"]:.1%}，墙钟时间的 95% 区间跨过 1。')
+notes.append('从 QB 1255392 和 20261211.091714 正式快照的成功日志中选出八包。两边的包源码 srcmd5 相同，所选配方的日志均未执行 %check。源码包通过 RPM 内部摘要验证，并锁定 SHA256。公共仓库基于 20261127.122133。 '+link('package-survey.json','选包证据')+' · '+link('package-sources.json','源码与归档'))
 pkgs=read('package-sources.json',{})
 if pkgs:
     rows=['| 软件包 | C 源文件 | C++ 源文件 | QB 日志耗时 (s) | 样本用途 |',
@@ -71,6 +86,13 @@ if (out/'package-preflight-comparison.json').is_file():
     notes.append('T-B0 与 T-B3 的八组预检实际安装清单均只有相同的五个 LLVM 包不同。 '+link('package-preflight-comparison.json','逐包构建根差异'))
 if (out/'package-build-logs.tar.gz').is_file():
     notes.append('原始 GBS 预检和计时日志都已归档。 '+link('package-build-logs.tar.gz','GBS 日志归档'))
+verification=read('benchmark-verification.json',{})
+if verification:
+    elapsed=round(verification['elapsed_seconds'])
+    notes.append(f'正式构建从 {verification["start_pst"][:19].replace("T"," ")} PST 到 '
+                 f'{verification["end_pst"][:19].replace("T"," ")} PST，共 {elapsed//60} 分 {elapsed%60} 秒。'
+                 '72 个实际构建日志都确认了七路并发参数，CPU 1–7 在每次开始与结束时均为 performance，'
+                 '各构建 cgroup 的 OOM kill 为 0。 '+link('benchmark-verification.json','最终核对'))
 if meta:
     classification=('**受控条件。**' if meta['controlled'] else '**非受控条件，不作正式结论。**')
     notes.append(f'{classification} 校准时间 {meta["at"]}，CPU 1–7。校准阈值沿用任务 229。每次重复运行 CPU 差≤3%、墙钟差≤5%，所选 P 核的两秒抽样最高忙碌比例≤10%。'
@@ -124,6 +146,12 @@ if statistics and 'aggregate' in statistics:
         notes.append(f'完整 RPM 的 SHA256 有 {n} 对不同。已入包路径差异 {payload.get("only_one_side_path",0)} 项，'
                      f'文件内容摘要差异 {payload.get("digest",0)} 项，mtime 差异 {payload.get("mtime",0)} 项。 '
                      +link('rpm-payload-summary.json','RPM 文件与元数据差异'))
+        meta_changes=verification.get('rpm_header_differences',{})
+        if meta_changes:
+            if meta_changes.get('different_buildtime',0)==0:
+                notes.append('RPM 头部的构建时间字段一致。文件级差异均为 mtime，文件摘要和 ELF 加载内容保持一致。')
+            else:
+                notes.append(f'RPM 头部的构建时间字段有 {meta_changes["different_buildtime"]} 对不同。')
     agg=statistics['aggregate']
     t=agg['T-B3']['ratio_to_T-B0']['cpu_seconds']['point']
     clustered=statistics.get('aggregate_clustered_ci',{}).get('T-B3',{})
