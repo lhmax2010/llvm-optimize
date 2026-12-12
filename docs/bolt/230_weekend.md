@@ -23,7 +23,7 @@ T-B3 从验过仓库摘要的 clang RPM 解出，ELF 摘要与 QB 的 strip 后�
 | 其他节合计 | +73,643 |
 | **整文件** | **+68,851,168** |
 
-.rodata 增 328,644 B，同时 .rodata.cold 减 798,332 B，.bolt.org.rodata 减 505,416 B。.eh_frame 增 592,920 B，.bolt.org.eh_frame 增 692,040 B。.gcc_except_table 仍为 72 B，旧副本另占 72 B。.data.rel.ro 减 46,960 B。两者均已剥离 .symtab 和 .strtab，.dynsym 和 .dynstr 分别仅增 72 B、48 B。NOBITS 不计入磁盘字节。两组 BOLT 条目都有第五个 LOAD，旧区的范围是主要区别。 [段表与节表](../../tools/bolt/results/task230/)
+.rodata 增 328,644 B，同时 .rodata.cold 减 798,332 B，.bolt.org.rodata 减 505,416 B。.eh_frame 增 592,920 B，.bolt.org.eh_frame 增 692,040 B。.gcc_except_table 仍为 72 B，旧副本另占 72 B。.data.rel.ro 减 46,960 B。两者均已剥离 .symtab 和 .strtab，.dynsym 和 .dynstr 分别仅增 72 B、48 B。NOBITS 不计入磁盘字节。两组 BOLT 条目都有第五个 LOAD。B1 的热、冷代码仍同原执行区映射在一起。B3 把 81,171,941 B 的热、冷代码放入新执行段，仅这两个节就比旧 .text 的 80,726,398 B 大 445,543 B，尚未计入对齐及其他同段内容。 [段表与节表](../../tools/bolt/results/task230/)
 
 ### RPM 体积
 
@@ -59,7 +59,7 @@ T-B0 在构建中。源码 67192b4e。1255392 的 Profile URL 指向 tizen-base-
 | libffi | 246 | 2 | 调用约定，源码按架构分布 |
 | cmake | 1,618 | 1,861 | 大型 C++ 构建工具及其内带源码 |
 
-源文件数来自发布 SRPM 包含的源码 tar 目录，包含条件构建、测试及随包供应的源文件。实际 x86_64 会编译的子集随配置变化。QB 1255392 的八包成功日志合计约 19 分钟，可作为单轮量级参考。bzip2 的 T-B3 已用独立工作目录验证 GBS 预检可在进入编译前停下，记录了构建根的 RPM 清单。 [预检清单](../../tools/bolt/results/task230/package-preflight/bzip2/T-B3.json)
+源文件数来自发布 SRPM 包含的源码 tar 目录，包含条件构建、测试及随包供应的源文件。实际 x86_64 会编译的子集随配置变化。QB 1255392 的八包成功日志合计约 19 分钟，可作为单轮量级参考。八包的 T-B3 GBS 预检都在进入编译前受控退出，分别登记了构建根 RPM 清单。 [预检清单](../../tools/bolt/results/task230/package-preflight/)
 
 按 229 方法复用 30 个校准 TU。两次运行的 CPU 时间差须 ≤3%，墙钟时间差须 ≤5%，测试前后所选核的两秒忙碌抽样须 ≤10%，CPU 1–7 governor 均须为 performance。校准不合格会阻塞等待，每 15 分钟复测。12 月 13 日 22:00 PST 起若仍不合格，计时会标作非受控条件。正式轮按包交错，每个变体各三次，并记录每次完整 GBS 表现与构建根 RPM 清单。
 
