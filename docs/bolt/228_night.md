@@ -101,4 +101,4 @@ QB worker 的安装清单记录 `patchelf-0.16.1-2.1`。控制日志在 LLVM wor
 
 已清理本任务的大型 BUILD/BUILDROOT，df 净变化 7,642,013,696 B。保留报告、日志和 RPM。 [清理回执](../../tools/bolt/results/task228/only-bolt-cleanup.json)
 
-未启动双关闭辅助对照。夜间时间或资源未满足，排到 2026-12-13 夜间（PST）。 [时间与资源准入](../../tools/bolt/results/task228/unoptimized-admission-decision.json)
+辅助对照已检查：PGO 关闭，BOLT 关闭，构建日志用时 7079 秒。 [辅助对照 RPM 与 SHA256](../../tools/bolt/results/task228/unoptimized-rpm-sha256.json) 实测主对照磁盘净占用峰值 21,879,824,384 B，双关闭按 56 GiB 工作预算及 40 GiB 看门狗保护准入。 [辅助对照准入](../../tools/bolt/results/task228/unoptimized-admission-decision.json) · [资源](../../tools/bolt/results/task228/unoptimized-resource-summary.json) · [清理回执](../../tools/bolt/results/task228/unoptimized-cleanup.json) · [构建原文](../../tools/bolt/results/task228/unoptimized-product.log.gz)
