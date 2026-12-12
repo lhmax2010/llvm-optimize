@@ -76,4 +76,29 @@ QB worker 的安装清单记录 `patchelf-0.16.1-2.1`。控制日志在 LLVM wor
 
 构建根逐包对照的版本项目为 QB 128、本地 128。仅 QB 有 patchelf-0.16.1-2.1，仅本地有 patchelf-0.16.1-2.2。已授权替代后，NEVRA 清单一致。 本地将重建的 Profile 和 Base 镜像分开，QB 覆盖包优先，Base 最低。相同 NEVRA 的再发布 RPM 与历史归档的包级摘要差异在 D 一节保留。 GBS 解析旧 llvm RPM 的两条 liblldb 运行依赖，但 QB 的 128 项中没有 lldb。仅在本地构建配置中忽略这两条传递边，预检安装清单随后与 QB 一致（除 patchelf）。未改产品 spec、RPM 或门禁。 [本地求解器配置附录](../../tools/bolt/results/task228/only-bolt-buildconf-addendum.txt) [全部安装项差异](../../tools/bolt/results/task228/only-bolt-buildroot-diff.json) · [128 项输入来源和摘要](../../tools/bolt/results/task228/only-bolt-input-nevrs.json)
 
-**仅 BOLT 对照构建中。** 预检完成并已开始构建，尚不能宣称已有可用 RPM。 当前记录阶段为 `building`。 [PS2 的静态配置与本地源码导出](../../tools/bolt/results/task228/only-bolt-plan.json) 构建单元为 `llvm-opt-task228-only-bolt.service`，按 2/2/1 档位启动，最终门禁及包差异待退出后核对。
+只构建 x86_64，冻结仓库不重复下载整套快照。参考 B1 清理的 BUILD 树为约 29.4 GB，为本次源码、编译、重链接和打包留 80 GiB，另留 40 GiB 看门狗空间，合计以 120 GiB 准入。CPUQuota 800%、Nice 10、idle I/O、swap 禁用，编译并发按内存档位选择。
+
+已得到本地仅 BOLT RPM。GBS 工作者日志窗口约 7689 秒。PGO 关闭，BOLT stale 通过，strip 通过。记录到 BOLT R=0.10172509%，S/N=0.09749067%，fdata SHA256 `d9b132f9430dfed32e080c65b4422bd76eba4a9c2101a2b18a7f66c94133b326`。 [关 PGO、BOLT 与 strip 原文](../../tools/bolt/results/task228/only-bolt-gates.json) · [RPM 与 SHA256](../../tools/bolt/results/task228/only-bolt-rpm-sha256.json) · [逐路径差异](../../tools/bolt/results/task228/only-bolt-rpm-file-deltas.jsonl.gz)
+
+| 包名 | QB 文件数 | 仅 BOLT 文件数 | 增 / 减 / 属性变动 |
+| --- | ---: | ---: | ---: |
+| clang | 389 | 389 | 0 / 0 / 24 |
+| clang-devel | 1464 | 1464 | 0 / 0 / 1 |
+| compiler-rt | 400 | 400 | 0 / 0 / 57 |
+| libllvm | 3 | 3 | 0 / 0 / 1 |
+| libomp | 3 | 3 | 0 / 0 / 3 |
+| libomp-devel | 2 | 2 | 0 / 0 / 1 |
+| lldb | 8 | 8 | 0 / 0 / 5 |
+| lldb-devel | 617 | 617 | 0 / 0 / 3 |
+| llvm | 106 | 106 | 0 / 0 / 82 |
+| llvm-devel | 2517 | 2517 | 0 / 0 / 5 |
+| llvm-static-devel | 225 | 225 | 0 / 0 / 225 |
+| python-clang | 3 | 3 | 0 / 0 / 0 |
+
+已比较的 RPM 文件路径清单一致。文件内容和属性变化见逐路径记录。
+
+资源记录：MemoryMax 13,581,234,176 B，采样峰值 12,685,721,600 B，采样最低剩余磁盘 116,585,267,200 B，OOM kill 0，磁盘看门狗未触发。 [资源汇总](../../tools/bolt/results/task228/only-bolt-resource-summary.json)
+
+已清理本任务的大型 BUILD/BUILDROOT，df 净变化 7,642,013,696 B。保留报告、日志和 RPM。 [清理回执](../../tools/bolt/results/task228/only-bolt-cleanup.json)
+
+未启动双关闭辅助对照。夜间时间或资源未满足，排到 2026-12-13 夜间（PST）。 [时间与资源准入](../../tools/bolt/results/task228/unoptimized-admission-decision.json)
