@@ -13,4 +13,16 @@
 
 The local G4 and G5 adapters must emit the product helper's original gate records. G4 supplies one Ninja check and a runtime audit. G5 supplies one new Ninja check after reconfiguration and before relink. The paired QB build supplies both Ninja checks and its final runtime audit. Raw driver checks and result hashes are more informative than searching a Ninja command line for a flag string.
 
+Before G2, require the G1/G4 compile flag receipt. Both staging recipes start from
+the pinned project's RPM `%{optflags}`. The private G1 recipe also installs the
+bootstrap compiler-rt library so instrumentation can link CMake feature probes.
+In G1 the adapter expands the original
+G4 recipe in the same RPM environment and configures a temporary Ninja graph
+with the resulting arguments. The G4 preview does not need G3 profdata. After
+building G1, compare the main C and C++ edges by output, including target and ISA
+flags, optimization levels, code-generation and macro options, and the ThinLTO
+phase. Record debug differences and ignore the intentional switch between
+instrumentation and profile use. Missing edges, missing snapshot target options
+and other flag differences stop G2. Keep `g1-g4-compile-flags.json` with G1.
+
 Record the count and original static-counter warnings in the G1 receipt and continue. Inspect the combined output of each G2 compiler process, including the smoke compile. Stop at the first `Running out of static counters` warning, preserve the input number, original line and hashes of available products, and withhold the G2 success receipt so G3 cannot start. Increase `-vp-counters-per-site` for the instrumentation build, then repeat training with a fresh output directory. The Ninja gate verifies effective profile use and the benchmark measures the resulting compiler performance.

@@ -46,6 +46,26 @@ class QualificationExportTests(unittest.TestCase):
         self.assertIn(b'| D | G8 | pending |', first)
         self.assertNotIn(b'internal', first)
 
+    def test_base_dev_compiler_identity_and_paired_cpu_rows(self):
+        manifest_path = self.root/'compiler.json'
+        manifest_path.write_text(json.dumps({'variants': {
+            'B0': {'clang_bytes': 101, 'clang_sha256': 'a'*64, 'bolt_sections': []},
+            'B1': {'clang_bytes': 102, 'clang_sha256': 'b'*64, 'bolt_sections': ['.bolt.org.text']},
+            'B3': {'clang_bytes': 103, 'clang_sha256': 'c'*64, 'bolt_sections': ['.bolt.org.text']},
+        }}))
+        values = {'groups': {'all': {'tus': 30, 'ratio': .9, 'ci': [.88, .92]}}}
+        (self.root/'paired.json').write_text(json.dumps({'rounds': 5, 'pairs': {
+            'B3/B0': values, 'B3/B1': values,
+        }}))
+        self.data['benchmarks'] = {'D': {'compiler_manifest': manifest_path.name,
+                                         'variant_names': ['B0','B1','B3'], 'controlled': False,
+                                         'single': 'paired.json'}}
+        self.generate()
+        text = self.output.read_text()
+        self.assertIn('| PGO+BOLT | 103 | ' + 'c'*64 + ' | yes |', text)
+        self.assertIn('| Single-thread | 30 | 5 | 0.9000 [0.8800, 0.9200]', text)
+        self.assertIn('Measured under uncontrolled conditions.', text)
+
     def test_cross_project_profile_in_stage_fails_and_keeps_existing_export(self):
         self.generate()
         previous = self.output.read_bytes()

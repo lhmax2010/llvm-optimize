@@ -1,0 +1,102 @@
+{
+  "rpm_version": "4.14.1",
+  "rpm_eval": {
+    "stock_without_project_rc": "-O2 -g -m64 -fmessage-length=0 -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector -funwind-tables -fasynchronous-unwind-tables",
+    "with_basedev_build_root_user_rc": "-O2 -fno-inline-functions -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -fstack-protector-strong -Wformat-security -fmessage-length=0 -frecord-gcc-switches -Wl,-z,relro,--as-needed -feliminate-unused-debug-types --param=ssp-buffer-size=4 -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables -fno-omit-frame-pointer -g"
+  },
+  "build_config_inputs": {
+    "historical_T": {
+      "sha256": "8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf",
+      "optflags_line": "Optflags: x86_64 %{__optflags} -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables -fno-omit-frame-pointer",
+      "missing_if_stock": [
+        "-march=nehalem",
+        "-msse4.2",
+        "-mfpmath=sse"
+      ]
+    },
+    "G4_T": {
+      "sha256": "8f201a0d58eb634e60a1f213f47fc09dfa953d9869cdc5724f326a76203587bf",
+      "optflags_line": "Optflags: x86_64 %{__optflags} -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables -fno-omit-frame-pointer",
+      "missing_if_stock": [
+        "-march=nehalem",
+        "-msse4.2",
+        "-mfpmath=sse"
+      ]
+    },
+    "G4_D": {
+      "sha256": "8ace286a5f98f2e02a79be275a64c22a86ea2b0034174c1e293381e181ce3f6a",
+      "optflags_line": "Optflags: x86_64 %{__global_cflags} -feliminate-unused-debug-types --param=ssp-buffer-size=4 -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables -fno-omit-frame-pointer",
+      "missing_if_stock": [
+        "-march=nehalem",
+        "-msse4.2",
+        "-mfpmath=sse"
+      ]
+    }
+  },
+  "expanded_g4": {
+    "T_stock": {
+      "selected_cmake_argv": [
+        "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -fasynchronous-unwind-tables  -g -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -fasynchronous-unwind-tables  -g -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DLLVM_ENABLE_LTO=Thin"
+      ],
+      "target_options": [
+        "-m64",
+        "-O3",
+        "-flto=thin"
+      ]
+    },
+    "T_project": {
+      "selected_cmake_argv": [
+        "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument   -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables  -g -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument   -g2 -gdwarf-4 -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables  -g -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DLLVM_ENABLE_LTO=Thin"
+      ],
+      "target_options": [
+        "-m64",
+        "-march=nehalem",
+        "-msse4.2",
+        "-mfpmath=sse",
+        "-O3",
+        "-flto=thin"
+      ]
+    },
+    "D_stock": {
+      "selected_cmake_argv": [
+        "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DLLVM_ENABLE_LTO=Thin"
+      ],
+      "target_options": [
+        "-m64",
+        "-O3",
+        "-flto=thin"
+      ]
+    },
+    "D_project": {
+      "selected_cmake_argv": [
+        "-DCMAKE_C_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DCMAKE_CXX_FLAGS= -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument    -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never -m64 -march=nehalem -msse4.2 -mfpmath=sse -fasynchronous-unwind-tables   -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument",
+        "-DLLVM_ENABLE_LTO=Thin"
+      ],
+      "target_options": [
+        "-m64",
+        "-march=nehalem",
+        "-msse4.2",
+        "-mfpmath=sse",
+        "-O3",
+        "-flto=thin"
+      ]
+    }
+  },
+  "recorded_g1_instrumented_count": 2333,
+  "recorded_g1_option_counts": {
+    "-march=nehalem": 0,
+    "-msse4.2": 0,
+    "-mfpmath=sse": 0,
+    "-m64": 2333,
+    "-O3": 2333,
+    "-flto=thin": 2333
+  },
+  "matching_old_rpm_environment": "Stock RPM flag shape reproduces the old G1 target flags. The old worker rpmrc and ambient flags are unavailable."
+}

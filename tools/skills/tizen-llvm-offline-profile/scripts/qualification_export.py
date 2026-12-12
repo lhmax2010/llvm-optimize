@@ -223,6 +223,18 @@ class Evidence:
             entry = entries[project]
             if entry.get('historical') is True:
                 lines.extend(('Earlier controlled run. The results apply to the compiler inputs tested in that run.', ''))
+            if entry.get('controlled') is False:
+                lines.extend(('Measured under uncontrolled conditions. No formal benchmark conclusion.', ''))
+            unoptimized, bolt, combined = entry.get('variant_names', ('V0', 'V1', 'V3'))
+            compiler_manifest, _ = self.read(entry.get('compiler_manifest'))
+            if compiler_manifest:
+                lines.extend(('| Compiler | Bytes | SHA256 | BOLT sections |', '| --- | ---: | --- | --- |'))
+                for label, key in (('Unoptimized', unoptimized), ('BOLT only', bolt), ('PGO+BOLT', combined)):
+                    variant = compiler_manifest['variants'][key]
+                    sections = 'yes' if variant['bolt_sections'] else 'no'
+                    lines.append(f'| {label} | {counter(variant["clang_bytes"]):,} | '
+                                 f'{sha256(variant["clang_sha256"])} | {sections} |')
+                lines.append('')
             totals, _ = self.read(entry.get('totals'))
             lines.extend(('| Run | TUs | Rounds | PGO+BOLT / unoptimized [95% CI] | PGO+BOLT / BOLT only [95% CI] |',
                           '| --- | ---: | ---: | --- | --- |'))
@@ -233,7 +245,8 @@ class Evidence:
                 if not paired:
                     lines.append(f'| {label} | pending | pending | pending | pending |')
                     continue
-                values = [paired['pairs'][group]['groups']['all'] for group in ('V3/V0', 'V3/V1')]
+                values = [paired['pairs'][f'{combined}/{base}']['groups']['all']
+                          for base in (unoptimized, bolt)]
                 if values[0]['tus'] != values[1]['tus']:
                     raise ValueError('Paired benchmark populations differ')
                 ratios = []
@@ -247,7 +260,8 @@ class Evidence:
                 reductions.append(f'{label.lower()} {(1-values[0]["ratio"]):.1%} / {(1-values[1]["ratio"]):.1%}')
                 if key in totals:
                     total = totals[key]
-                    cpu = [number(total['cpu'][variant]['total']['median']) for variant in ('V0', 'V1', 'V3')]
+                    cpu = [number(total['cpu'][variant]['total']['median'])
+                           for variant in (unoptimized, bolt, combined)]
                     medians = ' / '.join(f'{value:.3f}' for value in cpu)
                     identical = counter(total['formal_pairs'].get('IDENTICAL', 0))
                     other = sum(counter(value) for label, value in total['formal_pairs'].items()
@@ -258,6 +272,33 @@ class Evidence:
                 lines.extend(('', 'Paired CPU time reductions versus unoptimized / BOLT only: '
                               + ', '.join(reductions) + '.'))
             lines.extend(('', *(secondary or ['Round-total medians and object results: pending.'])))
+
+    @staticmethod
+    def published_build(lines, name, row, profile, pair, version, revision):
+        url = row['url']
+        if not re.fullmatch(
+                rf'https://download\.tizen\.org/(?:RBS|snapshots)/TIZEN/Tizen/{re.escape(name)}/'
+                r'tizen-[a-z-]+_\d{8}\.\d{6}/', url):
+            raise ValueError('Invalid official Tizen build URL')
+        if (row['revision'] != revision or row['selected_profile'] != profile or row['version'] != version
+                or sha256(row['profdata_sha256']) != pair['profdata']['sha256']
+                or sha256(row['fdata_sha256']) != pair['bolt_profile']['sha256']):
+            raise ValueError('Official build does not match the release identity')
+        states = row['architecture_status']
+        labels = {'succeeded': 'pass', 'failed': 'failed', 'unresolvable': 'unresolvable',
+                  'blocked': 'blocked', 'excluded': 'excluded'}
+        arch_status = ', '.join(f'{arch} {labels.get(states.get(arch), "pending")}'
+                                for arch in ('x86_64', 'aarch64', 'armv7l'))
+        lines.append(f'- {name}: {arch_status}. Profile pair {profile}. '
+                     f'Version check {"pass" if row["version_check_pass"] else "pending"}. [Build results]({url})')
+        for index, (timing, violations) in enumerate(
+                zip(row['ninja_timings'], row['ninja_violations'], strict=True), 1):
+            lines.append(f'  - Ninja {index}: {number(timing["seconds"]):.3f} s, '
+                         f'budget {counter(timing["budget_seconds"])} s, {counter(timing["workers"])} workers, '
+                         f'{counter(timing["ninja_calls"])} calls, {counter(violations)} violations.')
+        lines.append(f'  - Runtime audit: {counter(row["runtime_files"])} files ({status(row["runtime_audit"])}). '
+                     f'Strip: {status(row["strip_gate"])}.')
+        return row['bolt']
 
     def render(self, config=None):
         doc, digest = self.read(self.data.get('manifest'))
@@ -325,8 +366,12 @@ class Evidence:
                 raise ValueError('Invalid official project name')
             p = 'T' if name == PROJECTS['T'] else 'D'
             audit, _ = self.read(row.get('audit'))
+            published, _ = self.read(row.get('published'))
             if audit:
                 counts[f'{name} official build'], _ = self.audit(lines, audit, name, p, pairs[p], version, digest)
+            elif published:
+                counts[f'{name} official build'] = self.published_build(
+                    lines, name, published, p, pairs[p], version, revision)
             else:
                 lines.append(f'- {name}: pending.')
         if not official.get('projects'):

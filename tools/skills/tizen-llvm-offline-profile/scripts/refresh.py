@@ -22,6 +22,7 @@ import build_jobs
 from build_cleanup import remove_tree
 import manifest
 import pgo_pair
+import profile_flags
 import qualification_export
 from refresh_native import gbs_argv, inspect_runtime, native_probe, scoped
 
@@ -35,6 +36,7 @@ CHECKPOINT_EVIDENCE = {
     'ir-train': 'g2-static-counters.json',
     'pgo-build': 'g4-handoff.json',
 }
+G1_FLAGS_RECEIPT = 'g1-g4-compile-flags.json'
 BOLT_TRAIN = 'bolt-instrument-train-merge'
 STAGES = pgo_pair.STAGES
 GIT, SYSTEMD, CTL = '/usr/bin/git', '/usr/bin/systemd-run', '/usr/bin/systemctl'
@@ -282,6 +284,31 @@ class RefreshPipeline(pgo_pair.Pipeline):
             pgo_pair.save(audit, {'count': len(warnings), 'warnings': warnings,
                                   'log': {'path': str(log), **manifest.file_identity(log)}})
             outputs.append(audit)
+            compiler = scoped(self.workspace, self.tools['instrumented_clang'])
+            build = compiler.parent.parent
+            preview = build / profile_flags.PREVIEW
+            if not preview.is_file():
+                raise RuntimeError('G4 preview compilation graph is missing. ' + profile_flags.RECOVERY)
+            with gzip.open(preview, 'rt', encoding='utf-8') as stream:
+                expected = json.load(stream)
+            result = profile_flags.compare(profile_flags.ninja_rows(build), expected['rows'],
+                                           pgo_pair.pgo_runtime_target)
+            config = self.contract.get('build_conf')
+            if config:
+                missing = profile_flags.missing_project_options(
+                    scoped(self.workspace, config).read_text(), expected['rpm_optflags'])
+                result['missing_snapshot_options'] = missing
+                if missing:
+                    result['status'] = 'FAIL'
+            flags_receipt = attempt / G1_FLAGS_RECEIPT
+            pgo_pair.save(flags_receipt, {**result,
+                                          'rpm_optflags': expected['rpm_optflags'],
+                                          'expected_cmake': expected['expanded_cmake_argv'],
+                                          'g4_preview_sha256': manifest.file_identity(preview)['sha256']})
+            if result['status'] != 'PASS':
+                raise RuntimeError(f'G1 and G4 compile options differ. See {flags_receipt}. '
+                                   + profile_flags.RECOVERY)
+            outputs.append(flags_receipt)
         if name == 'ir-train':
             logs = [attempt / 'single-input-smoke.txt',
                     *(attempt / f'ir-{index:02d}.txt' for index in range(len(self.rows)))]
@@ -308,7 +335,10 @@ class RefreshPipeline(pgo_pair.Pipeline):
             return False
         if name in CHECKPOINT_EVIDENCE:
             checkpoint = pgo_pair.read(self.root / (name + '.done.json'))
-            if not any(Path(row['path']).name == CHECKPOINT_EVIDENCE[name] for row in checkpoint['artifacts']):
+            required = {CHECKPOINT_EVIDENCE[name]}
+            if name == 'instrumented-build':
+                required.add(G1_FLAGS_RECEIPT)
+            if not required <= {Path(row['path']).name for row in checkpoint['artifacts']}:
                 raise RuntimeError(f'Checkpoint for {name} predates required artifact evidence. Use a fresh run.')
         return True
 
@@ -400,6 +430,17 @@ class Workflow:
         used = gbs_config[gbs_config['general']['profile']]['buildconf']
         if Path(used).resolve(strict=True) != conf.resolve(strict=True):
             raise RuntimeError('GBS buildconf does not point at the file with the verified digest')
+        native = self.contract.get('native', {})
+        if native:
+            g1, g4 = (native[stage] for stage in ('instrumented-build', 'pgo-build'))
+            for key in ('gbs_config', 'profile', 'gbs'):
+                if g1[key] != g4[key]:
+                    raise RuntimeError(f'G1 and G4 native {key} differ. ' + profile_flags.RECOVERY)
+            mode_macros = {'_with_clang_pgo', '_without_clang_pgo', '_with_clang_bolt', '_without_clang_bolt'}
+            common = [[macro for macro in entry['defines'] if macro.split()[0] not in mode_macros]
+                      for entry in (g1, g4)]
+            if common[0] != common[1] or Path(g1['gbs_config']).resolve() != gbs_path.resolve():
+                raise RuntimeError('G1 and G4 use different RPM macro inputs. ' + profile_flags.RECOVERY)
         source = scoped(self.workspace, self.pipeline.paths['llvm'])
         git_identity(source, self.site['identity'])
         if (git(source, 'rev-parse', 'HEAD') != self.config['source_commit']

@@ -136,6 +136,9 @@ def main():
         directory = Path.cwd()
         subprocess.run(["/usr/bin/cmake", *forwarded], check=True)
         verify(directory, counts, "configure")
+        if reference := os.environ.get("PROFILE_G4_SPEC"):
+            import profile_flags
+            profile_flags.capture_preview(directory, argv, Path(reference), os.environ["PROFILE_RPM_OPTFLAGS"])
     elif len(argv) == 2 and argv[0] == "install":
         print(install(Path(argv[1]), from_environment()))
     elif len(argv) >= 3 and argv[0] == "reconfigure":

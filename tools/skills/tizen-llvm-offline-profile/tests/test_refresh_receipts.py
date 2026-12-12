@@ -55,14 +55,22 @@ class ReceiptTests(unittest.TestCase):
         pipeline.approved = {'jobs': 2, 'thinlto_jobs': 2, 'link_jobs': 1}
         pipeline.record_tools = Mock(return_value={})
         for name in ('instrumented_clang', 'llvm_profdata'):
-            tool = self.root/f'{project}-{name}'
+            tool = root/'g1-build'/'bin'/name
+            tool.parent.mkdir(parents=True, exist_ok=True)
             tool.write_bytes(name.encode())
             pipeline.tools[name] = tool
+        directory = tool.parent.parent
+        pipeline.fixture_compile = [{'directory': str(directory), 'file': 'demo.cpp', 'output': 'demo.o',
+                                     'command': 'clang++ -march=nehalem -O3 -flto=thin -c demo.cpp -o demo.o'}]
+        with gzip.open(directory/refresh.profile_flags.PREVIEW, 'wt') as stream:
+            json.dump({'rows': pipeline.fixture_compile, 'rpm_optflags': '-march=nehalem',
+                       'expanded_cmake_argv': ['cmake', '-DLLVM_ENABLE_LTO=Thin']}, stream)
         pipeline.custom = Mock(return_value=[{}])
         return pipeline, calls
 
     def execute(self, pipeline, stages):
         with patch.object(refresh, 'verify_sysroots'), patch.object(refresh.build_jobs, 'require_rpm_log'), \
+                patch.object(refresh.profile_flags, 'ninja_rows', return_value=pipeline.fixture_compile), \
                 patch('builtins.print'):
             pipeline.execute(stages, True)
 
@@ -86,6 +94,14 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(calls, ['build-0', 'single-input-smoke'])
         self.assertFalse(pipeline.checkpoint('ir-train'))
         self.assertFalse(pipeline.checkpoint('merge-profdata'))
+
+    def test_g1_flag_difference_prevents_g2(self):
+        pipeline, calls = self.fixture('T')
+        pipeline.fixture_compile[0]['command'] = pipeline.fixture_compile[0]['command'].replace(' -march=nehalem', '')
+        with self.assertRaisesRegex(RuntimeError, 'G1 and G4 compile options differ'):
+            self.execute(pipeline, list(refresh.STAGES[:2]))
+        self.assertFalse(pipeline.checkpoint('instrumented-build'))
+        self.assertEqual(calls, ['build-0'])
 
     def test_g2_training_hit_records_prior_artifacts_and_stops_merge(self):
         pipeline, calls = self.fixture('D', 'ir-01')
@@ -142,7 +158,7 @@ class ReceiptTests(unittest.TestCase):
 
     def test_legacy_g2_checkpoint_cannot_bypass_new_gate(self):
         pipeline, _ = self.fixture('T')
-        pipeline.root.mkdir()
+        pipeline.root.mkdir(exist_ok=True)
         raw = pipeline.root/'sample.profraw'
         raw.write_bytes(b'legacy profraw')
         pgo_pair.save(pipeline.root/'ir-train.done.json', {

@@ -138,8 +138,9 @@ class RefreshTests(unittest.TestCase):
         kept = workflow.output / 'clang'
         kept.write_bytes(b'fixture')
         audit = put(workflow.output / refresh.CHECKPOINT_EVIDENCE[step], {'count': 0})
+        flags = put(workflow.output / refresh.G1_FLAGS_RECEIPT, {'status': 'PASS'})
         put(workflow.output / f'{step}.done.json', {'stage': step, 'identity': workflow.pipeline.state_digest,
-            'artifacts': [{'path': str(path), **manifest.file_identity(path)} for path in (kept, audit)]})
+            'artifacts': [{'path': str(path), **manifest.file_identity(path)} for path in (kept, audit, flags)]})
         workflow.transition(step, 'PASS')
         second = refresh.Workflow(site, 'T')
         self.assertTrue(second.pipeline.checkpoint(step))
@@ -163,6 +164,8 @@ class RefreshTests(unittest.TestCase):
             artifacts = [log]
             if stage in refresh.CHECKPOINT_EVIDENCE:
                 artifacts.append(put(workflow.output / refresh.CHECKPOINT_EVIDENCE[stage], {'fixture': True}))
+            if stage == 'instrumented-build':
+                artifacts.append(put(workflow.output / refresh.G1_FLAGS_RECEIPT, {'status': 'PASS'}))
             put(workflow.output / f'{stage}.done.json', {'stage': stage, 'identity': workflow.pipeline.state_digest,
                 'artifacts': [{'path': str(path), **manifest.file_identity(path)} for path in artifacts]})
             return 'PASS', log

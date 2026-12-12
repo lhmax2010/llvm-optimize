@@ -13,7 +13,7 @@ python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --pro
 
 | Stage | Expected output | Planning estimate |
 | --- | --- | --- |
-| G1 instrumented build | GBS export, root sentinel, IR-instrumented clang and matching llvm-profdata | 30–65 minutes |
+| G1 instrumented build | GBS export, root sentinel, IR-instrumented clang, matching llvm-profdata and a G1/G4 compile flag receipt | 30–65 minutes |
 | G2 IR training | Compile ten preprocessed LLVM sources for armv7l and aarch64, plus three synthetic sources (23 runs). A separate smoke compile runs first, and its profraw stays out of G3. | Several minutes |
 | G3 merge | Hashed clang.profdata | Several minutes |
 | G4 PGO build | PGO compiler and product log with checkpoint hashes, driver gate and nonempty runtime audit | About 75 minutes in a measured Base-Dev run |
@@ -21,6 +21,13 @@ python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --pro
 | G6 BOLT training and merge | Single-threaded instrumentation, then the same ten LLVM inputs for both targets and three synthetic inputs (23 runs) to produce clang.fdata | About six minutes in a measured Base-Dev run |
 | G7 BOLT match | Rewritten Clang and N/M/S/U/Q, R and S/N | A few minutes |
 | G8 stage the pair | XZ assets, version-bound manifest and separate provenance receipt | A few minutes |
+
+Both G1 and G4 start from the same pinned project RPM optimization flags. Before
+G2, compare the G1 Ninja compile options to a configure-only G4 preview derived
+from the RPM-expanded spec. The G1 receipt stores differences by compile output
+and records debug differences separately. Fix discrepancies and regenerate G1
+before training. See the [gate details](../../tools/skills/tizen-llvm-offline-profile/references/gates.md).
+
 
 Planning estimates exclude downloads and admission waits. Preserve G4 until relink and packaging replay have completed. See [resource admission](../../tools/skills/tizen-llvm-offline-profile/references/resource-budget.md), [the build gates](../../tools/skills/tizen-llvm-offline-profile/references/gates.md) and [common failures](../../tools/skills/tizen-llvm-offline-profile/references/common-failures.md).
 

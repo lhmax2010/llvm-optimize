@@ -260,6 +260,30 @@ def schedule_recipe(package, *, instrument=False):
     number=next((i for i in range(1299,1400) if not re.search(rf'(?i)\bsource{i}\b',text)),None)
     if number is None:
         raise ValueError('No unused Source number for the staging scheduling adapter')
+    files = [str(path), str(adapter)]
+    preview = ''
+    if instrument:
+        remaining = [i for i in range(number + 1, 1400) if not re.search(rf'(?i)\bsource{i}\b', text)]
+        if len(remaining) < 2:
+            raise ValueError('No unused Source numbers for the G4 flag preview')
+        reference = package / 'offline-g4-reference.txt'
+        checker = package / 'profile_flags.py'
+        reference.write_text(text)
+        shutil.copy2(SKILL / 'scripts' / checker.name, checker)
+        files.extend((str(reference), str(checker)))
+        reference_no, checker_no = remaining[:2]
+        text = text.replace('\n%description\n',
+                            f'\nSource{reference_no}: {reference.name}\n'
+                            f'Source{checker_no}: {checker.name}\n'
+                            'BuildRequires: compiler-rt\n\n%description\n', 1)
+        preview = (f'\ninstall -m 0644 "%{{SOURCE{checker_no}}}" "$PWD/offline-schedule/{checker.name}" || exit 1'
+                   f'\nexport PROFILE_G4_SPEC="%{{SOURCE{reference_no}}}"')
+    # RPM's environment can already contain CFLAGS. Both offline stages
+    # deliberately take the starting flags from the same project RPM macros.
+    text = text.replace('\n%build\n',
+                        '\n%build\nexport PROFILE_RPM_OPTFLAGS="%{optflags}"\n'
+                        'export CFLAGS="$PROFILE_RPM_OPTFLAGS" CXXFLAGS="$PROFILE_RPM_OPTFLAGS" '
+                        'FFLAGS="$PROFILE_RPM_OPTFLAGS"\n', 1)
     text=text.replace('\n%description\n', f'\nSource{number}: {adapter.name}\n\n%description\n',1)
     wrapper=(
         '\nmkdir -p "$PWD/offline-schedule" || exit 1\n'
@@ -267,12 +291,12 @@ def schedule_recipe(package, *, instrument=False):
         'export PATH="$PWD/offline-schedule:$PATH"\n'
         'export PROFILE_JOBS=%{mlgo_build_jobs}\n'
         'export PROFILE_THINLTO_JOBS=%{mlgo_build_jobs}\n'
-        'export PROFILE_LINK_JOBS=1'
+        'export PROFILE_LINK_JOBS=1' + preview
     )
     ir='    -DLLVM_BUILD_INSTRUMENTED=IR '+chr(92)+'\n' if instrument else ''
     path.write_text(text.replace(cmake,wrapper+cmake+ir))
     shutil.copy2(SKILL/'scripts/build_jobs.py',adapter)
-    return [str(path),str(adapter)]
+    return files
 
 
 def stage_ir(checkout):
