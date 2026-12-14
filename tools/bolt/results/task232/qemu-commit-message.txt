@@ -6,4 +6,5 @@ accelerated compiler can fault before it processes any input.
 
 Check that PT_PHDR agrees with the address mapped by the covering
 LOAD segment. Report the file and both addresses on a mismatch and
-propagate failures from parallel packaging workers.
+propagate failures from parallel packaging workers. Process each input
+path once so concurrent workers cannot rewrite the same output.

@@ -101,12 +101,14 @@ In an ARM build root for each target, install the published accelerator RPMs
 from the verified Base snapshot. Run the same compiler wrapper used by a
 downstream build. Save the complete version and compile output and verify that
 the object has the target ELF machine. Use a separate output directory for each
-architecture and run these commands inside its build root:
+architecture and run these commands inside its build root. Set `TARGET_TRIPLE`
+to `aarch64-tizen-linux-gnu` for aarch64 or
+`armv7l-tizen-linux-gnueabi` for armv7l:
 
 ```sh
 clang --version
 printf '%s\n' 'int f(void) { return 0; }' > accel-smoke.c
-clang -c accel-smoke.c -o accel-smoke.o
+clang --target="${TARGET_TRIPLE:?}" -c accel-smoke.c -o accel-smoke.o
 readelf -hW accel-smoke.o
 ```
 

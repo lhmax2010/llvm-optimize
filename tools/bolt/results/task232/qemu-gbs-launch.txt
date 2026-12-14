@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+root=$(pwd)
+export TMPDIR="$root/gbs/tmp" XDG_CACHE_HOME="$root/gbs/cache"
+cd qemu
+gbs -c "$root/gbs/gbs.conf" build -A x86_64 --spec qemu-accel-aarch64.spec --style=git --fallback-to-native --baselibs --clean-once --threads 1 --no-configure --define '_smp_mflags -j1' --buildroot "$root/gbs/root" -c "$(git rev-parse HEAD)" 2>&1 | tee "$root/gbs/baselibs.log"

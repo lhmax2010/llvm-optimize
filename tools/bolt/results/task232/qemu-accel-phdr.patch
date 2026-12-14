@@ -1,4 +1,4 @@
-From 878cfd4b69ca23b526de934d9ea415cde469b15d Mon Sep 17 00:00:00 2001
+From fa782c79ec975751237dad64b9b52062f2a0939c Mon Sep 17 00:00:00 2001
 From: Hao Lin <hao.lin@samsung.com>
 Date: Sun, 13 Dec 2026 21:55:58 -0800
 Subject: [PATCH] Check ELF program headers after changing the interpreter
@@ -9,14 +9,15 @@ accelerated compiler can fault before it processes any input.
 
 Check that PT_PHDR agrees with the address mapped by the covering
 LOAD segment. Report the file and both addresses on a mismatch and
-propagate failures from parallel packaging workers.
+propagate failures from parallel packaging workers. Process each input
+path once so concurrent workers cannot rewrite the same output.
 ---
  packaging/check-elf-phdr.py       | 97 +++++++++++++++++++++++++++++++
- packaging/qemu-accel-aarch64.spec | 21 +++++--
- packaging/qemu-accel-armv7l.spec  | 21 +++++--
- packaging/qemu-accel-riscv64.spec | 21 +++++--
- packaging/qemu-accel.spec.in      | 21 +++++--
- 5 files changed, 165 insertions(+), 16 deletions(-)
+ packaging/qemu-accel-aarch64.spec | 26 +++++++--
+ packaging/qemu-accel-armv7l.spec  | 26 +++++++--
+ packaging/qemu-accel-riscv64.spec | 26 +++++++--
+ packaging/qemu-accel.spec.in      | 26 +++++++--
+ 5 files changed, 181 insertions(+), 20 deletions(-)
  create mode 100644 packaging/check-elf-phdr.py
 
 diff --git a/packaging/check-elf-phdr.py b/packaging/check-elf-phdr.py
@@ -123,7 +124,7 @@ index 0000000..c88bde7
 +if __name__ == '__main__':
 +    sys.exit(main())
 diff --git a/packaging/qemu-accel-aarch64.spec b/packaging/qemu-accel-aarch64.spec
-index f14506c..1e6e44a 100644
+index f14506c..c1527f1 100644
 --- a/packaging/qemu-accel-aarch64.spec
 +++ b/packaging/qemu-accel-aarch64.spec
 @@ -37,6 +37,7 @@
@@ -148,7 +149,7 @@ index f14506c..1e6e44a 100644
    fi
  
    # Only patch RUNPATH if one exists and is absolute
-@@ -426,16 +430,25 @@ patch_binary() {
+@@ -426,16 +430,28 @@ patch_binary() {
    if [ -n "$rpath" ]; then
      first_char=$(echo "$rpath" | cut -c1)
      if [ "$first_char" = "/" ]; then
@@ -162,22 +163,26 @@ index f14506c..1e6e44a 100644
  }
  
  # Process all binaries directly (parallel jobs with simple file-based coordination)
-+pids=""
- for binary in $binaries; do
+-for binary in $binaries; do
++patch_jobs=""
++for binary in $(printf '%s\n' $binaries | awk '!seen[$0]++'); do
      patch_binary "$binary" "$LD" &
-+    pids="$pids $!"
++    patch_jobs="$patch_jobs $!:$binary"
  done
 -wait
 +patch_failed=0
-+for pid in $pids; do
-+    wait "$pid" || patch_failed=1
++for job in $patch_jobs; do
++    wait "${job%%:*}" || {
++        echo "Failed to process ${job#*:} (worker exit $?)" >&2
++        patch_failed=1
++    }
 +done
 +[ "$patch_failed" = 0 ] || exit 1
  
  # Remove the toybox binary itself from /emul, but keep accelerated copies
  # (cat, rm, mkdir, etc.). toybox is a multi-call binary; on the target
 diff --git a/packaging/qemu-accel-armv7l.spec b/packaging/qemu-accel-armv7l.spec
-index 714083a..850a39f 100644
+index 714083a..a21391a 100644
 --- a/packaging/qemu-accel-armv7l.spec
 +++ b/packaging/qemu-accel-armv7l.spec
 @@ -37,6 +37,7 @@
@@ -202,7 +207,7 @@ index 714083a..850a39f 100644
    fi
  
    # Only patch RUNPATH if one exists and is absolute
-@@ -426,16 +430,25 @@ patch_binary() {
+@@ -426,16 +430,28 @@ patch_binary() {
    if [ -n "$rpath" ]; then
      first_char=$(echo "$rpath" | cut -c1)
      if [ "$first_char" = "/" ]; then
@@ -216,22 +221,26 @@ index 714083a..850a39f 100644
  }
  
  # Process all binaries directly (parallel jobs with simple file-based coordination)
-+pids=""
- for binary in $binaries; do
+-for binary in $binaries; do
++patch_jobs=""
++for binary in $(printf '%s\n' $binaries | awk '!seen[$0]++'); do
      patch_binary "$binary" "$LD" &
-+    pids="$pids $!"
++    patch_jobs="$patch_jobs $!:$binary"
  done
 -wait
 +patch_failed=0
-+for pid in $pids; do
-+    wait "$pid" || patch_failed=1
++for job in $patch_jobs; do
++    wait "${job%%:*}" || {
++        echo "Failed to process ${job#*:} (worker exit $?)" >&2
++        patch_failed=1
++    }
 +done
 +[ "$patch_failed" = 0 ] || exit 1
  
  # Remove the toybox binary itself from /emul, but keep accelerated copies
  # (cat, rm, mkdir, etc.). toybox is a multi-call binary; on the target
 diff --git a/packaging/qemu-accel-riscv64.spec b/packaging/qemu-accel-riscv64.spec
-index 5fa5fd0..5df42e1 100644
+index 5fa5fd0..d5d7eb2 100644
 --- a/packaging/qemu-accel-riscv64.spec
 +++ b/packaging/qemu-accel-riscv64.spec
 @@ -37,6 +37,7 @@
@@ -256,7 +265,7 @@ index 5fa5fd0..5df42e1 100644
    fi
  
    # Only patch RUNPATH if one exists and is absolute
-@@ -426,16 +430,25 @@ patch_binary() {
+@@ -426,16 +430,28 @@ patch_binary() {
    if [ -n "$rpath" ]; then
      first_char=$(echo "$rpath" | cut -c1)
      if [ "$first_char" = "/" ]; then
@@ -270,22 +279,26 @@ index 5fa5fd0..5df42e1 100644
  }
  
  # Process all binaries directly (parallel jobs with simple file-based coordination)
-+pids=""
- for binary in $binaries; do
+-for binary in $binaries; do
++patch_jobs=""
++for binary in $(printf '%s\n' $binaries | awk '!seen[$0]++'); do
      patch_binary "$binary" "$LD" &
-+    pids="$pids $!"
++    patch_jobs="$patch_jobs $!:$binary"
  done
 -wait
 +patch_failed=0
-+for pid in $pids; do
-+    wait "$pid" || patch_failed=1
++for job in $patch_jobs; do
++    wait "${job%%:*}" || {
++        echo "Failed to process ${job#*:} (worker exit $?)" >&2
++        patch_failed=1
++    }
 +done
 +[ "$patch_failed" = 0 ] || exit 1
  
  # Remove the toybox binary itself from /emul, but keep accelerated copies
  # (cat, rm, mkdir, etc.). toybox is a multi-call binary; on the target
 diff --git a/packaging/qemu-accel.spec.in b/packaging/qemu-accel.spec.in
-index 9136c6b..e7b5c37 100644
+index 9136c6b..f5ffbb4 100644
 --- a/packaging/qemu-accel.spec.in
 +++ b/packaging/qemu-accel.spec.in
 @@ -34,6 +34,7 @@
@@ -310,7 +323,7 @@ index 9136c6b..e7b5c37 100644
    fi
  
    # Only patch RUNPATH if one exists and is absolute
-@@ -422,16 +426,25 @@ patch_binary() {
+@@ -422,16 +426,28 @@ patch_binary() {
    if [ -n "$rpath" ]; then
      first_char=$(echo "$rpath" | cut -c1)
      if [ "$first_char" = "/" ]; then
@@ -324,15 +337,19 @@ index 9136c6b..e7b5c37 100644
  }
  
  # Process all binaries directly (parallel jobs with simple file-based coordination)
-+pids=""
- for binary in $binaries; do
+-for binary in $binaries; do
++patch_jobs=""
++for binary in $(printf '%s\n' $binaries | awk '!seen[$0]++'); do
      patch_binary "$binary" "$LD" &
-+    pids="$pids $!"
++    patch_jobs="$patch_jobs $!:$binary"
  done
 -wait
 +patch_failed=0
-+for pid in $pids; do
-+    wait "$pid" || patch_failed=1
++for job in $patch_jobs; do
++    wait "${job%%:*}" || {
++        echo "Failed to process ${job#*:} (worker exit $?)" >&2
++        patch_failed=1
++    }
 +done
 +[ "$patch_failed" = 0 ] || exit 1
  

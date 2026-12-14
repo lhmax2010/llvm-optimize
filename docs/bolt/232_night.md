@@ -2,9 +2,9 @@
 
 ## 一、qemu-accel 本地候选
 
-**已生成本地补丁，旧加速包的四份坏样本全部拒绝，两份修复样本全部通过。** 基线是只读确认的 `platform/upstream/qemu-accel/tizen_base` `a4cfdb4d38138afd40411db244027f772347c5c9`，候选为 `878cfd4b69ca23b526de934d9ea415cde469b15d`。本地 GBS 已加载修复版 patchelf，并进入打包校验阶段。。候选留在本地供评审，未上传或新建远端分支。[补丁](../../tools/bolt/results/task232/qemu-accel-phdr.patch) · [英文提交说明](../../tools/bolt/results/task232/qemu-commit-message.txt)
+**已生成本地补丁，旧加速包的四份坏样本全部拒绝，两份修复样本全部通过。** 基线是只读确认的 `platform/upstream/qemu-accel/tizen_base` `a4cfdb4d38138afd40411db244027f772347c5c9`，候选为 `fa782c79ec975751237dad64b9b52062f2a0939c`。本地 GBS 的 aarch64 baselibs 构建通过，共 293 次 PHDR 检查通过、0 次拒绝。。候选留在本地供评审，未上传或新建远端分支。[补丁](../../tools/bolt/results/task232/qemu-accel-phdr.patch) · [英文提交说明](../../tools/bolt/results/task232/qemu-commit-message.txt)
 
-spec 在 `patchelf --set-interpreter` 后调用已有 BuildRequires 中的 Python 3，验证程序头表完整地落在可加载段内，并核对 `PT_PHDR.p_vaddr = PT_LOAD.p_vaddr + e_phoff − PT_LOAD.p_offset`。若后续重写 RUNPATH，对此前改过解释器的文件再检查一次。打包循环逐个等待后台子进程，并在收齐结果后传递错误。真实 spec 循环的夹具用两份实测 ELF 的头布局验证，正确文件到达下一步，错误文件返回 1。模板和三个目标 spec 均更新，BuildRequires 保持原样。[失败传播夹具](../../tools/bolt/results/task232/qemu-worker-propagation.txt)
+spec 在 `patchelf --set-interpreter` 后调用已有 BuildRequires 中的 Python 3，验证程序头表完整地落在可加载段内，并核对 `PT_PHDR.p_vaddr = PT_LOAD.p_vaddr + e_phoff − PT_LOAD.p_offset`。若后续重写 RUNPATH，对此前改过解释器的文件再检查一次。打包循环先对输入路径去重，再逐个等待后台子进程，记录失败路径和退出码。真实 spec 循环的夹具用两份实测 ELF 的头布局验证，重复输入只校验一次，正确文件到达下一步，错误文件返回 1。模板和三个目标 spec 均更新，BuildRequires 保持原样。[失败传播夹具](../../tools/bolt/results/task232/qemu-worker-propagation.txt)
 
 | 产物 | aarch64 | armv7l | 地址诊断 |
 | --- | --- | --- | --- |
@@ -15,7 +15,9 @@ spec 在 `patchelf --set-interpreter` 后调用已有 BuildRequires 中的 Pytho
 
 实测输出和对照文件在 231 已核对的 ELF SHA256 随收据保存。[六份实测原文](../../tools/bolt/results/task232/published-phdr-controls.json)
 
-使用 Tizen-Base `20261211.090641` 的公开成果库和经过摘要核对的 build.conf。目标 spec 是 `qemu-accel-aarch64.spec`，执行架构为 x86_64，这是将本机 x86_64 编译器封入 ARM 加速包的构建方式。仓库的 patchelf `0.16.1-3.6` VCS 为修复提交 `3839c407`。系统服务限内存 6 GiB、禁 swap、CPUQuota 400%、Nice 10、idle I/O。[GBS 输入](../../tools/bolt/results/task232/qemu-gbs-input.json) · [patchelf RPM VCS](../../tools/bolt/results/task231/patchelf-rpm-identities.json)
+使用 Tizen-Base `20261211.090641` 的公开成果库和经过摘要核对的 build.conf。目标 spec 是 `qemu-accel-aarch64.spec`，执行架构为 x86_64，这是将本机 x86_64 编译器封入 ARM 加速包的构建方式。仓库的 patchelf `0.16.1-3.6` VCS 为修复提交 `3839c407`。系统服务限内存 6 GiB、禁 swap、CPUQuota 400%、Nice 10、idle I/O。[GBS 输入](../../tools/bolt/results/task232/qemu-gbs-input.json) · [patchelf RPM VCS](../../tools/bolt/results/task231/patchelf-rpm-identities.json) · [实际命令](../../tools/bolt/results/task232/qemu-gbs-launch.txt) · [最终 GBS 日志](../../tools/bolt/results/task232/qemu-gbs-baselibs.log)
+
+重用构建根的早期尝试在 `%install` 返回 1，未记录 PHDR 拒绝。最终候选对同一路径去重并加子进程诊断，以干净根和 `--baselibs` 完成构建。最终 worker 用时 655 秒，内存峰值 5,758,726,144 B。生成的 `qemu-accel-x86_64-aarch64` 和 `clang-accel-x86_64-aarch64` 均为 `0.4-0.aarch64`。从最终 clang-accel RPM 提取的 clang 再次通过 PHDR 检查（`0x7a00000`），ELF SHA256 与 1256259 的已修复样本一致。[早期失败片段](../../tools/bolt/results/task232/qemu-gbs-noinit-first-error.txt) · [GBS 核对统计](../../tools/bolt/results/task232/qemu-gbs-results.json) · [成品 RPM 和 ELF 摘要](../../tools/bolt/results/task232/qemu-aarch64-rpms.json)
 
 ## 二、维护流程补漏
 
