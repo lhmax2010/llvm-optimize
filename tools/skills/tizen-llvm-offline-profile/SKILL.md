@@ -31,3 +31,9 @@ Generate both profiles for each project. Train BOLT on that project's actual PGO
 Use the resource policy in the driver and keep per-stage logs. Stop on a product gate failure and keep the first failing output. [Resource policy](references/resource-budget.md) · [Common failures](references/common-failures.md)
 
 After generation, integrate both version-matched pairs in one commit and use that revision directly for QB. The package checks that the manifest LLVM version and the spec Version are nonempty and exactly equal before CMake. Regenerate the pairs when the version changes or explicitly disable PGO for that build. Record qualification in the maintainer report and review discussion. Use the existing Gerrit Change-Id for subsequent patch sets. [Qualification and upload](references/qualification.md)
+
+Declare any required fixes in other packages in the LLVM commit message and
+release record. Verify that the Base snapshots and their Unified consumers
+carry the fixes before merging. After publication, audit both clang-accel
+program-header mappings and smoke-test the compiler wrapper in both ARM build
+roots. See the [release and ARM checks](../../../docs/workflow/llvm-pgo-bolt-refresh.md#declare-external-fixes-before-release).

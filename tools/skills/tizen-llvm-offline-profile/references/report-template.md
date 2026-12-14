@@ -50,3 +50,11 @@ Copy this template once per run and include one row per project and stage. Use I
 ```
 
 - Any stopped or unverified item, evidence files and the handoff owner
+
+### Published ARM acceleration packages
+
+For aarch64 and armv7l, record the Base snapshot, consuming snapshot, clang-accel
+RPM revision and SHA256, packaging-time patchelf revision, `audit-accel` result,
+the compiler wrapper's version output, and the compile smoke exit status and
+object machine. Record the external dependency fixes and the snapshot that
+supplied each fix.

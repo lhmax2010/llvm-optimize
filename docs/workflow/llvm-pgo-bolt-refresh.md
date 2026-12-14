@@ -66,3 +66,50 @@ A successful generation is reported by `host_verify.py` as RUN PASS. Use the [qu
 ## Hand off
 
 Record the results in the [maintainer report template](../../tools/skills/tizen-llvm-offline-profile/references/report-template.md). On a download-only host, return the report and checked artifacts locally. Authorized release maintainers handle QB and Gerrit. The driver can run in dry-run mode for planning and fixture validation. A new host's first real package run still requires its own GBS and gate evidence.
+
+## Declare external fixes before release
+
+List each required fix in another package in the LLVM commit message and in the
+release record. Identify the change, the minimum fixed source revision, and the
+per-project snapshots that contain it. Before merging, verify the actual package
+and revision in the Base-Toolchain and Base-Dev snapshots and in the Base URLs of
+their Unified consumers. For a packaging-time dependency, check the build
+worker's installed version and the resulting artifact as well as the published
+repository. For example, the ARM acceleration packages require the patchelf
+[PIE program-header fix](https://review.tizen.org/gerrit/c/platform/upstream/patchelf/+/364303)
+when they rewrite the interpreter of the PGO+BOLT clang. The version of patchelf
+installed later in a Unified worker does not identify the tool that wrote its
+clang-accel binary.
+
+## Verify the released ARM acceleration packages
+
+For each released Base and its Unified consumers, record the snapshot ID and
+the checksum and source revision of both clang-accel RPMs. Extract
+`/emul/usr/bin/clang-22` from each RPM into the verification workspace and run:
+
+```sh
+python3 -B "$WORKSPACE/host_verify.py" audit-accel --workspace "$WORKSPACE" \
+  --aarch64-elf "$WORKSPACE/accel/aarch64/emul/usr/bin/clang-22" \
+  --armv7l-elf "$WORKSPACE/accel/armv7l/emul/usr/bin/clang-22"
+```
+
+Both binaries must pass. The audit compares the virtual address in `PT_PHDR`
+with the virtual address obtained by mapping `e_phoff` through its covering
+`PT_LOAD`. The command records both results in the host report.
+
+In an ARM build root for each target, install the published accelerator RPMs
+from the verified Base snapshot. Run the same compiler wrapper used by a
+downstream build. Save the complete version and compile output and verify that
+the object has the target ELF machine. Use a separate output directory for each
+architecture and run these commands inside its build root:
+
+```sh
+clang --version
+printf '%s\n' 'int f(void) { return 0; }' > accel-smoke.c
+clang -c accel-smoke.c -o accel-smoke.o
+readelf -hW accel-smoke.o
+```
+
+Record the two checks for each architecture in the release record. Investigate
+any PHDR failure, nonzero wrapper exit, or wrong object target before promoting
+the Base snapshots to Unified.

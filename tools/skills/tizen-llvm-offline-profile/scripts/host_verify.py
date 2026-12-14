@@ -640,6 +640,11 @@ class Host:
                 f'- {project} in-root loader: {loader or NOT_RUN}',
                 f'- {project} QB, ARM patchelf, strip qualification and benchmark: not run',
             ))
+        lines += ('', '### Published ARM acceleration packages', '')
+        for arch in ('aarch64', 'armv7l'):
+            row = self.data.get('arm_accel_phdr', {}).get(arch, {})
+            lines.append(f'- {arch} clang-accel PHDR: {row.get("status", NOT_RUN)} {row.get("log", "")}'.rstrip())
+        lines.append('- ARM build-root start and compile smoke: record separately.')
         failure = self.data.get('last_failure')
         lines += ['', '### First failure', '',
                   ('    ' + ('\n    '.join(f'{failure["location"]}\n{failure["detail"]}'.splitlines()))
@@ -670,6 +675,22 @@ class Host:
             return NOT_RUN
         return int((datetime.fromisoformat(end['at']) - datetime.fromisoformat(start['at'])).total_seconds())
 
+    def audit_accel(self, opts):
+        results = {}
+        for arch, elf in (('aarch64', opts.aarch64_elf), ('armv7l', opts.armv7l_elf)):
+            log = self.logs / f'accel-{arch}.log'
+            try:
+                self.execute((sys.executable, '-B', self.path(self.skill / 'scripts/check_elf_phdr.py'),
+                              self.path(elf)), log=log, live=True)
+            except (OSError, RuntimeError, ValueError) as error:
+                results[arch] = {'status': 'FAIL', 'detail': str(error), 'log': str(log)}
+            else:
+                results[arch] = {'status': 'PASS', 'log': str(log)}
+        self.data['arm_accel_phdr'] = results
+        print('ARM ACCEL PHDR ' + ('FAIL' if any(r['status'] == 'FAIL' for r in results.values())
+                                  else 'PASS'), flush=True)
+        return results
+
     def invoke(self, opts):
         with self.path('reports/verification.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
@@ -684,6 +705,11 @@ class Host:
                 elif opts.command == 'dryrun':
                     rc = self.dryrun()
                     failure = self.data['dryrun'].get('failure')
+                elif opts.command == 'audit-accel':
+                    failed = next(((arch, row) for arch, row in self.audit_accel(opts).items()
+                                   if row['status'] == 'FAIL'), None)
+                    failure = {'location': f'clang-accel {failed[0]}', 'detail': failed[1]['detail']} if failed else None
+                    rc = int(failure is not None)
                 else:
                     rc = self.run(opts.project)
                     failure = self.data['runs'][opts.project].get('failure')
@@ -700,7 +726,7 @@ def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, epilog=(
         f'Native Server verification revision: {VERIFICATION_REVISION} ({VERIFICATION_REF}).'))
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('setup', 'dryrun', 'run'):
+    for name in ('setup', 'dryrun', 'run', 'audit-accel'):
         command = sub.add_parser(name)
         command.add_argument('--workspace', type=Path, required=True)
         if name == 'setup':
@@ -708,6 +734,9 @@ def argument_parser():
                 command.add_argument('--'+field, required=True)
         elif name == 'run':
             command.add_argument('--project', choices=PROJECTS, required=True)
+        elif name == 'audit-accel':
+            command.add_argument('--aarch64-elf', type=Path, required=True)
+            command.add_argument('--armv7l-elf', type=Path, required=True)
     return parser
 
 

@@ -1,0 +1,70 @@
+[
+  {
+    "patchelf": "T-after",
+    "tool_sha256": "9df8c50170f6239bbadf09db032ce8e781386b5482572dd723703223ce301455",
+    "before_sha256": "1d6756f00c95bd83bd5734e7497022ff8274a511674c9ea7e8bd50b62eb9bb27",
+    "after_bytes": 222952760,
+    "version": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-patchelf",
+        "--version"
+      ],
+      "returncode": 0,
+      "output": "patchelf 0.16.1\n"
+    },
+    "rewrite": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-patchelf",
+        "--set-interpreter",
+        "/emul/usr/lib64/ld-linux-x86-64.so.2",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-B3-clang-22"
+      ],
+      "returncode": 0,
+      "output": ""
+    },
+    "check": {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/qemu/packaging/check-elf-phdr.py",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-B3-clang-22"
+      ],
+      "returncode": 1,
+      "output": "ELF_PHDR_FAIL /home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-B3-clang-22: PT_PHDR p_vaddr 0x200040, expected 0x40 from LOAD mapping\n"
+    }
+  },
+  {
+    "patchelf": "D-fixed-QB",
+    "tool_sha256": "1b37c49448aa9fb319b9ef253445aa83a0d1404c27df752b8cfda74925c1446d",
+    "before_sha256": "1d6756f00c95bd83bd5734e7497022ff8274a511674c9ea7e8bd50b62eb9bb27",
+    "after_bytes": 221384744,
+    "version": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-patchelf",
+        "--version"
+      ],
+      "returncode": 0,
+      "output": "patchelf 0.16.1\n"
+    },
+    "rewrite": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-patchelf",
+        "--set-interpreter",
+        "/emul/usr/lib64/ld-linux-x86-64.so.2",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-B3-clang-22"
+      ],
+      "returncode": 0,
+      "output": ""
+    },
+    "check": {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/qemu/packaging/check-elf-phdr.py",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-B3-clang-22"
+      ],
+      "returncode": 0,
+      "output": "ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-B3-clang-22: PT_PHDR p_vaddr 0x7a00000\n"
+    }
+  }
+]

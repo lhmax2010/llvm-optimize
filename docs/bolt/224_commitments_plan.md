@@ -19,6 +19,7 @@
 | C5 | 第 1 点，Base-Dev 基准待补 | 12-24 前在安静的主机窗口完成 Base-Dev 受控基准。调节器须实测为 `performance`。 | 基准执行者交付编译器和语料身份、配对 CPU 时间和区间、对象一致性及逐 TU 数据。 | Base-Dev 已通过 PS2 QB，尚无受控编译时间。Toolchain 已有受控方法和数据。 [基准规程和对照结果](168_benchmark_controlled.md) |
 | C6 | 第 2 点，生成与维护流程 | 12-18 补齐文档和驱动，12-24 完成 T/D 实跑，12-31 冻结。每次输入变化按触发规则刷新并重新资格认证。 | 技能维护者发布一致的技能、参考、驱动和使用指南。执行者返回两个项目的端到端收据，发布维护者保存两组 QB 和基准记录。 | 程序支持分项目 G1–G8、摘要恢复和版本绑定，已做本机真实 preflight 与 dry-run。Native Server 的 PS2 实跑待验证。 [主机验证现状](215_host_verify.md) · [维护工作流](../workflow/llvm-pgo-bolt-refresh.md) |
 | C7 | G1/G4 参数一致性 | 每次刷新都对齐同一项目的 RPM 优化参数，G2 前核对影响 CFG 的编译选项。 | 维护技能交付 G4 预览图、逐编译目标的差异和 G1 门禁收据。 | 流程已修复，下次刷新生效。 [参数归因与验证](229_weekend.md) |
+| C8 | Unified ARM 加速包事故 | 下次 LLVM 发布前申明依赖修复，并核对两个 Base 和 Unified 消费快照。发布后核对两个 ARM 加速 ELF 的 PHDR 映射，在对应构建根试跑 Clang。 | 发布维护者交付快照、打包工具版本、RPM 摘要、PHDR 核对以及版本与最小 C 编译结果。 | 旧 patchelf 在改写新 clang 解释器时把 PHDR 地址错移 2 MiB。发布文档和维护工具已补上检查。 [事故证据](231_unified_triage.md) · [流程与验证](232_night.md) |
 
 ### C2 · 嵌套子图设计
 

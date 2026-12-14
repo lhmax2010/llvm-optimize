@@ -1,0 +1,9 @@
+Check ELF program headers after changing the interpreter
+
+An older patchelf can move the program-header table in the file and
+leave PT_PHDR pointing at the old virtual address. The resulting
+accelerated compiler can fault before it processes any input.
+
+Check that PT_PHDR agrees with the address mapped by the covering
+LOAD segment. Report the file and both addresses on a mismatch and
+propagate failures from parallel packaging workers.
