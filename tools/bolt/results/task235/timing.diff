@@ -1,0 +1,207 @@
+diff --git a/packaging/chromium-efl.spec b/packaging/chromium-efl.spec
+index eb14c81540..90f94001af 100644
+--- a/packaging/chromium-efl.spec
++++ b/packaging/chromium-efl.spec
+@@ -792,0 +793,12 @@ export BUILD_ARCH=%{ARCHITECTURE}
++# Report at the end of %build, including a failed Ninja invocation.
++ninja_timing_script="$PWD/packaging/ninja-timing.py"
++ninja_timing_log="$PWD/%{OUTPUT_FOLDER}/.ninja_log"
++ninja_timing_begin=not-run
++ninja_timing_stop=live
++trap 'ninja_timing_status=$?
++  python3 "$ninja_timing_script" "$ninja_timing_log" --begin "$ninja_timing_begin" \
++    --stop "$ninja_timing_stop" --browser "%{__browser_binary_name}" \
++    --build-exit "$ninja_timing_status" || :
++  exit "$ninja_timing_status"
++' EXIT
++
+@@ -1073,0 +1086,2 @@ ninja -C "%{OUTPUT_FOLDER}" -t commands obj/base/base/time.o || true
++ninja_timing_begin=$(python3 "$ninja_timing_script" "$ninja_timing_log" --checkpoint) ||
++    ninja_timing_begin=unavailable
+@@ -1114,0 +1129,3 @@ ninja %{?_ninja_debug:-v -d stats -d explain} %{_smp_mflags} -C "%{OUTPUT_FOLDER
++# A second Ninja run has a separate timing origin.
++ninja_timing_stop=$(python3 "$ninja_timing_script" "$ninja_timing_log" --checkpoint) ||
++    ninja_timing_stop=unavailable
+diff --git a/packaging/ninja-timing.py b/packaging/ninja-timing.py
+new file mode 100644
+index 0000000000..adde649e43
+--- /dev/null
++++ b/packaging/ninja-timing.py
+@@ -0,0 +1,177 @@
++#!/usr/bin/env python3
++"""Summarize the completed edges of one Chromium Ninja invocation."""
++
++import argparse
++import json
++import os
++import re
++import stat
++from pathlib import Path
++
++
++CATEGORIES = ("COMPILE_O", "ARCHIVE_A", "LINK_SO", "LINK_EXE", "OTHER")
++LINKS = ("LINK_SO", "LINK_EXE")
++TOP_LIMIT = 30
++TAIL_LIMIT = 150
++
++
++def checkpoint(path):
++    try:
++        info = path.stat()
++    except FileNotFoundError:
++        return "absent"
++    return f"{info.st_dev}:{info.st_ino}:{info.st_size}"
++
++
++def offset(token, info):
++    dev, ino, size = map(int, token.split(":"))
++    if (dev, ino) != (info.st_dev, info.st_ino) or not 0 <= size <= info.st_size:
++        raise ValueError("Ninja log was replaced or truncated")
++    return size
++
++
++def is_elf_executable(path):
++    try:
++        info = path.stat()
++        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
++            return False
++        with path.open("rb") as stream:
++            header = stream.read(32)
++    except OSError:
++        return False
++    if len(header) < 32 or header[:4] != b"\x7fELF" or header[4] not in (1, 2):
++        return False
++    byteorder = {1: "little", 2: "big"}.get(header[5])
++    if not byteorder:
++        return False
++    elf_type = int.from_bytes(header[16:18], byteorder)
++    entry = header[24:28] if header[4] == 1 else header[24:32]
++    return elf_type in (2, 3) and any(entry)
++
++
++def classify(outputs, directory, browser):
++    for category in ("LINK_SO", "ARCHIVE_A", "COMPILE_O"):
++        for output in outputs:
++            if (category == "LINK_SO" and re.search(r"\.so(?:\.\d+)*$", output)
++                    or category == "ARCHIVE_A" and output.endswith(".a")
++                    or category == "COMPILE_O" and output.endswith(".o")):
++                return category, output
++    for output in outputs:
++        if Path(output).name == browser or is_elf_executable(directory / output):
++            return "LINK_EXE", output
++    return "OTHER", outputs[0]
++
++
++def read_edges(path, begin, stop, browser):
++    edges = {category: [] for category in CATEGORIES}
++    with path.open("rb") as stream:
++        info = os.fstat(stream.fileno())
++        if stream.readline().rstrip(b"\n") not in {
++            b"# ninja log v5", b"# ninja log v6", b"# ninja log v7"
++        }:
++            raise ValueError("unsupported Ninja log header")
++        start = stream.tell()
++        if begin != "absent":
++            start = max(start, offset(begin, info))
++        end = info.st_size if stop == "live" else offset(stop, info)
++        if start > end:
++            raise ValueError("invalid Ninja log range")
++        stream.seek(start)
++
++        # Ninja records one row per output. Adjacent outputs of an edge
++        # have the same timestamps and command hash.
++        previous = None
++        outputs = []
++
++        def add_edge():
++            category, output = classify(outputs, path.parent, browser)
++            edges[category].append((previous[0], previous[1], output))
++
++        while stream.tell() < end:
++            line = stream.readline(end - stream.tell())
++            started, finished, _, name, command = line.rstrip(b"\n").split(b"\t")
++            key = (int(started), int(finished), int(command, 16))
++            if not line.endswith(b"\n") or not 0 <= key[0] <= key[1] or not name:
++                raise ValueError("invalid Ninja log record")
++            name = os.fsdecode(name)
++            if outputs and (key != previous or name in outputs):
++                add_edge()
++                outputs = []
++            previous = key
++            outputs.append(name)
++        if outputs:
++            add_edge()
++    return edges
++
++
++def interval(label, edge, detail=""):
++    start, end, path = edge
++    print(f"{label} start_ms={start} end_ms={end} duration_ms={end - start} "
++          f"output={json.dumps(path)}{detail}")
++
++
++def summarize(edges, browser):
++    for category, items in edges.items():
++        start = min((e[0] for e in items), default=None)
++        end = max((e[1] for e in items), default=None)
++        total = sum(e[1] - e[0] for e in items)
++        wall = end - start if items else 0
++        print(f"TYPE {category} steps={len(items)} total_ms={total} "
++              f"start_ms={start} end_ms={end} coverage_ms={wall}")
++
++    links = [edge for category in LINKS for edge in edges[category]]
++    top = sorted(links, key=lambda e: (e[0] - e[1], *e))[:TOP_LIMIT]
++    for edge in top:
++        interval("TOP_LINK", edge)
++    for name in ("libchromium-impl.so", browser):
++        matches = [edge for edge in links if Path(edge[2]).name == name]
++        if not matches:
++            print(f"REQUIRED_LINK_MISSING output={json.dumps(name)}")
++        else:
++            edge = max(matches, key=lambda e: e[1])
++            if edge not in top:
++                interval("REQUIRED_LINK", edge)
++
++    last_obj = max(edges["COMPILE_O"], key=lambda e: (e[1], e[2]), default=None)
++    if last_obj is None:
++        print("LAST_OBJECT none")
++        return
++    interval("LAST_OBJECT", last_obj)
++    tail = sorted(edge for edge in links if edge[1] > last_obj[1] or edge[0] >= last_obj[1])
++    print(f"LINK_TAIL steps={len(tail)} printed={min(len(tail), TAIL_LIMIT)}")
++    for edge in tail[:TAIL_LIMIT]:
++        relation = "overlaps_last_object" if edge[0] < last_obj[1] else "after_last_object"
++        interval("TAIL_LINK", edge, f" relation={relation}")
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("log", type=Path)
++    parser.add_argument("--checkpoint", action="store_true")
++    parser.add_argument("--begin", default="absent")
++    parser.add_argument("--stop", default="live")
++    parser.add_argument("--browser", default="chrome_tizen")
++    parser.add_argument("--build-exit", type=int, default=0)
++    args = parser.parse_args()
++    if args.checkpoint:
++        print(checkpoint(args.log))
++        return
++
++    print("CHROMIUM_NINJA_TIMING_BEGIN v1")
++    print(f"RUN build_exit={args.build_exit} scope=main_ninja units=ms")
++    try:
++        if args.begin == "not-run":
++            print("LOG main_ninja_not_started")
++        else:
++            try:
++                summarize(read_edges(args.log, args.begin, args.stop, args.browser), args.browser)
++            except FileNotFoundError:
++                print("LOG missing")
++    except (OSError, ValueError) as error:
++        print(f"LOG unavailable reason={json.dumps(str(error))}")
++    finally:
++        print("CHROMIUM_NINJA_TIMING_END")
++
++
++if __name__ == "__main__":
++    main()

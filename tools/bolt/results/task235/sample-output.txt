@@ -1,0 +1,18 @@
+CHROMIUM_NINJA_TIMING_BEGIN v1
+RUN build_exit=0 scope=main_ninja units=ms
+TYPE COMPILE_O steps=3 total_ms=238 start_ms=5 end_ms=133 coverage_ms=128
+TYPE ARCHIVE_A steps=1 total_ms=25 start_ms=100 end_ms=125 coverage_ms=25
+TYPE LINK_SO steps=2 total_ms=38 start_ms=125 end_ms=160 coverage_ms=35
+TYPE LINK_EXE steps=2 total_ms=45 start_ms=110 end_ms=155 coverage_ms=45
+TYPE OTHER steps=1 total_ms=30 start_ms=0 end_ms=30 coverage_ms=30
+TOP_LINK start_ms=110 end_ms=150 duration_ms=40 output="tool_executable"
+TOP_LINK start_ms=125 end_ms=160 duration_ms=35 output="libchromium-impl.so"
+TOP_LINK start_ms=150 end_ms=155 duration_ms=5 output="chrome_tizen"
+TOP_LINK start_ms=140 end_ms=143 duration_ms=3 output="libaux.so.1"
+LAST_OBJECT start_ms=100 end_ms=133 duration_ms=33 output="obj/c.o"
+LINK_TAIL steps=4 printed=4
+TAIL_LINK start_ms=110 end_ms=150 duration_ms=40 output="tool_executable" relation=overlaps_last_object
+TAIL_LINK start_ms=125 end_ms=160 duration_ms=35 output="libchromium-impl.so" relation=overlaps_last_object
+TAIL_LINK start_ms=140 end_ms=143 duration_ms=3 output="libaux.so.1" relation=after_last_object
+TAIL_LINK start_ms=150 end_ms=155 duration_ms=5 output="chrome_tizen" relation=after_last_object
+CHROMIUM_NINJA_TIMING_END

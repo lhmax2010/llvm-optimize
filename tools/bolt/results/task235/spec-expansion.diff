@@ -1,0 +1,237 @@
+--- aarch64/base
++++ aarch64/timing
+@@ -820,6 +820,18 @@
+
+ #set build mode
+
++# Report at the end of %build, including a failed Ninja invocation.
++ninja_timing_script="$PWD/packaging/ninja-timing.py"
++ninja_timing_log="$PWD/out.chrome.tz_v11.0.standard.aarch64/.ninja_log"
++ninja_timing_begin=not-run
++ninja_timing_stop=live
++trap 'ninja_timing_status=$?
++  python3 "$ninja_timing_script" "$ninja_timing_log" --begin "$ninja_timing_begin" \
++    --stop "$ninja_timing_stop" --browser "chrome_tizen" \
++    --build-exit "$ninja_timing_status" || :
++  exit "$ninja_timing_status"
++' EXIT
++
+ # architecture related configuration + neon temporary workaround
+
+   export ADDITION_OPTION=" -finline-limit=64 -foptimize-sibling-calls -fno-unwind-tables -fno-exceptions -Os "
+@@ -911,6 +923,8 @@
+ # package name (qemu-linux-user vs qemu-linux-user-x86_64-cross).
+
+ ninja -C "out.chrome.tz_v11.0.standard.aarch64" -t commands obj/base/base/time.o || true
++ninja_timing_begin=$(python3 "$ninja_timing_script" "$ninja_timing_log" --checkpoint) ||
++    ninja_timing_begin=unavailable
+ ninja  -j20 -C "out.chrome.tz_v11.0.standard.aarch64" \
+   wrt wrt-service wrt-service-launcher \
+   ewk-interface \
+--- aarch64/timing
++++ aarch64/bundled
+@@ -196,7 +196,6 @@
+
+
+
+-
+ Requires: /usr/bin/systemctl
+ Requires(post): /sbin/ldconfig
+ Requires(post): xkeyboard-config
+@@ -216,7 +215,7 @@
+
+
+
+-BuildRequires: clang-accel-x86_64-aarch64, clang
++
+
+
+
+@@ -860,20 +859,6 @@
+ fi
+
+
+-# use_gbs_clang links with the toolchain's own x86_64 ld.lld: native
+-# /usr/bin on x86_64 buildroots, the clang-accel copy in /emul/usr/bin on
+-# armv7l/aarch64 (their native ld.lld would run under qemu and, on armv7l,
+-# lacks the address space to link chromium). The lld_path gn arg below
+-# makes clang pick it up via -B; without it the accel clang would resolve
+-# ld.lld to the slow native one. Fail fast when the snapshot's clang-accel
+-# is too old to ship lld.
+-gbs_lld_dir=/emul/usr/bin
+-if [ ! -x $gbs_lld_dir/ld.lld ]; then
+-  echo "use_gbs_clang: $gbs_lld_dir/ld.lld is missing - this snapshot's"
+-  echo "toolchain packages do not ship lld there; use a newer toolchain"
+-  echo "snapshot."
+-  exit 1
+-fi
+
+ #gn generate
+
+@@ -891,8 +876,6 @@
+   "tizen_version_patch=0" \
+ "exclude_unwind_tables=false" \
+ "enable_mlgo=false" \
+-"use_gbs_clang=true" \
+-"lld_path=\"$gbs_lld_dir\"" \
+   "tizen_passkey_support=true" \
+   "is_clang=true" \
+   "use_system_icu=true" \
+--- armv7l/base
++++ armv7l/timing
+@@ -820,6 +820,18 @@
+
+ #set build mode
+
++# Report at the end of %build, including a failed Ninja invocation.
++ninja_timing_script="$PWD/packaging/ninja-timing.py"
++ninja_timing_log="$PWD/out.chrome.tz_v11.0.standard.armv7l/.ninja_log"
++ninja_timing_begin=not-run
++ninja_timing_stop=live
++trap 'ninja_timing_status=$?
++  python3 "$ninja_timing_script" "$ninja_timing_log" --begin "$ninja_timing_begin" \
++    --stop "$ninja_timing_stop" --browser "chrome_tizen" \
++    --build-exit "$ninja_timing_status" || :
++  exit "$ninja_timing_status"
++' EXIT
++
+ # architecture related configuration + neon temporary workaround
+
+   export ADDITION_OPTION=" -finline-limit=64 -foptimize-sibling-calls -fno-unwind-tables -fno-exceptions -Os "
+@@ -911,6 +923,8 @@
+ # package name (qemu-linux-user vs qemu-linux-user-x86_64-cross).
+
+ ninja -C "out.chrome.tz_v11.0.standard.armv7l" -t commands obj/base/base/time.o || true
++ninja_timing_begin=$(python3 "$ninja_timing_script" "$ninja_timing_log" --checkpoint) ||
++    ninja_timing_begin=unavailable
+ ninja  -j20 -C "out.chrome.tz_v11.0.standard.armv7l" \
+   wrt wrt-service wrt-service-launcher \
+   node-runtime \
+--- armv7l/timing
++++ armv7l/bundled
+@@ -196,7 +196,6 @@
+
+
+
+-
+ Requires: /usr/bin/systemctl
+ Requires(post): /sbin/ldconfig
+ Requires(post): xkeyboard-config
+@@ -213,7 +212,7 @@
+
+
+
+-BuildRequires: clang-accel-x86_64-armv7l, clang
++
+
+
+
+@@ -860,20 +859,6 @@
+ fi
+
+
+-# use_gbs_clang links with the toolchain's own x86_64 ld.lld: native
+-# /usr/bin on x86_64 buildroots, the clang-accel copy in /emul/usr/bin on
+-# armv7l/aarch64 (their native ld.lld would run under qemu and, on armv7l,
+-# lacks the address space to link chromium). The lld_path gn arg below
+-# makes clang pick it up via -B; without it the accel clang would resolve
+-# ld.lld to the slow native one. Fail fast when the snapshot's clang-accel
+-# is too old to ship lld.
+-gbs_lld_dir=/emul/usr/bin
+-if [ ! -x $gbs_lld_dir/ld.lld ]; then
+-  echo "use_gbs_clang: $gbs_lld_dir/ld.lld is missing - this snapshot's"
+-  echo "toolchain packages do not ship lld there; use a newer toolchain"
+-  echo "snapshot."
+-  exit 1
+-fi
+
+ #gn generate
+
+@@ -891,8 +876,6 @@
+   "tizen_version_patch=0" \
+ "exclude_unwind_tables=false" \
+ "enable_mlgo=false" \
+-"use_gbs_clang=true" \
+-"lld_path=\"$gbs_lld_dir\"" \
+   "tizen_passkey_support=true" \
+   "is_clang=true" \
+   "use_system_icu=true" \
+--- x86_64/base
++++ x86_64/timing
+@@ -820,6 +820,18 @@
+
+ #set build mode
+
++# Report at the end of %build, including a failed Ninja invocation.
++ninja_timing_script="$PWD/packaging/ninja-timing.py"
++ninja_timing_log="$PWD/out.chrome.tz_v11.0.standard.x86_64/.ninja_log"
++ninja_timing_begin=not-run
++ninja_timing_stop=live
++trap 'ninja_timing_status=$?
++  python3 "$ninja_timing_script" "$ninja_timing_log" --begin "$ninja_timing_begin" \
++    --stop "$ninja_timing_stop" --browser "chrome_tizen" \
++    --build-exit "$ninja_timing_status" || :
++  exit "$ninja_timing_status"
++' EXIT
++
+ # architecture related configuration + neon temporary workaround
+
+   export CFLAGS="$(echo $CFLAGS | sed 's/-Wl,--as-needed//g')"
+@@ -904,6 +916,8 @@
+ # package name (qemu-linux-user vs qemu-linux-user-x86_64-cross).
+
+ ninja -C "out.chrome.tz_v11.0.standard.x86_64" -t commands obj/base/base/time.o || true
++ninja_timing_begin=$(python3 "$ninja_timing_script" "$ninja_timing_log" --checkpoint) ||
++    ninja_timing_begin=unavailable
+ ninja  -j20 -C "out.chrome.tz_v11.0.standard.x86_64" \
+   wrt wrt-service wrt-service-launcher \
+   ewk-interface \
+--- x86_64/timing
++++ x86_64/bundled
+@@ -196,7 +196,6 @@
+
+
+
+-
+ Requires: /usr/bin/systemctl
+ Requires(post): /sbin/ldconfig
+ Requires(post): xkeyboard-config
+@@ -219,7 +218,7 @@
+
+
+
+-BuildRequires: clang, llvm
++
+
+
+ BuildRequires: at-spi2-atk-devel, bison, edje-tools, expat-devel, flex, gettext, gperf, libatk-bridge-2_0-0, libcap-devel, libcurl
+@@ -853,20 +852,6 @@
+ fi
+
+
+-# use_gbs_clang links with the toolchain's own x86_64 ld.lld: native
+-# /usr/bin on x86_64 buildroots, the clang-accel copy in /emul/usr/bin on
+-# armv7l/aarch64 (their native ld.lld would run under qemu and, on armv7l,
+-# lacks the address space to link chromium). The lld_path gn arg below
+-# makes clang pick it up via -B; without it the accel clang would resolve
+-# ld.lld to the slow native one. Fail fast when the snapshot's clang-accel
+-# is too old to ship lld.
+-gbs_lld_dir=/usr/bin
+-if [ ! -x $gbs_lld_dir/ld.lld ]; then
+-  echo "use_gbs_clang: $gbs_lld_dir/ld.lld is missing - this snapshot's"
+-  echo "toolchain packages do not ship lld there; use a newer toolchain"
+-  echo "snapshot."
+-  exit 1
+-fi
+
+ #gn generate
+
+@@ -884,8 +869,6 @@
+   "tizen_version_patch=0" \
+ "exclude_unwind_tables=false" \
+ "enable_mlgo=false" \
+-"use_gbs_clang=true" \
+-"lld_path=\"$gbs_lld_dir\"" \
+   "tizen_passkey_support=true" \
+   "is_clang=true" \
+   "use_system_icu=true" \
