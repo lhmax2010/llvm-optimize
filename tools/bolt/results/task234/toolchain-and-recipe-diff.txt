@@ -1,0 +1,761 @@
+--- old/packaging/chromium-efl.spec
++++ new/packaging/chromium-efl.spec
+@@ -19,16 +19,7 @@
+ Source3: chromium-efl-browser.spec.in
+ Source5: chromium-efl-upgrade-tpk.spec.in
+
+-# BUILD_EFL_DISABLE: 0 (default) = keep EFL, 1 = build without EFL.
+-# Example: gbs build ... --define "BUILD_EFL_DISABLE 1"
+-%define __use_ecore 1
+-%if "%{?BUILD_EFL_DISABLE}" == "1"
+-%define __use_ecore 0
+-%endif
+-%if "%{?_use_ecore}" != ""
+-%define __use_ecore %{_use_ecore}
+-%endif
+-
++%define _use_gbs_clang 1
+ %ifarch aarch64 riscv64
+ %define __drm_mapi_aarch_64 1
+ %else
+@@ -56,13 +47,9 @@
+
+ %define tizen_version %{tizen_version_major}%{tizen_version_minor}
+
+-%define __build_wv 1
++%define __build_wv 0
+ %if "%{?_build_wv}" != ""
+ %define __build_wv %{_build_wv}
+-%endif
+-%define __build_wv_shell_dali 0
+-%if 0%{__build_wv} && 0%{?_build_wv_shell_dali}
+-%define __build_wv_shell_dali 1
+ %endif
+
+ # Enable chrome by default
+@@ -85,8 +72,8 @@
+ %endif
+
+ %define __enable_rust 0
+-%if "%{?_enable_rust}" == "1" || ("%{?tizen_profile_name}" != "tv" && "%{?_arch}" != "x86_64")
+-  %define __enable_rust 1
++%if "%{?_enable_rust}" != ""
++%define __enable_rust %{_enable_rust}
+ %endif
+
+ %if "%{?_tizen_release_build}" == "1" || (("%{?tizen_profile_name}" == "tv" || "%{?_with_da_profile}" == "1") && "%{?_local_build}" == "")
+@@ -201,11 +188,6 @@
+ %define __use_system_icu 1
+ %endif
+
+-%define __use_system_vpx 0
+-%if (%{tizen_version} >= 100)
+-%define __use_system_vpx 1
+-%endif
+-
+ %if !0%{?__disable_node_v8_component} && !0%{?__use_system_icu}
+ %error "use_system_icu should be enabled when disable_node_v8_component is false"
+ %endif
+@@ -224,11 +206,24 @@
+ %ifnarch riscv64
+ BuildRequires: binutils-gold
+ %endif
+-BuildRequires: at-spi2-atk-devel, bison, expat-devel, flex, gettext, gperf, libatk-bridge-2_0-0, libcap-devel, libcurl
+-%if 0%{?__use_ecore}
+-BuildRequires: edje-tools
+-%endif
+-BuildRequires: libjpeg-turbo-devel, ninja, perl, python3, python3-xml, toybox, rustc
++%if 0%{?_use_gbs_clang:1}
++# use_gbs_clang builds with the buildroot's Tizen toolchain; declare the
++# packages explicitly instead of relying on the snapshot build.conf's
++# Support list. armv7l/aarch64 use the x86_64 cross clang + ld.lld from
++# the clang-accel package (/emul/usr/bin); x86_64 buildroots are native
++# and use /usr/bin (ld.lld comes with the llvm package).
++%ifarch armv7l
++BuildRequires: clang-accel-x86_64-armv7l, clang
++%endif
++%ifarch aarch64
++BuildRequires: clang-accel-x86_64-aarch64, clang
++%endif
++%ifarch x86_64
++BuildRequires: clang, llvm
++%endif
++%endif
++BuildRequires: at-spi2-atk-devel, bison, edje-tools, expat-devel, flex, gettext, gperf, libatk-bridge-2_0-0, libcap-devel, libcurl
++BuildRequires: libjpeg-turbo-devel, ninja, perl, python3, python3-xml, which
+ %if 0%{?__enable_platform_api_wrapper}
+ BuildRequires: cmake
+ %endif
+@@ -249,7 +244,6 @@
+ BuildRequires: pkgconfig(capi-ui-autofill-service)
+ BuildRequires: pkgconfig(cynara-creds-self)
+ BuildRequires: pkgconfig(dlog)
+-%if 0%{?__use_ecore}
+ BuildRequires: pkgconfig(ecore)
+ BuildRequires: pkgconfig(ecore-evas)
+ BuildRequires: pkgconfig(ecore-imf)
+@@ -259,7 +253,6 @@
+ BuildRequires: pkgconfig(eldbus)
+ BuildRequires: pkgconfig(elementary)
+ BuildRequires: pkgconfig(evas)
+-%endif
+ BuildRequires: pkgconfig(feedback)
+ BuildRequires: pkgconfig(fontconfig)
+ BuildRequires: pkgconfig(freetype2)
+@@ -288,14 +281,9 @@
+ BuildRequires: pkgconfig(security-manager)
+ BuildRequires: pkgconfig(sqlite3)
+ BuildRequires: pkgconfig(stt)
+-%if 0%{?__build_wv}
+-BuildRequires: pkgconfig(tizen-core)
+-%endif
+ BuildRequires: pkgconfig(ttrace)
+ BuildRequires: pkgconfig(tts)
+-%if 0%{?__use_ecore}
+ BuildRequires: pkgconfig(ui-gadget-1)
+-%endif
+ BuildRequires: pkgconfig(vconf)
+ BuildRequires: pkgconfig(zlib)
+ %if 0%{?__create_next_browser_tpk}
+@@ -318,14 +306,10 @@
+ %endif
+
+ # dali2-toolkit for wv_shell
+-%if 0%{?__build_wv_shell_dali}
++%if 0%{?__build_wv}
+ BuildRequires: pkgconfig(dali2-core)
+ BuildRequires: pkgconfig(dali2-adaptor)
+ BuildRequires: pkgconfig(dali2-toolkit)
+-%if %{tizen_version} >= 110
+-# Application is provided by the adaptor's development headers in newer DALi.
+-BuildRequires: dali2-adaptor-integration-devel
+-%endif
+ %endif
+
+ %if %{tizen_version} > 60
+@@ -364,16 +348,10 @@
+ %endif
+
+ %if "%{?_with_wayland}" == "1"
+-%if 0%{?__use_ecore}
+ %if %{tizen_version} >= 50
+ BuildRequires: pkgconfig(ecore-wl2)
+ %else
+ BuildRequires: pkgconfig(ecore-wayland)
+-%endif
+-%endif
+-%if %{tizen_version} >= 110
+-BuildRequires: pkgconfig(tizen-core-wl)
+-BuildRequires: pkgconfig(tizen-core-imf)
+ %endif
+ BuildRequires: pkgconfig(wayland-egl)
+ %else
+@@ -507,6 +485,9 @@
+ %else
+ %define __use_clang 0
+ %endif
++%if 0%{?_use_gbs_clang:1} && %{__use_clang} == 0
++%{error:_use_gbs_clang requires _clang=1}
++%endif
+
+ %define __enable_wrt_js 1
+ %if 0%{?_disable_wrt_js}
+@@ -547,6 +528,9 @@
+ BuildRequires: pkgconfig(capi-media-player)
+ BuildRequires: pkgconfig(capi-screensaver)
+ BuildRequires: pkgconfig(settings-api)
++%else
++BuildRequires: pkgconfig(capi-appfw-watch-application)
++BuildRequires: pkgconfig(capi-ui-inputmethod)
+ %endif
+
+ %define __xwalk_extension_path %{_libdir}/tizen-extensions-crosswalk
+@@ -565,8 +549,6 @@
+ # %define __tizen_product_da 1
+ %endif
+
+-# Keep the loader in /usr/lib and the engine in CHROMIUM_LIB_DIR/lib for
+-# both backends. __use_ecore controls EWK APIs, not the loader layout.
+ %define __enable_ewk_interface 1
+
+ # Enable to support squashfs RPM and image by default
+@@ -805,8 +787,6 @@
+
+ export BUILD_ARCH=%{ARCHITECTURE}
+
+-export RUSTC_BOOTSTRAP=1
+-
+ #set build mode
+ %global OUTPUT_FOLDER %{OUTPUT_BASE_FOLDER}
+
+@@ -860,6 +840,38 @@
+   source tizen_src/build/ccache_env.sh tizen %{?_ccache_size}
+   ccache_gn_arg="cc_wrapper=\"ccache\""
+ fi
++
++%if 0%{?_use_spec_flags:1}
++# Exception/RTTI mode is a per-target GN decision (v8 torque requires
++# -fexceptions while the rest of the tree uses -fno-exceptions), and the
++# debug level already flows in properly via the -gN -> symbol_level parse
++# in gn_chromiumefl.sh; appended-last copies would override both (-g2 over
++# -g1 inflates the final ThinLTO link beyond 30GB-class hosts), so strip
++# them here and leave those choices to GN.
++GN_EXTRA_CFLAGS=$(printf '%s\n' $CFLAGS | grep -Ev '^-f(no-)?(exceptions|rtti)$|^-g' | tr '\n' ' ')
++GN_EXTRA_CXXFLAGS=$(printf '%s\n' $CXXFLAGS | grep -Ev '^-f(no-)?(exceptions|rtti)$|^-g' | tr '\n' ' ')
++%endif
++
++%if 0%{?_use_gbs_clang:1}
++# use_gbs_clang links with the toolchain's own x86_64 ld.lld: native
++# /usr/bin on x86_64 buildroots, the clang-accel copy in /emul/usr/bin on
++# armv7l/aarch64 (their native ld.lld would run under qemu and, on armv7l,
++# lacks the address space to link chromium). The lld_path gn arg below
++# makes clang pick it up via -B; without it the accel clang would resolve
++# ld.lld to the slow native one. Fail fast when the snapshot's clang-accel
++# is too old to ship lld.
++%ifarch x86_64
++gbs_lld_dir=/usr/bin
++%else
++gbs_lld_dir=/emul/usr/bin
++%endif
++if [ ! -x $gbs_lld_dir/ld.lld ]; then
++  echo "use_gbs_clang: $gbs_lld_dir/ld.lld is missing - this snapshot's"
++  echo "toolchain packages do not ship lld there; use a newer toolchain"
++  echo "snapshot."
++  exit 1
++fi
++%endif
+
+ %if 0%{!?_skip_gn:1}
+ %define macro_to_bool() %(if [ %{expand:%%{?%{1}}%%{!?%{1}:0}} -gt 0 ]; then echo true; else echo false; fi)
+@@ -890,6 +902,15 @@
+ %endif
+ "exclude_unwind_tables=%{macro_to_bool __tizen_release_build}" \
+ "enable_mlgo=%{macro_to_bool _enable_mlgo}" \
++%if 0%{?_use_gbs_clang:1}
++"use_gbs_clang=true" \
++"lld_path=\"$gbs_lld_dir\"" \
++%endif
++%if 0%{?_use_spec_flags:1}
++"tizen_extra_cflags=\"$GN_EXTRA_CFLAGS\"" \
++"tizen_extra_cxxflags=\"$GN_EXTRA_CXXFLAGS\"" \
++"tizen_extra_ldflags=\"$LDFLAGS\"" \
++%endif
+ %if %{tizen_version} >= 90
+   "tizen_passkey_support=true" \
+ %endif
+@@ -936,11 +957,6 @@
+ %else
+   "use_system_icu=false" \
+ %endif
+-%if "%{?__use_system_vpx}" == "1"
+-  "use_system_vpx=true" \
+-%else
+-  "use_system_vpx=false" \
+-%endif
+   "tizen_release_build=%{macro_to_bool __tizen_release_build}" \
+ %if 0%{?__build_chrome} || %{__create_next_browser_tpk} == 1
+   "build_chrome=true" \
+@@ -950,8 +966,6 @@
+ %endif
+   "enable_rust=%{macro_to_bool __enable_rust}" \
+   "build_wv=%{macro_to_bool __build_wv}" \
+-  "use_ecore=%{macro_to_bool __use_ecore}" \
+-  "use_tcore_by_default=%{macro_to_bool BUILD_TCORE_ENABLE}" \
+ %if "%{?tizen_profile_name}" == "tv"
+   "lib_dir_path=\"%{_libdir}\"" \
+ %endif
+@@ -1027,6 +1041,7 @@
+ %endif
+   "enable_platform_api_wrapper=%{macro_to_bool __enable_platform_api_wrapper}" \
+   "disable_node_v8_component=%{macro_to_bool __disable_node_v8_component}" \
++  "enable_toolkit_views=%{macro_to_bool _enable_toolkit_views}" \
+   $ccache_gn_arg
+ %endif  # _skip_gn
+
+@@ -1055,6 +1070,7 @@
+   fi
+ %endif
+
++ninja -C "%{OUTPUT_FOLDER}" -t commands obj/base/base/time.o || true
+ ninja %{?_ninja_debug:-v -d stats -d explain} %{_smp_mflags} -C "%{OUTPUT_FOLDER}" \
+ %if 0%{?build_ewk_unittests}
+   ewk_unittests \
+@@ -1090,13 +1106,10 @@
+ %if 0%{?__build_chrome} || %{__create_next_browser_tpk} == 1
+   %{__browser_binary_name} \
+ %endif
+-%if 0%{?__build_wv_shell_dali}
++%if 0%{?__build_wv}
+   wv_shell \
+ %endif
+-%if 0%{?__use_ecore}
+-  mini_browser \
+-%endif
+-  efl_webprocess chromium-ewk webview_samples
++  efl_webprocess chromium-ewk efl_webview_app mini_browser ubrowser
+
+ %if 0%{?_enable_unittests}
+ ninja %{_smp_mflags} -C"%{OUTPUT_FOLDER}" angle_unittests env_chromium_unittests cacheinvalidation_unittests \
+@@ -1318,15 +1331,10 @@
+   %endif
+
+ # org.tizen.chromium-efl Tizen App package
+-%if 0%{?__use_ecore}
+ install -m 0755 "%{OUTPUT_FOLDER}"/efl_webview_app   "%{buildroot}"%{CHROMIUM_APP_DIR}/bin/
+ install -m 0755 "%{OUTPUT_FOLDER}"/mini_browser      "%{buildroot}"%{CHROMIUM_APP_DIR}/bin/
+ install -m 0755 "%{OUTPUT_FOLDER}"/ubrowser          "%{buildroot}"%{CHROMIUM_APP_DIR}/bin/
+-%endif
+-%if 0%{?__build_wv} && %{tizen_version} >= 110 && "%{?_with_wayland}" == "1"
+-install -m 0755 "%{OUTPUT_FOLDER}"/wv_shell_tcore    "%{buildroot}"%{CHROMIUM_APP_DIR}/bin/
+-%endif
+-%if 0%{?__build_wv_shell_dali}
++%if 0%{?__build_wv}
+ install -m 0755 "%{OUTPUT_FOLDER}"/wv_shell        "%{buildroot}"%{CHROMIUM_APP_DIR}/bin/
+ %endif
+
+@@ -1342,9 +1350,7 @@
+ %if ! 0%{?__disable_node_v8_component}
+ install -m 0644 "%{OUTPUT_FOLDER}"/libv8.so             "%{buildroot}"%{CHROMIUM_LIB_DIR}/lib/
+ %endif
+-%if 0%{?__use_ecore}
+ install -m 0644 "%{OUTPUT_FOLDER}"/resources/*.edj "%{buildroot}"%{CHROMIUM_LIB_DIR}/res/themes/
+-%endif
+
+ cp -r "%{OUTPUT_FOLDER}"/locale/* "%{buildroot}"%{CHROMIUM_LIB_DIR}/res/locale/
+ chmod -R a=r,u+w,a+X              "%{buildroot}"%{CHROMIUM_LIB_DIR}/res/locale/*
+@@ -1365,9 +1371,7 @@
+ %endif
+
+ install -m 0644 "%{OUTPUT_FOLDER}"/images/*.png    "%{buildroot}"%{CHROMIUM_LIB_DIR}/res/images/
+-%if 0%{?__use_ecore}
+ install -m 0644 "%{OUTPUT_FOLDER}"/resources/*.edj "%{buildroot}"%{CHROMIUM_LIB_DIR}/res/themes/
+-%endif
+
+ %if "%{?__use_system_icu}" != "1"
+   install -m 0644 "%{OUTPUT_FOLDER}"/icudtl.dat           "%{buildroot}"%{CHROMIUM_LIB_DIR}/bin/
+@@ -1393,9 +1397,7 @@
+ install -m 0644 "%{OUTPUT_FOLDER}"/pkgconfig/chromium-efl.pc "%{buildroot}"%{_libdir}/pkgconfig/
+
+ install -d "%{buildroot}"%{_includedir}/chromium-ewk
+-%if 0%{?__use_ecore}
+ install -m 0644 tizen_src/ewk/efl_integration/public/*.h "%{buildroot}"%{_includedir}/chromium-ewk/
+-%endif
+ %if 0%{?__build_wv}
+ install -m 0644 tizen_src/wv/integration/public/*.h "%{buildroot}"%{_includedir}/chromium-ewk/
+ %endif
+@@ -1405,10 +1407,8 @@
+
+ # The native applications using ewk API from Tizen 2.x have a dependency about libewebkit2.so.
+ # The chromium-efl should support the backward compatibility of the native applications.
+-%if 0%{?__use_ecore}
+ ln -s %{_libdir}/libchromium-ewk.so %{buildroot}%{_libdir}/libewebkit2.so.0
+ ln -s %{_libdir}/libewebkit2.so.0   %{buildroot}%{_libdir}/libewebkit2.so
+-%endif
+
+ %if 0%{?__create_next_browser_tpk}
+ %{__next_browser_install_spec}
+@@ -1574,9 +1574,7 @@
+   install -m 0644 %{OUTPUT_FOLDER}/gen/tizen_src/chromium_impl/components/xwalk_extensions/wrtservice_plugin/wrtservice.json \
+                                                                   %{buildroot}%{__xwalk_extension_service_path}
+ %endif
+-%if 0%{?__use_ecore}
+   install -m 0644 %{OUTPUT_FOLDER}/gen/wrt/resources/*.edj        %{buildroot}%{CHROMIUM_LIB_DIR}/res/themes/
+-%endif
+   %if "%{?profile}" == "wearable"
+     # Popup icons
+     cp wrt/resources/icons/*.png                                  %{buildroot}%{_datadir}/icons/wrtjs/
+@@ -1586,9 +1584,7 @@
+       install -m 644 -D $file                                     %{buildroot}%{_datadir}/locale/${file#%{__wrt_localedir}}
+     done
+
+-%if 0%{?__use_ecore}
+     install -m 0644 %{OUTPUT_FOLDER}/gen/wrt/resources/*.edj      %{buildroot}%{_datadir}/edje/wrtjs
+-%endif
+   %endif
+
+   install -d %{buildroot}%{_datadir}/dbus-1/services
+@@ -1607,9 +1603,7 @@
+       install -m 644 -D $file                                     %{buildroot}%{CHROMIUM_LIB_DIR}/res/locale/${file#%{__wrt_localedir}}
+     done
+
+-%if 0%{?__use_ecore}
+     install -m 0644 %{OUTPUT_FOLDER}/gen/wrt/resources/*.edj      %{buildroot}%{CHROMIUM_LIB_DIR}/res/themes/
+-%endif
+
+     install -d %{buildroot}/etc/notstrip/
+     install -m 644 packaging/wrt.notstrip                         %{buildroot}/etc/notstrip/wrt.notstrip
+@@ -1822,9 +1816,7 @@
+ %{CHROMIUM_LIB_DIR}/res/locale/*
+
+   %{_libdir}/libchromium-ewk.so
+-%if 0%{?__use_ecore}
+   %{_libdir}/libewebkit2.so*
+-%endif
+ %if 0%{?__enable_squashfs_image}
+   %if "%{?tizen_profile_name}" == "tv"
+     %{_bindir}/chromium-efl-install
+@@ -1838,15 +1830,10 @@
+     %{_unitdir}/multi-user.target.wants/chromium-efl-update.service
+   %endif
+ %endif
+-%if 0%{?__use_ecore}
+ %{CHROMIUM_APP_DIR}/bin/efl_webview_app
+ %{CHROMIUM_APP_DIR}/bin/mini_browser
+ %{CHROMIUM_APP_DIR}/bin/ubrowser
+-%endif
+-%if 0%{?__build_wv} && %{tizen_version} >= 110 && "%{?_with_wayland}" == "1"
+-%{CHROMIUM_APP_DIR}/bin/wv_shell_tcore
+-%endif
+-%if 0%{?__build_wv_shell_dali}
++%if 0%{?__build_wv}
+ %{CHROMIUM_APP_DIR}/bin/wv_shell
+ %endif
+
+@@ -1870,9 +1857,7 @@
+ %{CHROMIUM_LIB_DIR}/lib/libv8.so
+ %endif
+ %{CHROMIUM_LIB_DIR}/res/images/*.png
+-%if 0%{?__use_ecore}
+ %{CHROMIUM_LIB_DIR}/res/themes/*.edj
+-%endif
+
+ %if "%{?__use_system_icu}" != "1"
+   %{CHROMIUM_LIB_DIR}/bin/icudtl.dat
+@@ -1907,9 +1892,7 @@
+     %{__xwalk_extension_service_path}/libwrtservice_plugin.so
+   %endif
+   %if "%{?profile}" != "tv"
+-%if 0%{?__use_ecore}
+     %{_datadir}/edje/wrtjs/*.edj
+-%endif
+     %{_datadir}/locale/*
+   %endif
+   %if "%{?profile}" == "wearable"
+@@ -1943,9 +1926,7 @@
+
+ %files devel
+ %defattr(-,root,root,-)
+-%if 0%{?__use_ecore} || 0%{?__build_wv}
+ %{_includedir}/chromium-ewk/*.h
+-%endif
+ %if 0%{?__build_wv}
+   %{_includedir}/chromium-ewk/wv.h
+   %{_includedir}/chromium-ewk/wv_main.h
+--- old/tizen_src/build/gn_chromiumefl.sh
++++ new/tizen_src/build/gn_chromiumefl.sh
+@@ -80,13 +80,6 @@
+       ;;
+     use_system_icu=false)
+       system_deps=("${system_deps[@]/icu/}")
+-      ;;
+-    use_system_vpx=true)
+-      system_deps=("${system_deps[@]/libvpx/}")
+-      system_deps+=" libvpx"
+-      ;;
+-    use_system_vpx=false)
+-      system_deps=("${system_deps[@]/libvpx/}")
+       ;;
+     is_clang=true)
+       is_clang=true
+@@ -154,6 +147,11 @@
+     enable_rust=true
+   fi
+
++  local enable_toolkit_views=false
++  if [ $ENABLE_TOOLKIT_VIEWS == 1 ]; then
++    enable_toolkit_views=true
++  fi
++
+   ADDITIONAL_GN_PARAMETERS+="gcc_ver=\"$(getGccVersion)\"
+                              is_clang=${is_clang}
+                              is_tizen=false
+@@ -164,6 +162,7 @@
+                              werror=false
+                              dcheck_always_on=false
+                              build_chrome=${build_chrome}
++                             enable_toolkit_views=${enable_toolkit_views}
+                              enable_rust=${enable_rust}
+                              use_lld=true
+                             "
+@@ -202,10 +201,6 @@
+
+ add_tizen_flags() {
+   ADDITIONAL_GN_PARAMETERS+="is_tizen=true
+-                             enable_chromium_prelude=true
+-                             rust_sysroot_absolute=\"/usr\"
+-                             rust_bindgen_root=\"//third_party/rust-toolchain/tizen\"
+-                             rustc_version=\"$(getRustcVersionHash)\"
+                              gcc_ver=\"$(getGccVersion)\"
+                              enable_plugins=true
+                              python_ver=\"$(getPythonVersion)\"
+@@ -255,6 +250,7 @@
+                               "
+   fi
+
++
+   if [ "$tizen_product_tv" == "true" ]; then
+     ADDITIONAL_GN_PARAMETERS+="enable_plugins=true
+                                use_libgav1_parser=true
+--- old/tizen_src/build/toolchain/tizen/BUILD.gn
++++ new/tizen_src/build/toolchain/tizen/BUILD.gn
+@@ -32,6 +32,13 @@
+     ld = cxx
+     readelf = "readelf"
+     nm = "nm"
++
++    # Appended by gcc_toolchain() after the GN-computed ${cflags}/${ldflags}
++    # in the command templates, giving these flags the final say; empty
++    # strings are ignored.
++    extra_cflags = tizen_extra_cflags
++    extra_cxxflags = tizen_extra_cxxflags
++    extra_ldflags = tizen_extra_ldflags
+
+     #strip = rebase_path("//third_party/eu-strip/bin/eu-strip", root_build_dir)
+
+--- old/tizen_src/build/config/tizen/BUILD.gn
++++ new/tizen_src/build/config/tizen/BUILD.gn
+@@ -13,12 +13,10 @@
+   ]
+
+   # Suppress warnings from external platform headers.
+-  if (use_ecore) {
+-    cflags = [
+-      "-isystem/usr/include/eina-1",
+-      "-isystem/usr/include/eina-1/eina",
+-    ]
+-  }
++  cflags = [
++    "-isystem/usr/include/eina-1",
++    "-isystem/usr/include/eina-1/eina",
++  ]
+ }
+
+ config("tizen_compiler_cpu_abi") {
+@@ -41,12 +39,25 @@
+       assert(false, "Architecture not supported")
+     }
+
+-    clang_resource_dir = rebase_path(
+-            "//third_party/llvm-build/Release+Asserts/lib/clang/$clang_ver")
+-    cflags += [
+-      "--target=$abi_target",
+-      "-resource-dir=${clang_resource_dir}",
+-    ]
++    cflags += [ "--target=$abi_target" ]
++    if (use_gbs_clang) {
++      # The gbs/Tizen clang must use the native toolchain package's resource
++      # dir: mixing another clang's intrinsic headers breaks x86 targets, and
++      # the clang-accel cross clang cannot find any resource dir by itself
++      # under -no-canonical-prefixes (it resolves relative to /emul/usr/bin,
++      # where the accel package ships neither a clang.cfg nor headers).
++      if (current_cpu == "arm") {
++        cflags += [ "-resource-dir=/usr/lib/clang/$clang_ver" ]
++      } else {
++        cflags += [ "-resource-dir=/usr/lib64/clang/$clang_ver" ]
++      }
++    } else {
++      # The bundled toolchain uses the builtin headers checked in under
++      # //third_party/llvm-build.
++      clang_resource_dir = rebase_path(
++              "//third_party/llvm-build/Release+Asserts/lib/clang/$clang_ver")
++      cflags += [ "-resource-dir=${clang_resource_dir}" ]
++    }
+     ldflags = [ "--target=$abi_target" ]
+   }
+
+@@ -74,9 +85,6 @@
+       defines += [ "EFL_BETA_API_SUPPORT" ]
+     }
+   }
+-  if (use_ecore) {
+-    defines += [ "USE_ECORE" ]
+-  }
+   if (ewk_bringup) {
+     defines += [ "EWK_BRINGUP" ]
+   }
+@@ -85,12 +93,6 @@
+   }
+   if (use_wayland) {
+     defines += [ "USE_WAYLAND" ]
+-  }
+-  if (use_tcore) {
+-    defines += [ "USE_TCORE" ]
+-    if (use_tcore_by_default) {
+-      defines += [ "USE_TCORE_BY_DEFAULT" ]
+-    }
+   }
+   if (enable_rust) {
+     defines += [ "ENABLE_RUST" ]
+--- old/tizen_src/build/config/tizen_features.gni
++++ new/tizen_src/build/config/tizen_features.gni
+@@ -23,30 +23,30 @@
+   use_lto = false
+   use_pango = false
+
+-  # `use_efl` identifies the Chromium-EFL port and must remain enabled for
+-  # its platform-specific code. Keep the actual Ecore/Eina dependency
+-  # separately switchable so Tcore-only builds can opt out explicitly.
+-  # Product build arguments may set this to false; the default preserves the
+-  # existing Ecore-backed build.
+-  use_ecore = true
+-
+-  # Default WRT/Chromium to Tcore when available, without removing EFL.
+-  use_tcore_by_default = false
+-
+   use_ttrace = false
+   use_ttrace_chrome_trace = false
+   use_system_icu = false
+-  use_system_vpx = false
+   use_system_libwayland = false
+
+   werror = false
+
+   clang_ver = "22"
+-  if (current_cpu == "x64") {
+-    tizen_clang_base_path = "//third_party/llvm-build/Release+Asserts"
+-  } else {
+-    tizen_clang_base_path = "//tizen_src/buildtools/llvm-$clang_ver"
+-  }
++
++  # Use the Tizen toolchain from the gbs buildroot instead of the bundled
++  # //tizen_src/buildtools one: the clang-accel x86_64 cross clang + ld.lld
++  # from /emul/usr/bin on armv7l/aarch64, the native /usr/bin toolchain on
++  # x86_64. The linker is selected via the lld_path gn arg in
++  # packaging/chromium-efl.spec under the _use_gbs_clang macro.
++  use_gbs_clang = false
++
++  # Extra flags appended at the very end of every compile/link command of the
++  # tizen toolchains, AFTER all GN-computed flags - so on conflicts (e.g.
++  # -Os vs -Oz) these win. Wired from the spec's exported $CFLAGS/$CXXFLAGS/
++  # $LDFLAGS when the _use_spec_flags macro is set; see
++  # packaging/chromium-efl.spec.
++  tizen_extra_cflags = ""
++  tizen_extra_cxxflags = ""
++  tizen_extra_ldflags = ""
+
+   enable_tizen_sockets = false
+
+@@ -72,15 +72,12 @@
+   tizen_version_minor = 0
+   tizen_version_patch = 0
+
+-  efl_deprecation = false
+   ewk_bringup = true
+   build_chrome = false
+-
+-  # Use the shared API/entry-point loader independently of the Ecore backend.
+-  # EWK API wrappers themselves are controlled by use_ecore.
+   enable_ewk_interface = false
+   disable_node_v8_component = !is_tizen
+   enable_platform_api_wrapper = false
++  enable_toolkit_views = false
+
+   enable_wrt_js = false
+
+@@ -152,9 +149,22 @@
+   build_wv = false
+ }
+
+-# The legacy UI requires the EWK/EFL implementation, not just the port.
+-if (!use_ecore) {
+-  efl_deprecation = false
++# Kept outside declare_args() so that it can react to a use_gbs_clang
++# override from the command line.
++if (use_gbs_clang) {
++  if (current_cpu == "x64" || current_cpu == "x86") {
++    # x86 buildroots are native on the build host: use /usr/bin directly,
++    # there is no qemu/accel layer.
++    tizen_clang_base_path = "/usr"
++  } else {
++    # armv7l/aarch64 buildroots: x86_64 cross toolchain from the
++    # clang-accel package in /emul/usr/bin.
++    tizen_clang_base_path = "/emul/usr"
++  }
++} else if (current_cpu == "x64") {
++  tizen_clang_base_path = "//third_party/llvm-build/Release+Asserts"
++} else {
++  tizen_clang_base_path = "//tizen_src/buildtools/llvm-$clang_ver"
+ }
+
+ if (is_samsung_next_browser) {
+@@ -200,9 +210,6 @@
+
+ wayland_bringup = use_wayland
+
+-# Enable the Tcore platform backend on Tizen 11 or later Wayland targets.
+-use_tcore = is_tizen && use_wayland && tizen_version_major >= 11
+-
+ compile_suid_client = true
+ compile_credentials = true
+
+--- old/build/config/compiler/BUILD.gn
++++ new/build/config/compiler/BUILD.gn
+@@ -1073,6 +1073,19 @@
+         ]
+       } else {
+         ldflags += [ "-Wl,-mllvm,-ml-inliner-model-selector=arm32-size" ]
++      }
++      if (use_gbs_clang) {
++        # See the ldflags comment above: the gbs/Tizen toolchain has no
++        # "arm32-size" model selector entry.
++        if (is_high_end_android){
++          ldflags -= [
++            "-Wl,-mllvm,-ml-inliner-model-selector=arm64-mixed",
++          ]
++        } else {
++          ldflags -= [
++            "-Wl,-mllvm,-ml-inliner-model-selector=arm32-size",
++          ]
++        }
+       }
+     }
+   }
+@@ -1794,7 +1807,7 @@
+     }
+
+     if (toolchain_has_rust && _perform_consistency_checks &&
+-        !rust_force_head_revision && use_chromium_rust_toolchain) {
++        !rust_force_head_revision) {
+       # Ensure that the synced rust version matches what's in git.
+       _rust_revision_lines =
+           filter_include(read_file("//tools/rust/update_rust.py", "list lines"),
+@@ -2827,9 +2840,15 @@
+       cflags += [
+         "-mllvm",
+         "-enable-ml-inliner=release",
+-        "-mllvm",
+-        "-ml-inliner-model-selector=arm32-size",
+       ]
++      if (!use_gbs_clang) {
++        # See the ldflags comment above: the gbs/Tizen toolchain has no
++        # "arm32-size" model selector entry.
++        cflags += [
++          "-mllvm",
++          "-ml-inliner-model-selector=arm32-size",
++        ]
++      }
+     }
+
+     # Similar to clang, we optimize with `-Copt-level=s` to keep loop
+@@ -2841,9 +2860,7 @@
+
+     # Overwrite default optimization flag '-Wl,-O2' based on platform's lto
+     # configuration.
+-    if (!toolchain_has_rust) {
+-      common_optimize_on_ldflags -= [ "-Wl,-O2" ]
+-    }
++    common_optimize_on_ldflags -= [ "-Wl,-O2" ]
+     if (lto_level == "s" || lto_level == "z") {
+       common_optimize_on_ldflags += [ "-Wl,-O1" ]
+     } else {
+--- old/build/config/clang/BUILD.gn
++++ new/build/config/clang/BUILD.gn
+@@ -177,7 +177,7 @@
+         }
+       } else if (is_apple) {
+         _dir = "darwin"
+-      } else if (is_linux || is_chromeos || is_tizen) {
++      } else if (is_linux || is_chromeos) {
+         if (current_cpu == "x64") {
+           _dir = "x86_64-unknown-linux-gnu"
+         } else if (current_cpu == "x86") {
