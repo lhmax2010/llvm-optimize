@@ -66,19 +66,23 @@ for mode, data in [('单核',chromium_single),('多核',chromium_multi)]:
     total=a['median_cpu_s']/b['median_cpu_s']
     change=(ratio['geomean']-1)*100
     additional=100*max(0,1-1/ratio['geomean'])
-    body+=para(f'{mode} T3/G 的 TU 配对比值为 {interval(ratio)}，对应 CPU 时间变化 {change:+.2f}%。每轮 CPU 总量中位数比为 {total:.4f}。以配对点估计达到持平还需要相对 T3 再减少 {additional:.2f}% CPU。T3/T1 为 {interval(a["vs_T1"])}。')
+    body+=para(f'{mode} T3/G 的 TU 配对比值为 {interval(ratio)}，对应 CPU 时间变化 {change:+.2f}%。各变体每轮 CPU 总量的中位数相除为 {total:.4f}。以配对点估计达到持平还需要相对 T3 再减少 {additional:.2f}% CPU。T3/T1 为 {interval(a["vs_T1"])}。')
 if chromium_single and chromium_multi:
-    body+=para('两种并行度都复现了 T3 慢于 G 的方向。相同预处理输入上的 CPU 差距约 7–8%，小于任务 236 中 x86_64 的 12.54% Ninja 编译累计时间差。QB 的累计步长、预处理和 worker 条件与本机 CPU 数据的口径不同。T3 相对 T1 的逐 TU 几何平均略低，整轮 CPU 总量中位数略高，说明该配对收益集中在对总量贡献较小的编译中。')
+    body+=para('两种并行度都复现了 T3 慢于 G 的方向。相同预处理输入上的 CPU 差距约 7–8%，小于任务 236 中 x86_64 的 12.54% Ninja 编译累计时间差。QB 的累计步长、预处理和 worker 条件与本机 CPU 数据的口径不同。T3 相对 T1 的逐 TU 几何平均略低，整轮 CPU 总量中位数略高，按 G 的预热排序，最快 10 个 TU 的 T3/T1 约 0.963，最慢 10 个约 1.004–1.005。收益集中在小部分 CPU 工作量。')
 if chromium_single or chromium_multi:
     body+=para(f'各组件、按 G 预热实测划分的耗时三档，以及按整轮总 CPU 加权的补充口径见 [组件统计]({rel}/chromium-components.tsv)。G 预热依实际耗时排序见 [预热排序]({rel}/chromium-g-warmup-ranking.tsv)。')
 body+=para('### Tizen 留出集')
 body+=para(display('tizen', variants, 'G'))
 body+=para('单核使用任务 168 确定的 30 个最长 TU，多核使用同一套 177 个留出 TU。此处使用同一组本机编译器与核集合。')
+for mode, name in [('single','单核'),('multi','双核')]:
+    control=read(f'tizen/G-T0-T1-T3/{mode}/summary.json')
+    if control:
+        body+=para(f'Tizen {name} T3/T1 为 {interval(control["T3"]["vs_T1"])}。')
 body+=para('### 编译阶段')
 if trace is None:
     body+=para('本机 perf 采样和 task-clock 都被权限拒绝。Clang -ftime-trace 测量尚未完成。')
 else:
-    body+=para(f'对 G 单核记录中最慢的 {trace["id"]}，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。 [完整阶段统计]({rel}/chromium-time-trace.json) · [原始跟踪]({rel}/chromium-traces.tar.gz) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)')
+    body+=para(f'对 G 单核记录中最慢的 {trace["id"]}，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。编译边生成 ThinLTO bitcode。链接阶段未计入。 [完整阶段统计]({rel}/chromium-time-trace.json) · [原始跟踪]({rel}/chromium-traces.tar.gz) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)')
     g,t=(trace['results'][v]['medians_us'] for v in ('G','T3'))
     rows=['| 跟踪项 | G，s | T3，s | 差值，s |','| --- | ---: | ---: | ---: |']
     for k in ('ExecuteCompiler','Frontend','Backend','Optimizer','CodeGenPasses','ParseClass','InstantiateClass','InstantiateFunction'):
