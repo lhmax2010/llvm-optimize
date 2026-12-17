@@ -103,6 +103,13 @@ if allocator:
     body+=para(f'最大 RSS 从 {allocator["T3"]["max_rss_kib"]/1024:.1f} MiB 增加至 {allocator["T3M"]["max_rss_kib"]/1024:.1f} MiB。G 和 T3 基线都依赖 glibc 分配符号，这项试验量化替换 T3 分配器的收益。')
     if ratio['ci95'][1]<1:
         body+=para(display('tizen', ['T3','T3M'], 'T3'))
+        short=read('tizen/T3-T3M/single/summary.json')
+        full=read('tizen/T3-T3M/multi/summary.json')
+        if short and full:
+            same={k:full['T3M']['vs_T3']['tu_medians'][k] for k in short['T3M']['vs_T3']['tu_medians']}
+            stable=statistics.geometric_mean(same.values())
+            quantities=[100*(1-u['T3M']['median_cpu_s']/u['T3']['median_cpu_s']) for u in (short,full)]
+            body+=para(f'Tizen 两个口径的 CPU 总量中位数分别下降 {quantities[0]:.2f}% 和 {quantities[1]:.2f}%。把双核结果也只取单核所用的同一批 30 个长 TU，配对比值为 {stable:.4f}。177 个 TU 平权后的结果更接近 1，说明收益更多落在较长的编译。')
     else:
         body+=para('Chromium 集没有达到明确收益的判据，E4 的 Tizen 集没有启动。')
     if chromium_single:
@@ -123,7 +130,10 @@ if chromium_single:
     if trace:
         key+='最慢的 Blink TU 中，时间差集中在前端，解析和模板实例化计时均增加。版本与训练覆盖的各自贡献仍待验证。'
     if allocator:
-        key+=f'mimalloc 单核为 {interval(allocator["T3M"]["vs_T3"])}（相对 T3）。'
+        key+=f'mimalloc 在 Chromium 单核为 {interval(allocator["T3M"]["vs_T3"])}（相对 T3）。'
+        tizen_m=read('tizen/T3-T3M/multi/summary.json')
+        if tizen_m:
+            key+=f'mimalloc 在 Tizen 的 177 个 TU 上为 {interval(tizen_m["T3M"]["vs_T3"])}。'
     else:
         key+='分配器试验尚未出结果。'
     key+='正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。'
