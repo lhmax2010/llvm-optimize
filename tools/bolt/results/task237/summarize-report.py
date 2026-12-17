@@ -37,7 +37,8 @@ def display(suite, names, reference, modes=('single','multi')):
         for variant in names:
             row = d[variant]
             pair = ('基准' if variant == reference else interval(row['vs_' + reference]))
-            table.append(f'| [{mode}]({rel}/{path}) | {variant} | {stats(row["round_cpu_s"].values())} | {stats(row["wall_rounds_s"])} | {row["max_rss_kib"] / 1024:.1f} | {pair} |')
+            label = 'T3 + mimalloc' if variant == 'T3M' else variant
+            table.append(f'| [{mode}]({rel}/{path}) | {label} | {stats(row["round_cpu_s"].values())} | {stats(row["wall_rounds_s"])} | {row["max_rss_kib"] / 1024:.1f} | {pair} |')
     return '\n'.join(table) if have else '测量尚未完成。'
 
 def para(x):
@@ -66,6 +67,8 @@ for mode, data in [('单核',chromium_single),('多核',chromium_multi)]:
     change=(ratio['geomean']-1)*100
     additional=100*max(0,1-1/ratio['geomean'])
     body+=para(f'{mode} T3/G 的 TU 配对比值为 {interval(ratio)}，对应 CPU 时间变化 {change:+.2f}%。每轮 CPU 总量中位数比为 {total:.4f}。以配对点估计达到持平还需要相对 T3 再减少 {additional:.2f}% CPU。T3/T1 为 {interval(a["vs_T1"])}。')
+if chromium_single and chromium_multi:
+    body+=para('两种并行度都复现了 T3 慢于 G 的方向。相同预处理输入上的 CPU 差距约 7–8%，小于任务 236 中 x86_64 的 12.54% Ninja 编译累计时间差。QB 的累计步长、预处理和 worker 条件与本机 CPU 数据的口径不同。T3 相对 T1 的逐 TU 几何平均略低，整轮 CPU 总量中位数略高，说明该配对收益集中在对总量贡献较小的编译中。')
 if chromium_single or chromium_multi:
     body+=para(f'各组件、按 G 预热实测划分的耗时三档，以及按整轮总 CPU 加权的补充口径见 [组件统计]({rel}/chromium-components.tsv)。G 预热依实际耗时排序见 [预热排序]({rel}/chromium-g-warmup-ranking.tsv)。')
 body+=para('### Tizen 留出集')
@@ -75,19 +78,24 @@ body+=para('### 编译阶段')
 if trace is None:
     body+=para('本机 perf 采样和 task-clock 都被权限拒绝。Clang -ftime-trace 测量尚未完成。')
 else:
-    body+=para(f'对 G 单核记录中最慢的 {trace["id"]}，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。 [完整阶段统计]({rel}/chromium-time-trace.json) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)')
+    body+=para(f'对 G 单核记录中最慢的 {trace["id"]}，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。 [完整阶段统计]({rel}/chromium-time-trace.json) · [原始跟踪]({rel}/chromium-traces.tar.gz) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)')
     g,t=(trace['results'][v]['medians_us'] for v in ('G','T3'))
     rows=['| 跟踪项 | G，s | T3，s | 差值，s |','| --- | ---: | ---: | ---: |']
     for k in ('ExecuteCompiler','Frontend','Backend','Optimizer','CodeGenPasses','ParseClass','InstantiateClass','InstantiateFunction'):
         if k in g and k in t:
             rows.append(f'| {k} | {g[k]/1e6:.3f} | {t[k]/1e6:.3f} | {(t[k]-g[k])/1e6:+.3f} |')
     body+=para('\n'.join(rows))
+    if all(k in g and k in t for k in ('Frontend','ExecuteCompiler','Backend')):
+        extra=(t['ExecuteCompiler']-g['ExecuteCompiler'])/1e6
+        front=(t['Frontend']-g['Frontend'])/1e6
+        back=(t['Backend']-g['Backend'])/1e6
+        body+=para(f'这个大型 Blink TU 的编译器总时间多 {extra:.3f} s，其中前端多 {front:.3f} s，后端差 {back:+.3f} s。下一步优先验证 Chromium 训练覆盖。这个跟踪来自单个 TU，能定位时间落在哪个阶段。不同 LLVM revision、训练和构建参数的各自贡献仍待实验区分。')
     body+=para('perf 采样与计数均受限。跟踪支持区分 Clang 的编译阶段，malloc/free 与 PLT 开销没有独立的周期归因。')
 body+=para('### E4 分配器 A/B')
 body+=para(display('chromium', ['T3','T3M'], 'T3', ('single',)))
 if allocator:
     ratio=allocator['T3M']['vs_T3']
-    body+=para(f'T3M 只对 T3 设置 LD_PRELOAD，配对 CPU 比值为 {interval(ratio)}，对应变化 {(ratio["geomean"]-1)*100:+.2f}%。不需要重建 LLVM 包。')
+    body+=para(f'给 T3 加载 mimalloc 时只设置 LD_PRELOAD，配对 CPU 比值为 {interval(ratio)}，对应变化 {(ratio["geomean"]-1)*100:+.2f}%。不需要重建 LLVM 包。')
     if ratio['ci95'][1]<1:
         body+=para(display('tizen', ['T3','T3M'], 'T3'))
     else:
@@ -95,7 +103,7 @@ if allocator:
     if chromium_single:
         approx=ratio['geomean']*chromium_single['T3']['vs_G']['geomean']
         need=max(0,1-1/approx)*100
-        body+=para(f'用两项独立配对测量的点估计估算，T3M/G 约为 {approx:.4f}。这是组合估算。按此估算离持平尚需 {need:.2f}% 的 CPU 降幅。')
+        body+=para(f'用两项独立配对测量的点估计估算，T3 + mimalloc 对 G 的比值约为 {approx:.4f}。这是组合估算。按此估算离持平尚需 {need:.2f}% 的 CPU 降幅。')
 if stages.is_file():
     body+=para(f'已结束计时步骤累计 {minutes:.1f} 分钟。 [各步骤退出状态和耗时]({rel}/benchmark-stages.jsonl)')
 
@@ -107,6 +115,8 @@ if chromium_single:
     key=f'固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 {interval(result)}。'
     if chromium_multi:
         key+=f'多核为 {interval(chromium_multi["T3"]["vs_G"])}。'
+    if trace:
+        key+='最慢的 Blink TU 中，时间差主要在解析和模板实例化影响的前端阶段。版本与训练覆盖的各自贡献仍待验证。'
     if allocator:
         key+=f'mimalloc 单核为 {interval(allocator["T3M"]["vs_T3"])}（相对 T3）。'
     else:

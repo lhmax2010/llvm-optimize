@@ -1,0 +1,127 @@
+   331	        echo "TIZEN_LLVM_FIXED_FLAGS_FAILED invalid TIZEN_LLVM_RELEASE=$tizen_llvm_release" >&2
+   332	        return 1 ;;
+   333	    esac
+   334	    tizen_llvm_debug_sequence=
+   335	    TIZEN_LLVM_UNREVIEWED=
+   336	    tizen_llvm_arch=
+   337	    tizen_llvm_debug_head=
+   338	    tizen_llvm_debug_tail=
+   339	    TIZEN_LLVM_NORMALIZED=
+   340	    TIZEN_LLVM_DROPPED=
+   341	    tizen_llvm_ifs_set=${IFS+x}
+   342	    tizen_llvm_saved_ifs=${IFS-}
+   343	    unset IFS
+   344	    case $- in *f*) tizen_llvm_glob_off=1 ;; *) tizen_llvm_glob_off=0; set -f ;; esac
+   345	    for tizen_llvm_token in $tizen_llvm_input; do
+   346	        case $tizen_llvm_token in
+   347	            -O0|-O1|-O2|-O3|-Os|-Oz|-Og|-Ofast|\
+   348	            -fstack-protector|-fstack-protector-strong|-fstack-protector-all|\
+   349	            -momit-leaf-frame-pointer|-fno-omit-frame-pointer)
+   350	                TIZEN_LLVM_NORMALIZED="${TIZEN_LLVM_NORMALIZED}${TIZEN_LLVM_NORMALIZED:+ }$tizen_llvm_token"
+   351	                continue ;;
+   352	            -march=native|-mtune=native)
+   353	                if test "$tizen_llvm_ifs_set" = x; then IFS=$tizen_llvm_saved_ifs; else unset IFS; fi
+   354	                if test "$tizen_llvm_glob_off" = 0; then set +f; fi
+   355	                echo "TIZEN_LLVM_FIXED_FLAGS_FAILED host-dependent option: $tizen_llvm_token" >&2
+   356	                return 1 ;;
+   357	            -m64|-march=*|-mtune=*|-msse*|-mfpmath=*)
+   358	                tizen_llvm_arch="${tizen_llvm_arch}${tizen_llvm_arch:+ }$tizen_llvm_token"
+   359	                continue ;;
+   360	            -g|-g[0-9]|-ggdb*|-gdwarf-*|-gline*|-gno-*)
+   361	                tizen_llvm_debug_sequence="${tizen_llvm_debug_sequence}${tizen_llvm_debug_sequence:+ }$tizen_llvm_token"
+   362	                if test "$tizen_llvm_release" = 0; then
+   363	                    tizen_llvm_debug_head="${tizen_llvm_debug_head}${tizen_llvm_debug_head:+ }$tizen_llvm_debug_tail"
+   364	                    tizen_llvm_debug_tail=$tizen_llvm_token
+   365	                fi
+   366	                continue ;;
+   367	        esac
+   368	        case $tizen_llvm_kind:$tizen_llvm_token in
+   369	            CFLAGS:-ffunction-sections|CXXFLAGS:-ffunction-sections|\
+   370	            CFLAGS:-fdata-sections|CXXFLAGS:-fdata-sections|\
+   371	            CFLAGS:-Wno-unused-command-line-argument|CXXFLAGS:-Wno-unused-command-line-argument|\
+   372	            CFLAGS:-Wno-error=unused-but-set-variable|CXXFLAGS:-Wno-error=unused-but-set-variable|\
+   373	            CFLAGS:-Wno-error=unused-command-line-argument|CXXFLAGS:-Wno-error=unused-command-line-argument|\
+   374	            CFLAGS:-pipe|CXXFLAGS:-pipe|CFLAGS:-Wall|CXXFLAGS:-Wall|\
+   375	            CFLAGS:-Wp,-D_FORTIFY_SOURCE=2|CXXFLAGS:-Wp,-D_FORTIFY_SOURCE=2|\
+   376	            CFLAGS:-fexceptions|CXXFLAGS:-fexceptions|CFLAGS:-Wformat|CXXFLAGS:-Wformat|\
+   377	            CFLAGS:-Wformat-security|CXXFLAGS:-Wformat-security|\
+   378	            CFLAGS:-fmessage-length=0|CXXFLAGS:-fmessage-length=0|\
+   379	            CFLAGS:-frecord-gcc-switches|CXXFLAGS:-frecord-gcc-switches|\
+   380	            CFLAGS:-fdiagnostics-color=never|CXXFLAGS:-fdiagnostics-color=never|\
+   381	            CFLAGS:-fasynchronous-unwind-tables|CXXFLAGS:-fasynchronous-unwind-tables|\
+   382	            CFLAGS:-flto=thin|CXXFLAGS:-flto=thin|\
+   383	            CFLAGS:-fomit-frame-pointer|CXXFLAGS:-fomit-frame-pointer|\
+   384	            LDFLAGS:-Wl,-z,relro,--as-needed|LDFLAGS:-Wl,--gc-sections) ;;
+   385	            *)
+   386	                TIZEN_LLVM_DROPPED="${TIZEN_LLVM_DROPPED}${TIZEN_LLVM_DROPPED:+ }$tizen_llvm_token"
+   387	                case " $TIZEN_LLVM_EXPECTED_DROPPED " in
+   388	                    *" $tizen_llvm_token "*) ;;
+   389	                    *) TIZEN_LLVM_UNREVIEWED="${TIZEN_LLVM_UNREVIEWED}${TIZEN_LLVM_UNREVIEWED:+ }$tizen_llvm_token" ;;
+   390	                esac ;;
+   391
+   392	        esac
+   393	    done
+   394	    if test "$tizen_llvm_ifs_set" = x; then IFS=$tizen_llvm_saved_ifs; else unset IFS; fi
+   395	    if test "$tizen_llvm_glob_off" = 0; then set +f; fi
+   396	    case $tizen_llvm_kind:$tizen_llvm_release in
+   397	        CFLAGS:0|CXXFLAGS:0)
+   398	            if test "$tizen_llvm_debug_sequence" != '-g2 -gdwarf-4 -g'; then
+   399	                if test -n "$tizen_llvm_debug_sequence"; then
+   400	                    tizen_llvm_debug_description="[$tizen_llvm_debug_sequence]"
+   401	                else
+   402	                    tizen_llvm_debug_description="no debug options"
+   403	                fi
+   404	                echo "TIZEN_LLVM_FLAGS_WARNING uncertified debug option sequence: $tizen_llvm_debug_description"
+   405	                echo "TIZEN_LLVM_FLAGS_WARNING uncertified debug option sequence: $tizen_llvm_debug_description" >&2
+   406	            fi ;;
+   407	    esac
+   408	    case $tizen_llvm_kind in
+   409	        CFLAGS|CXXFLAGS)
+   410	            # Preserve the exact certified CMake string, including whitespace,
+   411	            # option order and the repeated warning option. Do not inherit
+   412	            # other project flags, even when the project selects GCC.
+   413	            TIZEN_LLVM_RESULT=" -ffunction-sections -fdata-sections  -Wno-unused-command-line-argument -Wno-error=unused-but-set-variable -Wno-error=unused-command-line-argument   $tizen_llvm_debug_head -pipe -Wall -Wp,-D_FORTIFY_SOURCE=2 -fexceptions -Wformat -Wformat-security -fmessage-length=0 -frecord-gcc-switches -fdiagnostics-color=never $tizen_llvm_arch -fasynchronous-unwind-tables  $tizen_llvm_debug_tail -O3 -flto=thin -fomit-frame-pointer -Wno-unused-command-line-argument" ;;
+   414	        LDFLAGS)
+   415	            # Executable/shared linker flags are explicit in the spec, not read
+   416	            # from LDFLAGS. CMAKE_MODULE_LINKER_FLAGS is initialized from this
+   417	            # environment value, unchanged from the Toolchain project value.
+   418	            TIZEN_LLVM_RESULT="-Wl,-z,relro,--as-needed -Wl,--gc-sections${tizen_llvm_arch:+ }$tizen_llvm_arch${tizen_llvm_debug_head:+ }$tizen_llvm_debug_head${tizen_llvm_debug_tail:+ }$tizen_llvm_debug_tail" ;;
+   419	        *) return 1 ;;
+   420	    esac
+   421	}
+   422	tizen_llvm_report_warnings()
+   423	{
+   424	    if test -n "$1$2$3"; then
+   425	        tizen_llvm_warning="TIZEN_LLVM_FLAGS_WARNING unreviewed project options dropped: CFLAGS=[$1] CXXFLAGS=[$2] LDFLAGS=[$3] (manual review of the build log required)"
+   426	        printf '%%s\n' "$tizen_llvm_warning"
+   427	        printf '%%s\n' "$tizen_llvm_warning" >&2
+   428	    fi
+   429	}
+   476	%endif
+   477	%ifarch x86_64
+   478	    -DCMAKE_C_COMPILER=clang \
+   479	    -DCMAKE_CXX_COMPILER=clang++ \
+   480	%else
+   481	    -DCMAKE_C_COMPILER=%__cc \
+   482	    -DCMAKE_CXX_COMPILER=%__cxx \
+   483	%endif
+   484	    -DLLVM_HOST_TRIPLE=%{_host} \
+   485	    -DLLVM_DEFAULT_TARGET_TRIPLE=%{_host} \
+   486	    -DLLVM_TARGET_TRIPLE_ENV=%{_host} \
+   487	    -DCMAKE_ASM_FLAGS="$CFLAGS" \
+   488	    -DCMAKE_C_FLAGS="$CFLAGS" \
+   489	    -DCMAKE_CXX_FLAGS="$CXXFLAGS" \
+   490	%if %{defined _toolchain}
+   491	    -DCMAKE_SHARED_LINKER_FLAGS="-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1" \
+   492	    -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1" \
+   493	    -DLLVM_USE_LINKER=lld \
+   494	    -DLLVM_ENABLE_LTO=Thin \
+   495	    -DCMAKE_RANLIB=%{_bindir}/llvm-ranlib \
+   496	    -DCMAKE_AR=%{_bindir}/llvm-ar \
+   497	%endif
+   498	    -DLLVM_ENABLE_ASSERTIONS=No \
+   499	    -DLLVM_ENABLE_RTTI=ON \
+   500	%ifarch x86_64 i686
+   501	    -DCMAKE_BUILD_TYPE=Release \
+   502	    -DLLVM_TARGETS_TO_BUILD='X86;ARM;AArch64;BPF' \
+   503	%endif

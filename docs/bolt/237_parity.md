@@ -1,6 +1,6 @@
 # Tizen Clang 的 Chromium 编译速度定位
 
-固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 1.0701 [1.0636, 1.0763]。分配器试验尚未出结果。正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。
+固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 1.0701 [1.0636, 1.0763]。多核为 1.0796 [1.0737, 1.0842]。最慢的 Blink TU 中，时间差主要在解析和模板实例化影响的前端阶段。版本与训练覆盖的各自贡献仍待验证。分配器试验尚未出结果。正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。
 
 ## 准备阶段预算
 
@@ -27,7 +27,7 @@ GN 生成了 27,609 个目标，与 A1 一致。实际日志打印的 102 个 GN
 
 G 的载荷报告 LLVM revision efe9a8c9，Chromium 同一树内的 cr_build_revision 写的是 llvmorg-22-init-14273-gea10026b-2。以下用实际载荷标识被测二进制，打包脚本用于核对构建路线，无法据此证明该载荷的每个编译开关。G 的 lld SHA256 为 `79eae016afd1e3771b7618c9c38b347652f7c6ec6e3d46e3114b390aa3ec8754`。ELF 重定位计数反映解析入口数量，不能据此给出 PLT 动态跳转次数。CET 以 ELF notes 和反汇编为准。 [CET 反汇编摘录](../../tools/bolt/results/task237/cet-decoded.json)两者都静态纳入 LLVM/Clang 代码，T3 保留动态 C++ 标准库。Google 的公开打包流程已采用 PGO、ThinLTO、BOLT，这些机制本身无法解释谁在 Chromium 上更快。 [ELF、loader 与 QB CMake 原文](../../tools/bolt/results/task237/compiler-forensics.json) · [Google 打包选项](../../tools/bolt/results/task237/G-packaging-options.txt)
 
-T3 的实际 QB 初次 CMake C/C++ flags 都含 `-march=nehalem -msse4.2 -mfpmath=sse -m64 -O3 -flto=thin`、`-Wp,-D_FORTIFY_SOURCE=2`、`-ffunction-sections -fdata-sections -fexceptions -fasynchronous-unwind-tables -fomit-frame-pointer`。CMake EXE/SHARED linker flags 都含 `-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1`。这两项不包含 `-fno-plt` 或 `-fno-semantic-interposition`。正式 worker 日志中的 CMake argv 提供构建级旗标。Base-Dev 同源 G4 的实际 C++ Ninja 命令有 -fPIC。 [同源 Base-Dev 的 SemaDecl.cpp argv](../../tools/bolt/results/task237/D-same-source-G4-semadecl-argv.json) [T3 的完整 CMake argv](../../tools/bolt/results/task237/compiler-forensics.json)
+基线 llvm.spec 第 345–418 行固定化项目旗标。worker 最初的 optflags 带 -O2 和 -fstack-protector-strong，归一化后的 CFLAGS/CXXFLAGS 改为 -O3 且无栈保护参数，FORTIFY 保留。环境 LDFLAGS 为 -Wl,-z,relro,--as-needed -Wl,--gc-sections。spec 第 491–492 行还给共享库和可执行文件传独立的链接器参数。T3 的实际 QB 初次 CMake C/C++ flags 都含 `-march=nehalem -msse4.2 -mfpmath=sse -m64 -O3 -flto=thin`、`-Wp,-D_FORTIFY_SOURCE=2`、`-ffunction-sections -fdata-sections -fexceptions -fasynchronous-unwind-tables -fomit-frame-pointer`。CMake EXE/SHARED linker flags 都含 `-fuse-ld=lld -flto=thin -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--build-id=sha1`。这两项不包含 `-fno-plt` 或 `-fno-semantic-interposition`。正式 worker 日志中的 CMake argv 提供构建级旗标。Base-Dev 同源 G4 的实际 C++ Ninja 命令有 -fPIC。 [同源 Base-Dev 的 SemaDecl.cpp argv](../../tools/bolt/results/task237/D-same-source-G4-semadecl-argv.json) [T3 的完整 CMake argv](../../tools/bolt/results/task237/compiler-forensics.json) · [spec 行号](../../tools/bolt/results/task237/llvm-spec-build-flags.txt) · [worker 旗标原文](../../tools/bolt/results/task237/T3-worker-flag-transitions.txt)
 
 Google 的训练脚本使用 Blink 的大型输入生成 PGO，并用 Clang 自己的 Sema 编译训练 BOLT。G 的原代码段约 2.00 MB，T3 约 80.73 MB。两套流程均使用 -use-old-text。原代码段大小说明布局不同。 [Google 的训练和 BOLT 源码摘录](../../tools/bolt/results/task237/G-training-and-BOLT.txt)
 
@@ -37,12 +37,12 @@ Google 的训练脚本使用 Blink 的大型输入生成 PGO，并用 Clang 自�
 
 | 实验 | 本阶段的处理 | 构建代价和评审影响 |
 | --- | --- | --- |
-| E1 构建参数 | 等完整构建磁盘准入。先单独测试 -fno-plt，用同源 67192b4e 和同一 D profile 构建，再按数据决定是否测试链接或加固设置。G 和 T3 都是 PIE，LLVM/Clang 都没有动态库依赖，目前没有证据支持去掉 PIE 或改成全静态。 | 需要一次 Clang 构建和重新验证包，查看动态 ABI、重定位与 BOLT 门禁。228 同机的仅 BOLT 对照一次为 7,689 s，作为量级参考。 |
+| E1 构建参数 | 等完整构建磁盘准入。先单独测试 -fno-plt，用同源 67192b4e 和同一 D profile 构建，BOLT 门禁不通过就记此候选未通过。再按数据决定是否另试链接或加固设置。G 和 T3 都是 PIE，LLVM/Clang 都没有动态库依赖，目前没有证据支持去掉 PIE 或改成全静态。 | 需要一次 Clang 构建和重新验证包，查看动态 ABI、重定位与 BOLT 门禁。228 同机的仅 BOLT 对照一次为 7,689 s，作为量级参考。 |
 | E2 ThinLTO | T3 的正式构建参数已为 ThinLTO，原计划的开关无配置差异。 | 无新构建。另行比较 LTO 配置时才有增量时间和内存数据。 |
 | E3 Chromium 训练覆盖 | 等完整构建磁盘准入。保留原 D 的 23 个训练输入，另选 10–20 个 Chromium TU，排除固定 40 个输入和对应源。重训 PGO 与 BOLT 后按两套语料验证。 | 需要插桩和 PGO 构建，再走 BOLT 训练、门禁和基准。使用新 profile 的二进制须复查产品门禁和体积。 |
 | E4 mimalloc | 单核配对测试排队中。已用加载器日志确认 T3 的 malloc/free 和 C++ operator new 绑定到测试分配器。 | 无 LLVM 包构建，也无依赖变更。若要进入产品，另行审阅依赖、ABI、RSS 和适用范围。 |
 
-D profile 对应 365211 PS2 的 Base-Dev 基线。E1、E3 的硬性前置是可用磁盘达到 128,849,018,880 B，当前清理后约 48 GB，仍差约 81 GB。两项目前只能提出可检验方案，无法赋予实测收益。 [mimalloc 绑定原文](../../tools/bolt/results/task237/mimalloc-loader.txt)
+D profile 对应 365211 PS2 的 Base-Dev 基线。T3 的 worker 记录确认选择 D，原始 profdata SHA256 为 0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b。 [D 选择和双 profile 摘要](../../tools/bolt/results/task237/T3-profile-receipt.txt)E1、E3 的硬性前置是可用磁盘达到 128,849,018,880 B，当前清理后约 48 GB，仍差约 81 GB。两项目前只能提出可检验方案，无法赋予实测收益。 [mimalloc 绑定原文](../../tools/bolt/results/task237/mimalloc-loader.txt)
 
 ## 测量口径
 
@@ -62,9 +62,16 @@ CPU 时间为每个 TU 的 user+sys，比值方向为分子相对分母，低于
 | [single](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/single/summary.json) | T0 | 120.30 (1.10) | 120.41 (1.15) | 2975.0 | 1.3359 [1.3201, 1.3537] |
 | [single](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/single/summary.json) | T1 | 98.31 (1.18) | 98.40 (1.16) | 2960.7 | 1.0793 [1.0743, 1.0845] |
 | [single](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/single/summary.json) | T3 | 99.57 (1.07) | 99.67 (1.09) | 2960.2 | 1.0701 [1.0636, 1.0763] |
-| multi | 未出结果 | — | — | — | — |
+| [multi](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/multi/summary.json) | G | 94.88 (1.17) | 51.79 (0.46) | 2933.6 | 基准 |
+| [multi](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/multi/summary.json) | T0 | 124.80 (2.06) | 67.63 (0.98) | 2975.1 | 1.3403 [1.3253, 1.3561] |
+| [multi](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/multi/summary.json) | T1 | 102.74 (1.81) | 55.92 (0.92) | 2960.7 | 1.0904 [1.0856, 1.0955] |
+| [multi](../../tools/bolt/results/task237/chromium/G-T0-T1-T3/multi/summary.json) | T3 | 103.14 (1.12) | 56.15 (0.53) | 2960.2 | 1.0796 [1.0737, 1.0842] |
 
 单核 T3/G 的 TU 配对比值为 1.0701 [1.0636, 1.0763]，对应 CPU 时间变化 +7.01%。每轮 CPU 总量中位数比为 1.0739。以配对点估计达到持平还需要相对 T3 再减少 6.55% CPU。T3/T1 为 0.9909 [0.9835, 0.9978]。
+
+多核 T3/G 的 TU 配对比值为 1.0796 [1.0737, 1.0842]，对应 CPU 时间变化 +7.96%。每轮 CPU 总量中位数比为 1.0870。以配对点估计达到持平还需要相对 T3 再减少 7.37% CPU。T3/T1 为 0.9899 [0.9828, 0.9962]。
+
+两种并行度都复现了 T3 慢于 G 的方向。相同预处理输入上的 CPU 差距约 7–8%，小于任务 236 中 x86_64 的 12.54% Ninja 编译累计时间差。QB 的累计步长、预处理和 worker 条件与本机 CPU 数据的口径不同。T3 相对 T1 的逐 TU 几何平均略低，整轮 CPU 总量中位数略高，说明该配对收益集中在对总量贡献较小的编译中。
 
 各组件、按 G 预热实测划分的耗时三档，以及按整轮总 CPU 加权的补充口径见 [组件统计](../../tools/bolt/results/task237/chromium-components.tsv)。G 预热依实际耗时排序见 [预热排序](../../tools/bolt/results/task237/chromium-g-warmup-ranking.tsv)。
 
@@ -76,10 +83,24 @@ CPU 时间为每个 TU 的 user+sys，比值方向为分子相对分母，低于
 
 ### 编译阶段
 
-本机 perf 采样和 task-clock 都被权限拒绝。Clang -ftime-trace 测量尚未完成。
+对 G 单核记录中最慢的 blink-07，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。 [完整阶段统计](../../tools/bolt/results/task237/chromium-time-trace.json) · [原始跟踪](../../tools/bolt/results/task237/chromium-traces.tar.gz) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)
+
+| 跟踪项 | G，s | T3，s | 差值，s |
+| --- | ---: | ---: | ---: |
+| ExecuteCompiler | 16.545 | 18.842 | +2.297 |
+| Frontend | 15.644 | 17.937 | +2.293 |
+| Backend | 0.799 | 0.810 | +0.010 |
+| Optimizer | 0.790 | 0.803 | +0.013 |
+| ParseClass | 8.529 | 9.754 | +1.225 |
+| InstantiateClass | 5.506 | 6.317 | +0.811 |
+| InstantiateFunction | 6.961 | 8.196 | +1.235 |
+
+这个大型 Blink TU 的编译器总时间多 2.297 s，其中前端多 2.293 s，后端差 +0.010 s。下一步优先验证 Chromium 训练覆盖。这个跟踪来自单个 TU，能定位时间落在哪个阶段。不同 LLVM revision、训练和构建参数的各自贡献仍待实验区分。
+
+perf 采样与计数均受限。跟踪支持区分 Clang 的编译阶段，malloc/free 与 PLT 开销没有独立的周期归因。
 
 ### E4 分配器 A/B
 
 测量尚未完成。
 
-已结束计时步骤累计 41.1 分钟。 [各步骤退出状态和耗时](../../tools/bolt/results/task237/benchmark-stages.jsonl)
+已结束计时步骤累计 85.4 分钟。 [各步骤退出状态和耗时](../../tools/bolt/results/task237/benchmark-stages.jsonl)
