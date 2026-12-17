@@ -1,0 +1,67 @@
+  1172	    # Train by building some C++ code.
+  1173	    #
+  1174	    # pgo_training-3.ii is a preprocessed (on Linux) version of
+  1175	    # src/third_party/blink/renderer/core/layout/layout_object.cc, selected
+  1176	    # because it's a large translation unit in Blink, which is normally the
+  1177	    # slowest part of Chromium to compile. Using this, we get ~20% shorter
+  1178	    # build times for Linux, Android, and Mac, which is also what we got when
+  1179	    # training by actually building a target in Chromium. (For comparison, a
+  1180	    # C++-y "Hello World" program only resulted in 14% faster builds.)
+  1181	    # See https://crbug.com/966403#c16 for all numbers.
+  1182	    #
+  1183	    # Although the training currently only exercises Clang, it does involve LLVM
+  1184	    # internals, and so LLD also benefits when used for ThinLTO links.
+  1185	    #
+  1186	    # NOTE: Tidy uses binaries built with this profile, but doesn't seem to
+  1187	    # gain much from it. If tidy's execution time becomes a concern, it might
+  1188	    # be good to investigate that.
+  1189	    #
+  1190	    # TODO(hans): Enhance the training, perhaps by including preprocessed code
+  1191	    # from more platforms, and by doing some linking so that lld can benefit
+  1192	    # from PGO as well. Perhaps the training could be done asynchronously by
+  1193	    # dedicated buildbots that upload profiles to the cloud.
+  1194	    with timer.time('pgo training'):
+  1195	      training_source = 'pgo_training-3.ii'
+  1196	      with open(training_source, 'wb') as f:
+  1197	        DownloadUrl(CDS_URL + '/' + training_source, f)
+  1198	      train_cmd = [os.path.join(LLVM_INSTRUMENTED_DIR, 'bin', 'clang++'),
+  1199	                  '-target', 'x86_64-unknown-unknown', '-O2', '-g', '-std=c++20',
+  1200	                   '-fno-exceptions', '-fno-rtti', '-w', '-c', training_source]
+  1201	      if sys.platform == 'darwin':
+  1202	        train_cmd.extend(['-isysroot', isysroot])
+  1203	      RunCommand(train_cmd, setenv=True)
+  1204	
+  1205	      # Merge profiles.
+  1206	      profdata = os.path.join(LLVM_BOOTSTRAP_INSTALL_DIR, 'bin', 'llvm-profdata')
+  1207	      RunCommand(
+  1208	          [profdata, 'merge', '-output=' + LLVM_PROFDATA_FILE] +
+  1209	          glob.glob(os.path.join(LLVM_INSTRUMENTED_DIR, 'profiles', '*.profraw')),
+  1234	  print('Building final compiler.')
+  1235	
+  1236	  # Keep static relocations in the executable for BOLT to analyze. Resolve all
+  1237	  # symbols on program start to allow BOLT's PLT optimization.
+  1238	  if args.bolt:
+  1239	    ldflags += ['-Wl,--emit-relocs', '-Wl,-znow']
+  1616	    with timer.time('bolt training cmake'):
+  1617	      RunCommand(['cmake'] + bolt_train_cmake_args +
+  1618	                 [os.path.join(LLVM_DIR, 'llvm')])
+  1619	    with timer.time('bolt training benchmark'):
+  1620	      RunCommand([
+  1621	          'ninja', 'tools/clang/lib/Sema/CMakeFiles/obj.clangSema.dir/Sema.cpp.o'
+  1622	      ])
+  1623	    os.chdir(LLVM_BUILD_DIR)
+  1624	
+  1625	    # Optimize.
+  1626	    with timer.time('bolt optimize'):
+  1627	      RunCommand([
+  1628	          sys.executable,
+  1629	          os.path.join(LLVM_DIR, 'clang', 'utils', 'perf-training',
+  1630	                       'perf-helper.py'), 'merge-fdata', 'bin/merge-fdata',
+  1631	          'merged.fdata', bolt_profiles_dir
+  1632	      ])
+  1633	      RunCommand([
+  1634	          'bin/llvm-bolt', 'bin/clang', '-o', 'bin/clang-bolt.opt', '-data',
+  1635	          'merged.fdata', '-reorder-blocks=ext-tsp', '-reorder-functions=hfsort+',
+  1636	          '-split-functions', '-split-all-cold', '-split-eh', '-dyno-stats',
+  1637	          '-icf=1', '-use-gnu-stack', '-use-old-text'
+  1638	      ])

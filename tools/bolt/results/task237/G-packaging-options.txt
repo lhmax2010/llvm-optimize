@@ -1,0 +1,18 @@
+   234	
+   235	    build_cmd = [
+   236	        sys.executable,
+   237	        os.path.join(THIS_DIR, 'build.py'),
+   238	        '--bootstrap',
+   239	        '--disable-asserts',
+   240	        '--run-tests',
+   241	    ]
+   242	    # PGO drastically increases packaging time and x86-64 macs are almost
+   243	    # obsolete while being slow, so don't PGO-optimize x86-64 mac toolchains.
+   244	    if sys.platform != 'darwin' or platform.machine() == 'arm64':
+   245	      build_cmd.append('--pgo')
+   246	    if sys.platform != 'darwin':
+   247	      build_cmd.append('--thinlto')
+   248	    if sys.platform.startswith('linux'):
+   249	      build_cmd.append('--bolt')
+   250	
+   251	    TeeCmd(build_cmd, log)
