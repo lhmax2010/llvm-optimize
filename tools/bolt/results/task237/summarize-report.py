@@ -100,6 +100,7 @@ body+=para(display('chromium', ['T3','T3M'], 'T3', ('single',)))
 if allocator:
     ratio=allocator['T3M']['vs_T3']
     body+=para(f'给 T3 加载 mimalloc 时只设置 LD_PRELOAD，配对 CPU 比值为 {interval(ratio)}，对应变化 {(ratio["geomean"]-1)*100:+.2f}%。不需要重建 LLVM 包。')
+    body+=para(f'最大 RSS 从 {allocator["T3"]["max_rss_kib"]/1024:.1f} MiB 增加至 {allocator["T3M"]["max_rss_kib"]/1024:.1f} MiB。G 和 T3 基线都依赖 glibc 分配符号，这项试验量化替换 T3 分配器的收益。')
     if ratio['ci95'][1]<1:
         body+=para(display('tizen', ['T3','T3M'], 'T3'))
     else:
@@ -107,7 +108,7 @@ if allocator:
     if chromium_single:
         approx=ratio['geomean']*chromium_single['T3']['vs_G']['geomean']
         need=max(0,1-1/approx)*100
-        body+=para(f'用两项独立配对测量的点估计估算，T3 + mimalloc 对 G 的比值约为 {approx:.4f}。这是组合估算。按此估算离持平尚需 {need:.2f}% 的 CPU 降幅。')
+        body+=para(f'用两项独立配对测量的点估计，T3 + mimalloc 对 G 约为 {approx:.4f}。这两项测试分开进行，组合值是估算。按此估算，距离持平还需 {need:.2f}% 的 CPU 降幅。')
 if stages.is_file():
     body+=para(f'已结束计时步骤累计 {minutes:.1f} 分钟。 [各步骤退出状态和耗时]({rel}/benchmark-stages.jsonl)')
 
@@ -120,7 +121,7 @@ if chromium_single:
     if chromium_multi:
         key+=f'多核为 {interval(chromium_multi["T3"]["vs_G"])}。'
     if trace:
-        key+='最慢的 Blink TU 中，时间差主要在解析和模板实例化影响的前端阶段。版本与训练覆盖的各自贡献仍待验证。'
+        key+='最慢的 Blink TU 中，时间差集中在前端，解析和模板实例化计时均增加。版本与训练覆盖的各自贡献仍待验证。'
     if allocator:
         key+=f'mimalloc 单核为 {interval(allocator["T3M"]["vs_T3"])}（相对 T3）。'
     else:
@@ -129,7 +130,7 @@ if chromium_single:
     if allocator:
         combined=result['geomean']*allocator['T3M']['vs_T3']['geomean']
         if combined>1:
-            key+='已测结果尚未达到持平。'
+            key+=f'应用分配器的组合点估计仍为 {combined:.4f}，尚未达到持平。'
         else:
             key+='点估计显示组合方案可能持平，仍需直接与 G 做配对验证。'
     lines[first]=key

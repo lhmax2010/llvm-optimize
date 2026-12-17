@@ -1,12 +1,12 @@
 # Tizen Clang 的 Chromium 编译速度定位
 
-固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 1.0701 [1.0636, 1.0763]。多核为 1.0796 [1.0737, 1.0842]。最慢的 Blink TU 中，时间差主要在解析和模板实例化影响的前端阶段。版本与训练覆盖的各自贡献仍待验证。分配器试验尚未出结果。正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。
+固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 1.0701 [1.0636, 1.0763]。多核为 1.0796 [1.0737, 1.0842]。最慢的 Blink TU 中，时间差集中在前端，解析和模板实例化计时均增加。版本与训练覆盖的各自贡献仍待验证。mimalloc 单核为 0.9953 [0.9920, 0.9982]（相对 T3）。正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。应用分配器的组合点估计仍为 1.0651，尚未达到持平。
 
 ## 准备阶段预算
 
 复用任务 235 对 `93b0402c` 的深度 1 对象包，在本任务目录展开固定源码。Git 树有 846,663 个文件，逻辑大小 21.29 GB，按每文件 4 KiB 向上取整为 23.55 GB。按 236 的 A1 x86_64 worker 安装清单，在公开仓库找到 630/630 个同 NEVR RPM，签入 repodata 的 RPM 合计 0.40 GB，安装量估算 1.68 GB。另预留 6 GB 给 GN 图、选定 TU 的生成工具及生成文件，2 GB 给 40 份预处理输入和日志，初始估算约 34 GB。预计 checkout 和 RPM 准备 15–45 分钟，GN 与依赖生成、预处理 1–3 小时，最长允许 6 小时。每次生成工作最多 `-j4`，内存 6 GiB。本任务目录的硬上限为 60 GB，另沿用 /home 的 40 GiB 共享余量看门狗。只展开到本任务目录。
 
-GN 生成了 27,609 个目标，与 A1 一致。实际日志打印的 102 个 GN 参数及 system libs 的次序逐项一致。630 个 RPM 均按所选 repodata 的 SHA256 校验。QB 安装记录只提供 NEVR。40 个 C++ 对象均在 A1 的实际 Ninja 编译记录中出现。旧 A1 日志只有步骤完成时间，抽样按组件和源文件大小分层，G 预热后用实际耗时核对分层范围。排除了 G 生成脚本明确用作 PGO 训练输入的 Blink layout_object.cc。 [GN 对比](../../tools/bolt/results/task237/gn-parity.json) · [RPM 清单](../../tools/bolt/results/task237/a1-rpm-receipt.json) · [选源和原始命令](../../tools/bolt/results/task237/chromium-selection.json)
+GN 生成了 27,609 个目标，与 A1 一致。实际日志打印的 102 个 GN 参数及 system libs 的次序逐项一致。630 个 RPM 均按所选 repodata 的 SHA256 校验。QB 安装记录只提供 NEVR。40 个 C++ 对象均在 A1 的实际 Ninja 编译记录中出现。初筛依据全量 compdb，复核后改为只选 A1 实际编译的路径。初筛的 6 份预处理文件与最终语料隔离，计时只读取最终清单。旧 A1 日志只有步骤完成时间，抽样按组件和源文件大小分层，G 预热后用实际耗时核对分层范围。排除了 G 生成脚本明确用作 PGO 训练输入的 Blink layout_object.cc。 [GN 对比](../../tools/bolt/results/task237/gn-parity.json) · [RPM 清单](../../tools/bolt/results/task237/a1-rpm-receipt.json) · [选源和原始命令](../../tools/bolt/results/task237/chromium-selection.json)
 
 40 个 TU 全部用 G 按 A1 的参数预处理，合计 336,427,537 B。Blink 8 个，V8 和 base 各 7 个，Skia、net 和 components 各 6 个。准备从 06:40 到 07:14 PST，用时约 34 分钟。记录尺寸上界峰值约 30.50 GB，主进程 cgroup 峰值 6 GiB。Ninja 仅收到这些 TU 所缺的生成目标。构建日志含 1,321 个生成动作、914 个生成工具相关的 C/C++ 编译和 8 次链接。完成后已删除临时 GN out 和全部对象，保留 2,881 个用到的生成文件、40 份 .ii、原始 argv 和 SHA256。清理后 /home 可用 48,082,608,128 B。 [输入与参数](../../tools/bolt/results/task237/chromium-inputs.json) · [生成文件摘要](../../tools/bolt/results/task237/generated-headers.json) · [完整依赖构建日志](../../tools/bolt/results/task237/generated-ninja.log.gz) · [资源采样](../../tools/bolt/results/task237/prep-resources.tsv)
 
@@ -40,7 +40,7 @@ Google 的训练脚本使用 Blink 的大型输入生成 PGO，并用 Clang 自�
 | E1 构建参数 | 等完整构建磁盘准入。先单独测试 -fno-plt，用同源 67192b4e 和同一 D profile 构建，BOLT 门禁不通过就记此候选未通过。再按数据决定是否另试链接或加固设置。G 和 T3 都是 PIE，LLVM/Clang 都没有动态库依赖，目前没有证据支持去掉 PIE 或改成全静态。 | 需要一次 Clang 构建和重新验证包，查看动态 ABI、重定位与 BOLT 门禁。228 同机的仅 BOLT 对照一次为 7,689 s，作为量级参考。 |
 | E2 ThinLTO | T3 的正式构建参数已为 ThinLTO，原计划的开关无配置差异。 | 无新构建。另行比较 LTO 配置时才有增量时间和内存数据。 |
 | E3 Chromium 训练覆盖 | 等完整构建磁盘准入。保留原 D 的 23 个训练输入，另选 10–20 个 Chromium TU，排除固定 40 个输入和对应源。重训 PGO 与 BOLT 后按两套语料验证。 | 需要插桩和 PGO 构建，再走 BOLT 训练、门禁和基准。此前本机 G1-D 为 1,823 s，G4-D 为 4,474 s，合计约 1.75 小时，另加训练、BOLT 改写和两套语料测量。使用新 profile 的二进制须复查产品门禁和体积。 |
-| E4 mimalloc | 单核配对测试排队中。已用加载器日志确认 T3 的 malloc/free 和 C++ operator new 绑定到测试分配器。 | 无 LLVM 包构建，也无依赖变更。若要进入产品，另行审阅依赖、ABI、RSS 和适用范围。 |
+| E4 mimalloc | Chromium 单核 CPU 少约 0.47%，最大 RSS 增加约 58 MiB。Tizen 配对对照正在运行。已用加载器日志确认 T3 的 malloc/free 和 C++ operator new 绑定到测试分配器。 | 无 LLVM 包构建，也无依赖变更。若要进入产品，另行审阅依赖、ABI、RSS 和适用范围。 |
 
 D profile 对应 365211 PS2 的 Base-Dev 基线。T3 的 worker 记录确认选择 D，原始 profdata SHA256 为 0c44aff4a54b07716e1946da621c8ccb635b28f4c21cc4e88c86648bbe5fe32b。 [D 选择和双 profile 摘要](../../tools/bolt/results/task237/T3-profile-receipt.txt)E1、E3 的硬性前置是可用磁盘达到 128,849,018,880 B，当前清理后约 48 GB，仍差约 81 GB。两项目前只能提出可检验方案，无法赋予实测收益。 [mimalloc 绑定原文](../../tools/bolt/results/task237/mimalloc-loader.txt) · [G1-D 耗时](187_night.md) · [G4-D 耗时](193_night.md)
 
@@ -114,6 +114,17 @@ perf 采样与计数均受限。跟踪支持区分 Clang 的编译阶段，mallo
 
 ### E4 分配器 A/B
 
+| 模式 | 变体 | 每轮 CPU 中位数（IQR），s | 每轮墙钟中位数（IQR），s | 最大 RSS，MiB | 配对 CPU 比值 [95% CI] |
+| --- | --- | ---: | ---: | ---: | --- |
+| [single](../../tools/bolt/results/task237/chromium/T3-T3M/single/summary.json) | T3 | 98.40 (0.11) | 98.50 (0.12) | 2960.3 | 基准 |
+| [single](../../tools/bolt/results/task237/chromium/T3-T3M/single/summary.json) | T3 + mimalloc | 97.94 (0.07) | 98.03 (0.07) | 3018.1 | 0.9953 [0.9920, 0.9982] |
+
+给 T3 加载 mimalloc 时只设置 LD_PRELOAD，配对 CPU 比值为 0.9953 [0.9920, 0.9982]，对应变化 -0.47%。不需要重建 LLVM 包。
+
+最大 RSS 从 2960.3 MiB 增加至 3018.1 MiB。G 和 T3 基线都依赖 glibc 分配符号，这项试验量化替换 T3 分配器的收益。
+
 测量尚未完成。
 
-已结束计时步骤累计 141.5 分钟。 [各步骤退出状态和耗时](../../tools/bolt/results/task237/benchmark-stages.jsonl)
+用两项独立配对测量的点估计，T3 + mimalloc 对 G 约为 1.0651。这两项测试分开进行，组合值是估算。按此估算，距离持平还需 6.11% 的 CPU 降幅。
+
+已结束计时步骤累计 161.2 分钟。 [各步骤退出状态和耗时](../../tools/bolt/results/task237/benchmark-stages.jsonl)
