@@ -1,0 +1,122 @@
+"""Render the benchmark tables and measured conclusions from stage receipts."""
+import json
+import statistics
+from pathlib import Path
+
+root = Path.cwd()
+worktree = root.parent / 'report'
+evidence = worktree / 'tools/bolt/results/task237'
+target = worktree / 'docs/bolt/237_parity.md'
+rel = '../../tools/bolt/results/task237'
+variants = ['G', 'T0', 'T1', 'T3']
+
+def read(name):
+    path = evidence / name
+    return json.loads(path.read_text()) if path.is_file() else None
+
+def interval(x):
+    return format(x['geomean'], '.4f') + ' [' + ', '.join(f'{v:.4f}' for v in x['ci95']) + ']'
+
+def stats(samples):
+    q1, _, q3 = statistics.quantiles(list(samples), n=4, method='inclusive')
+    return f'{statistics.median(samples):.2f} ({q3 - q1:.2f})'
+
+def display(suite, names, reference, modes=('single','multi')):
+    table = [
+        '| 模式 | 变体 | 每轮 CPU 中位数（IQR），s | 每轮墙钟中位数（IQR），s | 最大 RSS，MiB | 配对 CPU 比值 [95% CI] |',
+        '| --- | --- | ---: | ---: | ---: | --- |',
+    ]
+    have = False
+    for mode in modes:
+        path=f'{suite}/{"-".join(names)}/{mode}/summary.json'
+        d = read(path)
+        if d is None:
+            table.append(f'| {mode} | 未出结果 | — | — | — | — |')
+            continue
+        have = True
+        for variant in names:
+            row = d[variant]
+            pair = ('基准' if variant == reference else interval(row['vs_' + reference]))
+            table.append(f'| [{mode}]({rel}/{path}) | {variant} | {stats(row["round_cpu_s"].values())} | {stats(row["wall_rounds_s"])} | {row["max_rss_kib"] / 1024:.1f} | {pair} |')
+    return '\n'.join(table) if have else '测量尚未完成。'
+
+def para(x):
+    return x.strip()+'\n\n'
+
+chromium_single=read('chromium/G-T0-T1-T3/single/summary.json')
+chromium_multi=read('chromium/G-T0-T1-T3/multi/summary.json')
+allocator=read('chromium/T3-T3M/single/summary.json')
+trace=read('chromium-time-trace.json')
+minutes=0.0
+stages=evidence/'benchmark-stages.jsonl'
+if stages.is_file():
+    stage_rows=[json.loads(line) for line in stages.read_text().splitlines()]
+    minutes=sum(row['wall_s'] for row in stage_rows)/60
+
+body='## 实测结果\n\n'
+body+=para('CPU 时间为每个 TU 的 user+sys，比值方向为分子相对分母，低于 1 表示用时更少。IQR 为 Q3−Q1。最大 RSS 是单个编译进程的实测峰值。')
+body+=para('### Chromium 40 个 TU')
+body+=para(display('chromium', variants, 'G'))
+for mode, data in [('单核',chromium_single),('多核',chromium_multi)]:
+    if data is None:
+        continue
+    a,b=data['T3'],data['G']
+    ratio=a['vs_G']
+    total=a['median_cpu_s']/b['median_cpu_s']
+    change=(ratio['geomean']-1)*100
+    additional=100*max(0,1-1/ratio['geomean'])
+    body+=para(f'{mode} T3/G 的 TU 配对比值为 {interval(ratio)}，对应 CPU 时间变化 {change:+.2f}%。每轮 CPU 总量中位数比为 {total:.4f}。以配对点估计达到持平还需要相对 T3 再减少 {additional:.2f}% CPU。T3/T1 为 {interval(a["vs_T1"])}。')
+if chromium_single or chromium_multi:
+    body+=para(f'各组件、按 G 预热实测划分的耗时三档，以及按整轮总 CPU 加权的补充口径见 [组件统计]({rel}/chromium-components.tsv)。G 预热依实际耗时排序见 [预热排序]({rel}/chromium-g-warmup-ranking.tsv)。')
+body+=para('### Tizen 留出集')
+body+=para(display('tizen', variants, 'G'))
+body+=para('单核使用任务 168 确定的 30 个最长 TU，多核使用同一套 177 个留出 TU。此处使用同一组本机编译器与核集合。')
+body+=para('### 编译阶段')
+if trace is None:
+    body+=para('本机 perf 采样和 task-clock 都被权限拒绝。Clang -ftime-trace 测量尚未完成。')
+else:
+    body+=para(f'对 G 单核记录中最慢的 {trace["id"]}，同核执行每个编译器 3 次 -ftime-trace。时长是跟踪事件的墙钟中位数。解析、模板实例化、优化等嵌套事件可重叠。 [完整阶段统计]({rel}/chromium-time-trace.json) · [Clang 22 跟踪选项](https://releases.llvm.org/22.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftime-trace)')
+    g,t=(trace['results'][v]['medians_us'] for v in ('G','T3'))
+    rows=['| 跟踪项 | G，s | T3，s | 差值，s |','| --- | ---: | ---: | ---: |']
+    for k in ('ExecuteCompiler','Frontend','Backend','Optimizer','CodeGenPasses','ParseClass','InstantiateClass','InstantiateFunction'):
+        if k in g and k in t:
+            rows.append(f'| {k} | {g[k]/1e6:.3f} | {t[k]/1e6:.3f} | {(t[k]-g[k])/1e6:+.3f} |')
+    body+=para('\n'.join(rows))
+    body+=para('perf 采样与计数均受限。跟踪支持区分 Clang 的编译阶段，malloc/free 与 PLT 开销没有独立的周期归因。')
+body+=para('### E4 分配器 A/B')
+body+=para(display('chromium', ['T3','T3M'], 'T3', ('single',)))
+if allocator:
+    ratio=allocator['T3M']['vs_T3']
+    body+=para(f'T3M 只对 T3 设置 LD_PRELOAD，配对 CPU 比值为 {interval(ratio)}，对应变化 {(ratio["geomean"]-1)*100:+.2f}%。不需要重建 LLVM 包。')
+    if ratio['ci95'][1]<1:
+        body+=para(display('tizen', ['T3','T3M'], 'T3'))
+    else:
+        body+=para('Chromium 集没有达到明确收益的判据，E4 的 Tizen 集没有启动。')
+    if chromium_single:
+        approx=ratio['geomean']*chromium_single['T3']['vs_G']['geomean']
+        need=max(0,1-1/approx)*100
+        body+=para(f'用两项独立配对测量的点估计估算，T3M/G 约为 {approx:.4f}。这是组合估算。按此估算离持平尚需 {need:.2f}% 的 CPU 降幅。')
+if stages.is_file():
+    body+=para(f'已结束计时步骤累计 {minutes:.1f} 分钟。 [各步骤退出状态和耗时]({rel}/benchmark-stages.jsonl)')
+
+s=target.read_text().split('\n## 实测结果\n',1)[0].rstrip()
+lines=s.split('\n')
+first=2
+if chromium_single:
+    result=chromium_single['T3']['vs_G']
+    key=f'固定 40 个 Chromium TU 的单核 T3/G CPU 配对比值为 {interval(result)}。'
+    if chromium_multi:
+        key+=f'多核为 {interval(chromium_multi["T3"]["vs_G"])}。'
+    if allocator:
+        key+=f'mimalloc 单核为 {interval(allocator["T3M"]["vs_T3"])}（相对 T3）。'
+    else:
+        key+='分配器试验尚未出结果。'
+    key+='正式 T3 已启用 ThinLTO，E2 无新增开关可测。E1 和 E3 因共享磁盘未达到完整重建准入而未运行。'
+    if allocator:
+        combined=result['geomean']*allocator['T3M']['vs_T3']['geomean']
+        if combined>1:
+            key+='已测结果尚未达到持平。'
+        else:
+            key+='点估计显示组合方案可能持平，仍需直接与 G 做配对验证。'
+    lines[first]=key
+target.write_text('\n'.join(lines)+'\n\n'+body.rstrip()+'\n')
