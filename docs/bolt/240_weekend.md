@@ -1,0 +1,44 @@
+# Chromium 训练覆盖与整包对比
+
+已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末重任务尚待运行。 Chromium 整包成功完成 0 次。待 E3 结束后准入。
+
+## 配置与预算
+
+以 67192b4e、Base-Dev 20261214.053025 及正式 QB 的 CMake 项目、代码生成和 MLGO 参数为准。私有根按指定快照校验并提取 128 个 RPM，94 个 NEVR 与 T3 构建日志不同。正式 T3 的 bootstrap 为22.1.8-1.8，本地私有根为 22.1.8-1.9，实际 Clang SHA256 为 be80264cbefde5ec14e6c765683e8a245c0ab4e5a64d241529976b251fe83857。构建只请求 Clang、strip、BOLT 等必要目标，编译和链接调度可随内存选择。原 D profdata 和 fdata，以及三套基准输入已复核摘要。G1 加入指定快照的 compiler-rt，私有资源根将它提供的 profiling 归档链接到驱动查找的目标目录。补齐后 G1/G4 的 5,357 条主编译边参数全部一致。 [G1/G4 参数检查](../../tools/bolt/results/task240/G1-G4-flags.json) · [G1 专用运行库](../../tools/bolt/results/task240/instrumentation-runtime.json)。Ninja 配置预检审计 23,342 条边，5,357 条编译使用 profile，违规数为零，62.811 秒、4 个 worker、60 次 Ninja 调用。 [根依赖](../../tools/bolt/results/task240/llvm-root-packages.json) · [工具和 CMake](../../tools/bolt/results/task240/llvm-root-tools.json) · [D profile 与留出集](../../tools/bolt/results/task240/inputs-verified.json) · [Ninja 门禁原文](../../tools/bolt/results/task240/ninja-preflight.txt)
+
+用快照的 ARM libstdc++ 和 Linux UAPI 头，bootstrap Clang 已通过原训练 A.cpp 的 armv7l 冒烟编译。L0 的原始 clang 链接边已通过产品重放解析。两项均为轻量预检。 [ARM 冒烟](../../tools/bolt/results/task240/cross-preflight.json) · [重链接检查](../../tools/bolt/results/task240/L0-relink-preflight.json)
+
+239 记录可用 227,076,886,528 B。12 月 18 日初测为 164,668,784,640 B，以阶段实测为准。L0 预留 80 GiB 工作空间和 40 GiB 看门狗空间，作为相对于 228 整包对照可用空间约 21.0 GB 振幅的保守上界。Chromium 训练选源估算 34 GB，参照 237 的 30.5 GB 峰值。完整编译单次预留 128 GiB 工作空间，包括源码、导出压缩包、约 4.1 万对象、ThinLTO 和打包。预估全套至少 14 小时，参照 QB x86_64 单轮 9,298 秒（-j20）和本机的 -j6。各重阶段以 systemd 用户单元串行，MemoryMax 为 MemAvailable 减 4 GiB，无 CPUQuota，40 GiB 磁盘看门狗只停止本单元。计划窗口为 12 月 19 日 00:00 至 21 日 07:00 PST。systemd 用户定时器依赖当前用户会话保持运行。 [阶段状态](../../tools/bolt/results/task240/state.json) · [定时器](../../tools/bolt/results/task240/weekend-timer.txt)
+
+## E3 检查点
+
+| 阶段 | 状态 | 秒数或日志 |
+| --- | --- | --- |
+| L0 精简构建及 BOLT、strip | 待运行 | — |
+| L0/T3 Chromium 40 TU | 待运行 | — |
+| L0/T3 Tizen 30 TU | 待运行 | — |
+| L0 同等性门禁 | 待运行 | — |
+| Chromium 15 个训练输入 | 待运行 | — |
+| G1 插桩及 G1/G4 参数门禁 | 待运行 | — |
+| G2 计数器门禁与 G3 合并 | 待运行 | — |
+| G4 PGO 构建及 G5 重链接 | 待运行 | — |
+| G6 BOLT 训练、G7 过期与 strip 门禁 | 待运行 | — |
+| Chromium 40 TU，单核 | 待运行 | — |
+| Chromium 40 TU，双核 | 待运行 | — |
+| Tizen 30 TU，单核 | 待运行 | — |
+| Tizen 177 TU，七核 | 待运行 | — |
+| Blink 单个 TU 的阶段跟踪 | 待运行 | — |
+| E3 基准汇总 | 待运行 | — |
+
+## Chromium 完整编译
+
+待 E3 结束后准入。
+
+两边使用相同 Unified-Dev Profile、Base-Dev 快照、x86_64、-j6 和独立 GBS 根。QB 的累计步长、整包墙钟与 40 TU 的进程 CPU 分别报告。
+
+
+## 下一步
+
+先完成 E3 对照和各项门禁，再决定扩展训练集是否适合发布。
+
+周末测试全部结束后，请把 governor 恢复为 powersave。
