@@ -131,6 +131,12 @@ def render(state):
     lines+=["两边使用相同 Unified-Dev Profile、Base-Dev 快照、x86_64、-j6 和独立 GBS 根。QB 的累计步长、"
              "整包墙钟与 40 TU 的进程 CPU 分别报告。",""]
     if completed:
+        for serial,name,record in completed:
+            affected = {cpu for observation in record.get("environment", {}).values()
+                        for cpu,reading in observation["cpus"].items()
+                        if reading["scaling_governor"] != "performance"}
+            if affected:
+                lines.append(f"- 完整构建 {serial}（{name}）采样发现非 performance 的 CPU 编号为 " + ", ".join(sorted(affected)) + "。")
         parsed=full_stats(completed)
         for name,rows in parsed.items():
             lines.append(f"- {name} 共 {len(rows)} 次。"+ "；".join(

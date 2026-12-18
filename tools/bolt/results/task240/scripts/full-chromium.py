@@ -12,6 +12,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from benchmark import sample
 from chromium_training import checkout
 from prepare import evidence, receipt, run, work
 
@@ -69,6 +70,7 @@ url = {profile}
 [repo.base]
 url = {base}
 """ + (f"\n[repo.e3]\nurl = file://{overlay}\n" if use_l3 else ""))
+    before = sample(tuple(range(os.cpu_count() or 1)))
     start = time.monotonic()
     out = root / "gbs.log"
     cmd = ["gbs", "-c", configuration, "build", "-A", "x86_64", "-B", gbsroot,
@@ -79,6 +81,7 @@ url = {base}
     with out.open("wb") as stream:
         res = sp.run([str(x) for x in cmd], cwd=repo, stdout=stream, stderr=sp.STDOUT,
                      env={**os.environ, "TMPDIR": str(scratch), "XDG_CACHE_HOME": str(root / "cache")})
+    after = sample(tuple(range(os.cpu_count() or 1)))
     found = []
     for path in gbsroot.glob("local/repos/**/chromium-efl*/log.txt"):
         text = path.read_text(errors="replace")
@@ -101,7 +104,7 @@ url = {base}
               "variant": name, "source": revision, "launcher_wall_seconds": time.monotonic() - start,
               "wall_seconds": int(worker_wall[-1]) if worker_wall else None, "ninja_argv": ninja_target,
               "argv": list(map(str, cmd)), "returncode": res.returncode, "worker_log": str(log),
-              "timing": bool(match), "llvm_variant": "L3 RPM" if use_l3 else ("T3" if name == "T" else "G")}
+              "timing": bool(match), "environment": {"before": before, "after": after}, "llvm_variant": "L3 RPM" if use_l3 else ("T3" if name == "T" else "G")}
     receipt(f"full-{serial}-{name}.json", result)
     if result["status"] != "PASS":
         raise RuntimeError(f"Full Chromium {name}: incomplete build or timing output ({log})")
