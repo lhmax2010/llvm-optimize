@@ -1,6 +1,6 @@
 # 共享 PC 工作区清理
 
-第一批已释放主要临时文件。当前 /home 可用 194090405888 B。下方清单保留已完成的结果，并列出下一批旧源码工作树。
+/home 可用空间从 **48,781,291,520 B** 增至 **227,076,886,528 B**（211.48 GiB），净增 **178,295,595,008 B**（166.05 GiB）。删除 97 项，另收窄 14 个旧 LLVM 工作树。正式 Git 对象、引用和基准资产已保留。
 
 ## 盘点与执行范围
 
@@ -10,7 +10,7 @@
 
 证据工作树须干净且提交可在远端历史找到。237 的 6 份本地跟踪原文与远端归档逐字节相同。未核清的日志、草稿和已打开的资料目录保留。Chromium 浅克隆的提交可从已发布候选追溯，固定 G 已单独提取并核对摘要。 [证据工作树审计](../../tools/bolt/results/task239/worktree-audit.tsv) · [Chromium 源码来源](../../tools/bolt/results/task239/chromium-source.txt)
 
-Git 的 count-objects 将计划中的 tmp_pack_* 报告为垃圾。只删除账号所有且无占用的临时文件。LLVM 旧工作树如可安全收窄，只清除 Git 可恢复的源码。外部关联工作树所在的对象库和本项目其他仓库仍依赖的 alternates 保留。 [Git 临时 pack 核对](../../tools/bolt/results/task239/git-garbage.txt) · [Git 依赖](../../tools/bolt/results/task239/repo-dependencies.tsv)
+Git 的 count-objects 将计划中的 tmp_pack_* 报告为垃圾。只删除账号所有且无占用的临时文件。LLVM 旧工作树如可安全收窄，只清除 Git 可恢复的源码。回到完整源码检出时可在对应工作树中运行 git sparse-checkout disable。外部关联工作树所在的对象库和本项目其他仓库仍依赖的 alternates 保留。 [Git 临时 pack 核对](../../tools/bolt/results/task239/git-garbage.txt) · [Git 依赖](../../tools/bolt/results/task239/repo-dependencies.tsv)
 
 Base-Dev 20261127.025007 的公开快照和 RBS repodata 都返回 404，保留这套冻结依赖。237 的四个 primary metadata 可访问，RPM 缓存有固定来源和校验值。237 的 sysroot 仍是基准命令使用的路径。 [HTTP 记录](../../tools/bolt/results/task239/public-metadata.tsv)
 
@@ -18,7 +18,7 @@ Base-Dev 20261127.025007 的公开快照和 RBS repodata 都返回 404，保留�
 
 每项的盘点字节是占用量。逐项记录含删除前后的 /home 可用空间和读数之差。共享主机的并行操作也会改变 df。独占块估算只计没有其他硬链接的已删除文件和目录，稀疏检出单列实测。
 
-执行开始时 /home 可用 47,602,176,000 B。已完成项逐项 df 差之和为 146,497,634,304 B，删除项的独占块估算为 146,332,700,672 B。 [逐项执行记录](../../tools/bolt/results/task239/removed.tsv)
+执行开始时 /home 可用 47,602,176,000 B。已完成项逐项 df 差之和为 180,613,316,608 B，删除项的独占块估算为 146,332,700,672 B。 [逐项执行记录](../../tools/bolt/results/task239/removed.tsv)
 
 计划共 114 项，按盘点字节降序。 [机器可读清单](../../tools/bolt/results/task239/deletion-plan.tsv)
 
@@ -53,20 +53,20 @@ Base-Dev 20261127.025007 的公开快照和 RBS repodata 都返回 404，保留�
 | .git/objects/pack/tmp_pack_dWyPhS | 3,061,194,752 | Git 临时 pack | 已删除 | 3,062,046,720 |
 | archive/task188/report-worktree | 2,851,459,072 | 远端证据副本 | 已删除 | 2,865,885,184 |
 | .git/objects/pack/tmp_pack_VpWaLz | 2,798,264,320 | Git 临时 pack | 已删除 | 2,800,766,976 |
-| archive/task148/G4/source | 2,613,850,112 | 收窄源码检出 | 待执行 | — |
-| archive/task149-run/G4/source | 2,613,841,920 | 收窄源码检出 | 待执行 | — |
-| archive/task151/G4/source | 2,613,837,824 | 收窄源码检出 | 待执行 | — |
-| archive/task160/run/G4/source | 2,613,837,824 | 收窄源码检出 | 待执行 | — |
-| archive/task149-run/resume/G4/source | 2,613,825,536 | 收窄源码检出 | 待执行 | — |
-| archive/task133-n-20261118/G1/source | 2,607,493,120 | 收窄源码检出 | 待执行 | — |
-| archive/task154/attempt-1/source | 2,607,484,928 | 收窄源码检出 | 待执行 | — |
-| archive/task153/standalone/source | 2,607,468,544 | 收窄源码检出 | 待执行 | — |
-| archive/task149-run/resume/N2/source | 2,607,460,352 | 收窄源码检出 | 待执行 | — |
-| archive/task149-run/N2/source | 2,607,443,968 | 收窄源码检出 | 待执行 | — |
-| archive/task148/N2/source | 2,607,431,680 | 收窄源码检出 | 待执行 | — |
-| archive/task148/resume/N2/source | 2,607,431,680 | 收窄源码检出 | 待执行 | — |
-| archive/task144/source-c2 | 2,266,988,544 | 收窄源码检出 | 待执行 | — |
-| archive/task144/source-ps4 | 2,266,947,584 | 收窄源码检出 | 待执行 | — |
+| archive/task148/G4/source | 2,613,850,112 | 收窄源码检出 | 已收窄 | 2,481,901,568 |
+| archive/task149-run/G4/source | 2,613,841,920 | 收窄源码检出 | 已收窄 | 2,486,124,544 |
+| archive/task151/G4/source | 2,613,837,824 | 收窄源码检出 | 已收窄 | 2,500,370,432 |
+| archive/task160/run/G4/source | 2,613,837,824 | 收窄源码检出 | 已收窄 | 2,467,651,584 |
+| archive/task149-run/resume/G4/source | 2,613,825,536 | 收窄源码检出 | 已收窄 | 2,472,058,880 |
+| archive/task133-n-20261118/G1/source | 2,607,493,120 | 收窄源码检出 | 已收窄 | 2,491,371,520 |
+| archive/task154/attempt-1/source | 2,607,484,928 | 收窄源码检出 | 已收窄 | 2,441,252,864 |
+| archive/task153/standalone/source | 2,607,468,544 | 收窄源码检出 | 已收窄 | 2,477,363,200 |
+| archive/task149-run/resume/N2/source | 2,607,460,352 | 收窄源码检出 | 已收窄 | 2,493,923,328 |
+| archive/task149-run/N2/source | 2,607,443,968 | 收窄源码检出 | 已收窄 | 2,494,500,864 |
+| archive/task148/N2/source | 2,607,431,680 | 收窄源码检出 | 已收窄 | 2,488,516,608 |
+| archive/task148/resume/N2/source | 2,607,431,680 | 收窄源码检出 | 已收窄 | 2,482,987,008 |
+| archive/task144/source-c2 | 2,266,988,544 | 收窄源码检出 | 已收窄 | 2,168,672,256 |
+| archive/task144/source-ps4 | 2,266,947,584 | 收窄源码检出 | 已收窄 | 2,168,987,648 |
 | .git/objects/pack/tmp_pack_A1jDh3 | 2,150,637,568 | Git 临时 pack | 已删除 | 2,150,629,376 |
 | .git/objects/pack/tmp_pack_uRlDFk | 2,122,981,376 | Git 临时 pack | 已删除 | 2,123,059,200 |
 | .git/objects/pack/tmp_pack_ZdYr6S | 2,051,940,352 | Git 临时 pack | 已删除 | 2,052,022,272 |
@@ -150,7 +150,9 @@ Base-Dev 20261127.025007 的公开快照和 RBS repodata 都返回 404，保留�
 
 ## 后续可释放空间
 
-- 旧 GBS 构建根的其他属主残留只列清单。需要其属主确认并清理。
-- 230 的调试 RPM、历史基准库的调试和静态开发包，以及 232 的旧回放 ELF 可先迁到 Native Server，校验摘要后去掉本地副本。基准运行用的编译器、运行库和成品 RPM 继续保留。
-- 依赖旧 alternates 的大对象库可在相关仓库迁移并独立校验后整理。llvm 的外部关联工作树需一并确认。仅留新版浅克隆前，须先保管本地独有分支与提交。
+- 六个其他属主的旧 GBS 构建根中，可读部分合计约 12.96 GB。需要由文件属主核对后另行清理。
+- 230 和历史基准库的 40 个调试 RPM，共占 17.70 GB。可先迁到 Native Server 并校验。232 的旧回放 ELF 和历史基准库的大型静态开发包也可另行归档。基准运行用的编译器、运行库和成品 RPM 保留。 [调试包清单](../../tools/bolt/results/task239/future-debug-rpms.tsv)
+- 已核对 14 个内容重复的正式 Git pack 或索引副本，可通过对象库迁移或同内容合并再腾出约 9.03 GB。当前正式 pack 和索引均保留。llvm 的外部关联工作树需一并确认。仅留新版浅克隆前，须先保管本地独有分支与提交。 [重复对象文件摘要](../../tools/bolt/results/task239/future-duplicate-packs.tsv)
 - 暂时访问失败的快照缓存可在有可验证的镜像或确认不再需要该依赖组合后释放。未发表的报告草稿和日志须先归档或推送。
+
+清理前后的 3,153 项资产 SHA256 清单逐行一致，包括 168 的 177/30 个 TU 和 237 的 40 个 TU。 [清理后摘要复核](../../tools/bolt/results/task239/kept-after.tsv)
