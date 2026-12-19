@@ -30,6 +30,9 @@ def checkout():
             raise ValueError(f"Published timing branch changed: {got}")
     if not (source / "build" / "config").is_dir():
         run([*git, "checkout", "--detach", revision])
+        sparse = sp.run([*git, "config", "--bool", "core.sparseCheckout"], capture_output=True, text=True)
+        if sparse.stdout.strip() == "true":
+            run([*git, "sparse-checkout", "disable"])
     got = run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     if got != revision:
         raise ValueError(f"Wrong training source revision: {got}")
@@ -87,6 +90,26 @@ def choose(rules):
     (work / "chromium-picked.json").write_text(json.dumps(selected, indent=2) + "\n")
 
 
+def release_worktree(output, inputs):
+    for row in inputs:
+        path = Path(row["path"]).resolve(strict=True)
+        if not path.is_relative_to(work / "inputs") or path.stat().st_size != row["bytes"]:
+            raise ValueError(f"Unexpected retained training input: {path}")
+    if Path(output).name != output or not output.startswith("out.chrome."):
+        raise ValueError(f"Unexpected Chromium output path: {output}")
+    before = shutil.disk_usage(work).free
+    generated = source / output
+    if generated.is_dir() and not generated.is_symlink() and generated.resolve().parent == source:
+        shutil.rmtree(generated)
+    git = ["git", "-C", source, "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
+    run([*git, "sparse-checkout", "set", "packaging"])
+    if not (source / ".git").is_dir() or (source / "build" / "config").is_dir():
+        raise ValueError("Chromium worktree was not reduced to its packaging checkout")
+    receipt("chromium-training-cleanup.json", {
+        "revision": revision, "training_inputs": len(inputs), "before_bytes": before,
+        "after_bytes": shutil.disk_usage(work).free, "mode": "retain git objects and restore on demand"})
+
+
 if __name__ == "__main__":
     checkout()
     configure()
@@ -97,4 +120,6 @@ if __name__ == "__main__":
     choose(rules)
     sys.argv = [sys.argv[0]]
     rules.main()
-    receipt("chromium-training-inputs.json", json.loads((work / "chromium-inputs.json").read_text()))
+    inputs = json.loads((work / "chromium-inputs.json").read_text())
+    receipt("chromium-training-inputs.json", inputs)
+    release_worktree(rules.output, inputs)

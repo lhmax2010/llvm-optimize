@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。待 E3 结束后准入。
+实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。待 E3 结束后准入。
 
 ## 配置与预算
 
@@ -14,7 +14,7 @@
 
 | 阶段 | 状态 | 秒数或日志 |
 | --- | --- | --- |
-| L0 精简构建及 BOLT、strip | RUNNING | — |
+| L0 精简构建及 BOLT、strip | FAIL | [77.2](../../tools/bolt/results/task240/l0.service.log.gz) |
 | L0/T3 Chromium 40 TU | 待运行 | — |
 | L0/T3 Tizen 30 TU | 待运行 | — |
 | L0 同等性门禁 | 待运行 | — |
