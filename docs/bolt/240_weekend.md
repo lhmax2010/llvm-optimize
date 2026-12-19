@@ -17,7 +17,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | 阶段 | 状态 | 秒数或日志 |
 | --- | --- | --- |
 | L0 精简构建及 BOLT、strip | PASS | 1209.5 |
-| L0/T3 Chromium 40 TU | 待运行 | — |
+| L0/T3 Chromium 40 TU | RUNNING | — |
 | L0/T3 Tizen 30 TU | 待运行 | — |
 | L0 同等性门禁 | 待运行 | — |
 | Chromium 15 个训练输入 | 待运行 | — |
