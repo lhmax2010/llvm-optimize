@@ -156,7 +156,7 @@ def cleanup(name):
     if name not in {"build-pgo","build-g1","build-l3"} or not directory.resolve().is_relative_to(source.resolve()):
         raise ValueError(f"Unexpected cleanup path: {directory}")
     before=sample()["free_bytes"]
-    for sub in ("CMakeFiles","lib","lib64","tools","projects","bin","ThinLTOCache"):
+    for sub in ("CMakeFiles","lib","lib64","tools","projects","bin","ThinLTOCache","lto.cache"):
         path=directory/sub
         if path.is_dir() and not path.is_symlink():
             shutil.rmtree(path)

@@ -31,6 +31,12 @@ def cmake_options(mode, jobs):
             if mode != "instrumented":
                 config.append("-DLLVM_PROFDATA_FILE=pgo-profiles/clang.profdata")
             continue
+        # A repeated -D with bare names can replace the resolved CMake
+        # compiler entries with UNINITIALIZED strings. The product Ninja
+        # gate needs their absolute paths for its planned runtime probes.
+        if item in ("-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"):
+            key, tool = item.split("=", 1)
+            item = f"{key}:FILEPATH=/usr/bin/{tool}"
         if item.startswith("-DLLVM_PARALLEL_COMPILE_JOBS="):
             item = f"-DLLVM_PARALLEL_COMPILE_JOBS={jobs}"
         elif item.startswith("-DLLVM_PARALLEL_LINK_JOBS="):

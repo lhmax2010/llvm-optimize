@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。E3 在 l0 未通过，完整构建未准入。
+已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。E3 在 l0 未通过，完整构建未准入。
 
 ## 配置与预算
 
@@ -12,9 +12,11 @@
 
 ## E3 检查点
 
+L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对值，产品 Ninja 门禁无法为两个尚未生成的 ORC 测试编译器调用选用 bootstrap 驱动。已把同一个快照驱动显式写成 /usr/bin/clang 和 /usr/bin/clang++，重新执行同一门禁。 [首次错误原文](../../tools/bolt/results/task240/l0-first-ninja-gate.log.gz)
+
 | 阶段 | 状态 | 秒数或日志 |
 | --- | --- | --- |
-| L0 精简构建及 BOLT、strip | FAIL | [77.2](../../tools/bolt/results/task240/l0.service.log.gz) |
+| L0 精简构建及 BOLT、strip | RUNNING | 77.2 |
 | L0/T3 Chromium 40 TU | 待运行 | — |
 | L0/T3 Tizen 30 TU | 待运行 | — |
 | L0 同等性门禁 | 待运行 | — |

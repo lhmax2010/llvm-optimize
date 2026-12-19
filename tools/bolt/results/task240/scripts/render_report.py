@@ -91,6 +91,7 @@ def render(state):
            "12 月 19 日直接启动，取消周一截止和单阶段运行时限。资源不足时仍按磁盘和内存准入条件处理。"
            " [阶段状态](../../tools/bolt/results/task240/state.json) · [启动方式](../../tools/bolt/results/task240/manual-start.txt)","",
            "## E3 检查点","",
+           "L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对值，产品 Ninja 门禁无法为两个尚未生成的 ORC 测试编译器调用选用 bootstrap 驱动。已把同一个快照驱动显式写成 /usr/bin/clang 和 /usr/bin/clang++，重新执行同一门禁。 [首次错误原文](../../tools/bolt/results/task240/l0-first-ninja-gate.log.gz)","",
            "| 阶段 | 状态 | 秒数或日志 |","| --- | --- | --- |"]
     for key,label in labels.items():
         row=state.get(key,{})
