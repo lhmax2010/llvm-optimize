@@ -20,7 +20,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | L0/T3 Chromium 40 TU | PASS | 1193.9 |
 | L0/T3 Tizen 30 TU | PASS | 722.5 |
 | L0 同等性门禁 | PASS | 4.6 |
-| Chromium 15 个训练输入 | 待运行 | — |
+| Chromium 15 个训练输入 | RUNNING | — |
 | G1 插桩及 G1/G4 参数门禁 | 待运行 | — |
 | G2 计数器门禁与 G3 合并 | 待运行 | — |
 | G4 PGO 构建及 G5 重链接 | 待运行 | — |
