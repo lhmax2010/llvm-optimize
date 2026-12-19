@@ -84,12 +84,12 @@ def render(state):
            " · [Ninja 门禁原文](../../tools/bolt/results/task240/ninja-preflight.txt)","",
            "用快照的 ARM libstdc++ 和 Linux UAPI 头，bootstrap Clang 已通过原训练 A.cpp 的 armv7l 冒烟编译。L0 的原始 clang 链接边已通过产品重放解析。两项均为轻量预检。 [ARM 冒烟](../../tools/bolt/results/task240/cross-preflight.json) · [重链接检查](../../tools/bolt/results/task240/L0-relink-preflight.json)","",
            "239 记录可用 227,076,886,528 B。12 月 18 日初测为 164,668,784,640 B，以阶段实测为准。"
-           "L0 预留 80 GiB 工作空间和 40 GiB 看门狗空间，作为相对于 228 整包对照可用空间约 21.0 GB 振幅的保守上界。"
+           "L0 启动前源码、构建根和配置已落盘。参照 228 整包构建约 21.0 GB 的磁盘余量振幅，精简构建估计追加 50 GiB 工作空间，另保留 40 GiB 看门狗空间。"
            "Chromium 训练选源估算 34 GB，参照 237 的 30.5 GB 峰值。完整编译单次预留 128 GiB 工作空间，包括源码、导出压缩包、"
            "约 4.1 万对象、ThinLTO 和打包。预估全套至少 14 小时，参照 QB x86_64 单轮 9,298 秒（-j20）和本机的 -j6。"
            "各重阶段以 systemd 用户单元串行，MemoryMax 为 MemAvailable 减 4 GiB，无 CPUQuota，40 GiB 磁盘看门狗只停止本单元。"
-           "计划窗口为 12 月 19 日 00:00 至 21 日 07:00 PST。systemd 用户定时器依赖当前用户会话保持运行。"
-           " [阶段状态](../../tools/bolt/results/task240/state.json) · [定时器](../../tools/bolt/results/task240/weekend-timer.txt)","",
+           "12 月 19 日直接启动，取消周一截止和单阶段运行时限。资源不足时仍按磁盘和内存准入条件处理。"
+           " [阶段状态](../../tools/bolt/results/task240/state.json) · [启动方式](../../tools/bolt/results/task240/manual-start.txt)","",
            "## E3 检查点","",
            "| 阶段 | 状态 | 秒数或日志 |","| --- | --- | --- |"]
     for key,label in labels.items():

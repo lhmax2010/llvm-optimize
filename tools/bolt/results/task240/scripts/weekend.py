@@ -14,8 +14,6 @@ from zoneinfo import ZoneInfo
 from prepare import evidence, receipt, source, work, workspace
 
 ZONE = ZoneInfo("America/Los_Angeles")
-START = datetime(2026, 12, 19, tzinfo=ZONE)
-END = datetime(2026, 12, 21, 7, tzinfo=ZONE)
 GIB = 1024 ** 3
 FLOOR = 40 * GIB
 REPORT = work.parent / "report"
@@ -96,10 +94,10 @@ def stage_evidence(name):
             with path.open("rb") as src,gzip.open(evidence/(stem+".log.gz"),"wb") as dst:
                 shutil.copyfileobj(src,dst)
 
-def stage(name, script, arguments, *, memory=10, disk=0, light=False, cap_time=None):
+def stage(name, script, arguments, *, memory=10, disk=0, light=False):
     if state.get(name, {}).get("status") == "PASS":
         return True
-    while now() < END:
+    while True:
         obs = sample()
         admitted = obs["memory_max"] >= memory * GIB and obs["free_bytes"] >= FLOOR + disk * GIB
         with (evidence/"admission.jsonl").open("a") as stream:
@@ -109,23 +107,17 @@ def stage(name, script, arguments, *, memory=10, disk=0, light=False, cap_time=N
         if state.get(name,{}).get("status") != "WAIT":
             update(name,status="WAIT",sample=obs)
             checkpoint()
-        time.sleep(max(0,min(600,(END-now()).total_seconds())))
-    else:
-        update(name,status="SKIP",reason="weekend deadline before admission")
-        return False
+        time.sleep(600)
     start = time.monotonic()
     unit = f"llvm-opt-task240-{name}-{int(time.time())}"
     maximum = min(obs["memory_max"], 6*GIB) if light else obs["memory_max"]
     jobs = 6 if maximum >= 16*GIB else 4 if maximum >= 14*GIB else 2
     cmd = [str(jobs) if item=="@jobs" else str(item) for item in arguments]
     log = work / f"{name}.service.log"
-    runtime=max(1,int((END-now()).total_seconds()))
-    if cap_time:
-        runtime=min(runtime,cap_time)
     argv=["systemd-run","--user","--wait","--pipe","--working-directory",str(work),
           "--unit",unit,f"--property=MemoryMax={maximum}","--property=MemorySwapMax=0",
           "--property=OOMPolicy=stop","--property=KillMode=control-group","--property=Nice=10",
-          "--property=IOSchedulingClass=idle",f"--property=RuntimeMaxSec={runtime}",
+          "--property=IOSchedulingClass=idle",
           "--setenv=PYTHONDONTWRITEBYTECODE=1"]
     if os.environ.get("SSH_AUTH_SOCK"):
         argv.append(f"--setenv=SSH_AUTH_SOCK={os.environ['SSH_AUTH_SOCK']}")
@@ -172,11 +164,11 @@ def cleanup(name):
 
 def main():
     stages=[
-        ("l0","llvm_stage.py",["--jobs","@jobs"],dict(memory=16,disk=80)),
+        ("l0","llvm_stage.py",["--jobs","@jobs"],dict(memory=16,disk=50)),
         ("l0-chromium","benchmark.py",["chromium","--cpus",1,"--rounds",5,"--variants","T3","L0"],dict(light=True,memory=8)),
         ("l0-tizen","benchmark.py",["tizen30","--cpus",1,"--rounds",5,"--variants","T3","L0"],dict(light=True,memory=8)),
         ("l0-gate","compare.py",["l0"],dict(light=True,memory=8)),
-        ("chromium-training","chromium_training.py",[],dict(light=True,memory=8,disk=34,cap_time=6*3600)),
+        ("chromium-training","chromium_training.py",[],dict(light=True,memory=8,disk=34)),
         ("g1","training.py",["g1","--jobs","@jobs"],dict(memory=16,disk=50)),
         ("g2-g3","training.py",["g2-g3"],dict(memory=10,disk=5)),
         ("g4-g5","training.py",["g4-g5","--jobs","@jobs"],dict(memory=16,disk=50)),
@@ -196,23 +188,20 @@ def main():
         if rm and not (evidence/f"{rm}-cleanup.json").is_file():
             cleanup(rm)
     before=sample()
-    hours=(END-now()).total_seconds()/3600
-    if before["free_bytes"]<FLOOR+128*GIB or hours<14:
+    if before["free_bytes"]<FLOOR+128*GIB:
         update("full-admission",status="SKIP",reason=
-               f"完整构建需要可用 168 GiB 和约 14 小时。复测可用 {before['free_bytes']} B，剩余 {hours:.1f} 小时",sample=before)
+               f"完整构建预计需 168 GiB 可用空间。复测仅 {before['free_bytes']} B",sample=before)
         return
     trial=read("E3-result.json")
-    if trial["close_candidate"] and hours>=17 and before["free_bytes"]>=FLOOR+148*GIB:
-        if not stage("l3-rpm","l3-rpm.py",[],memory=16,disk=80,cap_time=3*3600):
+    if trial["close_candidate"] and before["free_bytes"]>=FLOOR+148*GIB:
+        if not stage("l3-rpm","l3-rpm.py",[],memory=16,disk=80):
             update("full-variant",status="FALLBACK",reason="L3 RPM 构建受阻，使用 T3")
     elif trial["close_candidate"]:
-        update("full-variant",status="FALLBACK",reason="L3 RPM 的时间或额外磁盘余量不足，使用 T3")
-    update("full-admission",status="PASS",reason="完整构建达到初始容量和时限")
-    order=[("full-g1","G","01"),("full-t1","T","02")]
-    if hours>=29:
-        order.extend([("full-t2","T","03"),("full-g2","G","04")])
+        update("full-variant",status="FALLBACK",reason="L3 RPM 的额外磁盘余量不足，使用 T3")
+    update("full-admission",status="PASS",reason="完整构建达到初始容量准入")
+    order=[("full-g1","G","01"),("full-t1","T","02"),("full-t2","T","03"),("full-g2","G","04")]
     for name,variant,serial in order:
-        if not stage(name,"full-chromium.py",[variant,serial],memory=16,disk=128,cap_time=7*3600):
+        if not stage(name,"full-chromium.py",[variant,serial],memory=16,disk=128):
             return
 
 if __name__=="__main__":
@@ -220,11 +209,11 @@ if __name__=="__main__":
     if sys.argv[1:]==["--report-only"]:
         checkpoint()
     else:
-        if now()<START:
-            raise SystemExit(f"Scheduled window opens at {START.isoformat()}")
         with (work/"weekend.lock").open("w") as stream:
             fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            update("scheduler", status="RUNNING", started=now().isoformat())
+            state["scheduler"] = {"status":"RUNNING","started":now().isoformat(),
+                                  "unit":"llvm-opt-task240-weekend.service","deadline":None}
+            receipt("state.json",state)
             try:
                 main()
             except Exception as exc:
