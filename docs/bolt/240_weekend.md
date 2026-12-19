@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。E3 在 l0 未通过，完整构建未准入。
+实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。E3 在 chromium-training 未通过，完整构建未准入。
 
 ## 配置与预算
 
@@ -48,7 +48,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 
 ## Chromium 完整编译
 
-E3 在 l0 未通过，完整构建未准入。
+E3 在 chromium-training 未通过，完整构建未准入。
 
 两边使用相同 Unified-Dev Profile、Base-Dev 快照、x86_64、-j6 和独立 GBS 根。QB 的累计步长、整包墙钟与 40 TU 的进程 CPU 分别报告。
 
