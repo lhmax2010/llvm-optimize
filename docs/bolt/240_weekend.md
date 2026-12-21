@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。E3 完成后按实测余量进行 Chromium 完整编译。
+Chromium 单核 L3/G 配对 CPU 比值为 1.0423 [1.0383, 1.0456]，L3/L0 为 0.9615。 Chromium 整包成功完成 0 次。E3 完成后按实测余量进行 Chromium 完整编译。
 
 ## 配置与预算
 
@@ -30,7 +30,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Tizen 30 TU，单核 | PASS | 1899.0 |
 | Tizen 177 TU，七核 | PASS | 1556.3 |
 | Blink 单个 TU 的阶段跟踪 | PASS | 306.7 |
-| E3 基准汇总 | RUNNING | — |
+| E3 基准汇总 | PASS | 11.8 |
 
 G4 上次在创建 experiment-manifest 时缺少 build-l3 父目录，Ninja 尚未启动。G4 现在先创建父目录，再根据已通过的 G1 和 38 个 G2/G3 输入收据生成私有清单。 G3 profdata SHA256 为 7127a12f50dbde3635baf7990dd1c0284bd83b492c3705d2a3bd1c72deec6fe5，清单 SHA256 为 b6f72850327b3be491c6c26fc2604dc8ee541682838a77f7dbba6e6c4346befb。 [产物来源与摘要](../../tools/bolt/results/task240/g4-g5-manifest-handoff.json)
 
@@ -52,6 +52,14 @@ E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校
 | --- | ---: | --- |
 | chromium | 1.0011 | [0.9999, 1.0024] |
 | tizen30 | 1.0025 | [1.0014, 1.0035] |
+| chromium-dual-L3/G | 1.0402 | [1.0362, 1.0434] |
+| chromium-dual-L3/L0 | 0.9628 | [0.9609, 0.9648] |
+| chromium-single-L3/G | 1.0423 | [1.0383, 1.0456] |
+| chromium-single-L3/L0 | 0.9615 | [0.9595, 0.9637] |
+| tizen177-L3/L0 | 1.0143 | [1.0117, 1.0172] |
+| tizen30-L3/L0 | 1.0018 | [0.9995, 1.0040] |
+
+Tizen +1% 检查失败。
 
 | 套件 | 变体 | CPU 中位数（IQR），秒 | 墙钟中位数（IQR），秒 | 最大 RSS，MiB |
 | --- | --- | ---: | ---: | ---: |
@@ -92,6 +100,6 @@ E3 完成后按实测余量进行 Chromium 完整编译。
 
 ## 下一步
 
-先完成 E3 对照和各项门禁，再决定扩展训练集是否适合发布。
+下一项可固定输入，分别测 BOLT 原代码段布局和 Clang 版本差异。
 
 周末测试全部结束后，请把 governor 恢复为 powersave。
