@@ -29,7 +29,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 40 TU，双核 | PASS | 1840.8 |
 | Tizen 30 TU，单核 | PASS | 1899.0 |
 | Tizen 177 TU，七核 | PASS | 1556.3 |
-| Blink 单个 TU 的阶段跟踪 | 待运行 | — |
+| Blink 单个 TU 的阶段跟踪 | RUNNING | — |
 | E3 基准汇总 | 待运行 | — |
 
 G4 上次在创建 experiment-manifest 时缺少 build-l3 父目录，Ninja 尚未启动。G4 现在先创建父目录，再根据已通过的 G1 和 38 个 G2/G3 输入收据生成私有清单。 G3 profdata SHA256 为 7127a12f50dbde3635baf7990dd1c0284bd83b492c3705d2a3bd1c72deec6fe5，清单 SHA256 为 b6f72850327b3be491c6c26fc2604dc8ee541682838a77f7dbba6e6c4346befb。 [产物来源与摘要](../../tools/bolt/results/task240/g4-g5-manifest-handoff.json)
