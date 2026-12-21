@@ -23,7 +23,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 15 个训练输入 | PASS | 34.1 |
 | G1 插桩及 G1/G4 参数门禁 | PASS | 972.2 |
 | G2 计数器门禁与 G3 合并 | PASS | 287.3 |
-| G4 PGO 构建及 G5 重链接 | RUNNING | 4.6 |
+| G4 PGO 构建及 G5 重链接 | PASS | 1072.5 |
 | G6 BOLT 训练、G7 过期与 strip 门禁 | 待运行 | — |
 | Chromium 40 TU，单核 | 待运行 | — |
 | Chromium 40 TU，双核 | 待运行 | — |
