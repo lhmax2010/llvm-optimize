@@ -29,7 +29,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 40 TU，双核 | PASS | 1840.8 |
 | Tizen 30 TU，单核 | PASS | 1899.0 |
 | Tizen 177 TU，七核 | PASS | 1556.3 |
-| Blink 单个 TU 的阶段跟踪 | RUNNING | — |
+| Blink 单个 TU 的阶段跟踪 | PASS | 306.7 |
 | E3 基准汇总 | 待运行 | — |
 
 G4 上次在创建 experiment-manifest 时缺少 build-l3 父目录，Ninja 尚未启动。G4 现在先创建父目录，再根据已通过的 G1 和 38 个 G2/G3 输入收据生成私有清单。 G3 profdata SHA256 为 7127a12f50dbde3635baf7990dd1c0284bd83b492c3705d2a3bd1c72deec6fe5，清单 SHA256 为 b6f72850327b3be491c6c26fc2604dc8ee541682838a77f7dbba6e6c4346befb。 [产物来源与摘要](../../tools/bolt/results/task240/g4-g5-manifest-handoff.json)
@@ -71,6 +71,17 @@ E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校
 | tizen30-1core-T3-L0 | T3 | 59.45 (0.01) | 59.54 (0.05) | 707.6 |
 
 已完成的各轮次，开始和结束采样均为 performance。逐核频率和负载保存在原始数据中。
+
+| Blink 阶段 | 237 G | 237 T3 | 本轮 G | L0 | L3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ExecuteCompiler | 16.545 | 18.842 | 17.281 | 19.326 | 19.035 |
+| Frontend | 15.644 | 17.937 | 16.369 | 18.390 | 18.109 |
+| Backend | 0.799 | 0.810 | 0.831 | 0.832 | 0.823 |
+| ParseClass | 8.529 | 9.754 | 8.924 | 10.009 | 9.881 |
+| InstantiateClass | 5.506 | 6.317 | 5.736 | 6.478 | 6.355 |
+| InstantiateFunction | 6.961 | 8.196 | 7.189 | 8.369 | 8.281 |
+
+单位为秒。237 的 governor 为 powersave。
 
 ## Chromium 完整编译
 
