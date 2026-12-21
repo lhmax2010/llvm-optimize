@@ -60,7 +60,7 @@ L3b 基准使用的编译器、加载器、标准库、177/30 个 Tizen TU 和 4
 | `archive/task228/local/only-bolt/artifacts` | 221,376,512 | removed | 221,376,512 |
 
 已删除 62 项，硬链接合并 0 项。
-[逐项删除记录](../../tools/bolt/results/task242/deleted.jsonl) · [保留前](../../tools/bolt/results/task242/preserved-before.json)
+[逐项删除记录](../../tools/bolt/results/task242/deleted.jsonl) · [Git 合并结果](../../tools/bolt/results/task242/pack-results.json) · [保留前](../../tools/bolt/results/task242/preserved-before.json)
 
 ## Chromium 主目标的磁盘准入
 

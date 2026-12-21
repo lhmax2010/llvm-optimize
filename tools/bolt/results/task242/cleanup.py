@@ -242,32 +242,47 @@ def pack_plan():
 
 def consolidate_pack_copies(plan):
     trusted={}
-    records=[]
+    receipts=evidence/"pack-results.json"
+    records=read(receipts) if receipts.exists() else []
+    done={row["destination"] for row in records if "timed out" not in row["status"]}
+    for path in sorted(evidence.glob("fsck-*.txt")):
+        lines=path.read_text().splitlines()
+        if len(lines)>=2 and lines[1].startswith("exit "):
+            trusted[Path(lines[0])]=lines[1]=="exit 0"
     for row in plan:
-        with safety.open("a") as lease:
-            fcntl.flock(lease,fcntl.LOCK_EX)
-            dest=w/row["destination"]
-            kept=w/row["retained_copy"]
-            before=free()
-            status="preserved"
-            try:
-                if not dest.is_file() or not kept.is_file() or dest.samefile(kept):
-                    status="already consolidated or absent"
-                elif any(item in (dest,kept) for item in opened()):
-                    status="open"
-                else:
-                    for gitdir in {path.parents[2] for path in (dest,kept)}:
-                        if gitdir not in trusted:
+        if row["destination"] in done:
+            continue
+        dest=w/row["destination"]
+        kept=w/row["retained_copy"]
+        before=free()
+        status="preserved"
+        try:
+            if not dest.is_file() or not kept.is_file() or dest.samefile(kept):
+                status="already consolidated or absent"
+            else:
+                for gitdir in sorted({path.parents[2] for path in (dest,kept)}):
+                    if gitdir not in trusted:
+                        try:
                             result=sp.run([*git,"--git-dir",gitdir,"fsck","--connectivity-only","--no-dangling"],
-                                          capture_output=True,text=True,timeout=240)
-                            trusted[gitdir]=result.returncode==0
-                            (evidence/f"fsck-{len(trusted)}.txt").write_text(
-                                f"{gitdir}\nexit {result.returncode}\n{result.stdout}{result.stderr}")
-                    if not all(trusted[path.parents[2]] for path in (dest,kept)):
-                        status="fsck did not verify both repositories"
-                    elif sha(dest)!=row["sha256"] or sha(kept)!=row["sha256"]:
-                        status="pack SHA256 differs"
-                    else:
+                                          capture_output=True,text=True,timeout=360)
+                            code,output=result.returncode,result.stdout+result.stderr
+                        except sp.TimeoutExpired:
+                            code,output=124,"Connectivity check timed out after 360 seconds.\n"
+                        trusted[gitdir]=code==0
+                        (evidence/f"fsck-{len(trusted)}.txt").write_text(
+                            f"{gitdir}\nexit {code}\n"+ "\n".join(line.rstrip() for line in output.splitlines())+"\n")
+                original=[(p.stat().st_ino,p.stat().st_size,p.stat().st_mtime_ns) for p in (dest,kept)]
+                if not all(trusted[path.parents[2]] for path in (dest,kept)):
+                    status="fsck did not verify both repositories"
+                elif sha(dest)!=row["sha256"] or sha(kept)!=row["sha256"]:
+                    status="pack SHA256 differs"
+                else:
+                    with safety.open("a") as lease:
+                        fcntl.flock(lease,fcntl.LOCK_EX)
+                        current=[(p.stat().st_ino,p.stat().st_size,p.stat().st_mtime_ns) for p in (dest,kept)]
+                        if original!=current or any(item in (dest,kept) for item in opened()):
+                            raise OSError("pack changed or was opened during verification")
+                        before=free()
                         temp=dest.with_name(dest.name+".task242-link")
                         try:
                             os.link(kept,temp)
@@ -276,11 +291,12 @@ def consolidate_pack_copies(plan):
                             if temp.exists() and temp.samefile(kept):
                                 temp.unlink()
                         status="hardlinked"
-            except (OSError,sp.SubprocessError) as error:
-                status=f"preserved after {error}"
-            records.append({**row,"status":status,"before":before,"after":free()})
-            write(evidence/"pack-results.json",records)
-            print(status,row["destination"],records[-1]["after"]-before,flush=True)
+        except (OSError,sp.SubprocessError) as error:
+            status=f"preserved after {error}"
+        records=[old for old in records if old["destination"]!=row["destination"]]
+        records.append({**row,"status":status,"before":before,"after":free()})
+        write(receipts,records)
+        print(status,row["destination"],records[-1]["after"]-before,flush=True)
 
 
 def mounts():
@@ -365,10 +381,16 @@ def main():
         raise ValueError("Usage: cleanup.py plan|execute")
     before_deletion()
     initial=read(evidence/"df-before.json")
-    with safety.open("a") as lease:
-        fcntl.flock(lease,fcntl.LOCK_EX)
-        first=pins(items)
-        write(evidence/"preserved-before.json",first)
+    baseline=evidence/"preserved-before.json"
+    if baseline.is_file():
+        first=read(baseline)
+        if set(first)!=set(items):
+            raise ValueError("Preserved file set changed since the execution checkpoint")
+    else:
+        with safety.open("a") as lease:
+            fcntl.flock(lease,fcntl.LOCK_EX)
+            first=pins(items)
+            write(baseline,first)
     deletion(read(evidence/"delete-plan.json"),items)
     consolidate_pack_copies(read(evidence/"pack-plan.json"))
     with safety.open("a") as lease:
