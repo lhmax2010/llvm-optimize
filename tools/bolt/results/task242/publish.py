@@ -25,7 +25,10 @@ elif deleted:
     available=deleted[-1]["after"]
     headline=(f"目录和缓存清理前 /home 可用 {initial['free']:,} B，该阶段结束后可用 "
               f"{available:,} B，增加 {available-initial['free']:,} B。"
-              "重复 Git 文件核对和保留资产复验仍在运行。")
+              "重复 Git 文件核对仍在运行。")
+    if (evidence/"direct-verification.json").is_file():
+        proof=read(evidence/"direct-verification.json")
+        headline+=f"该阶段结束后复核了 {proof['asset_count']:,} 项保留资产，SHA256 均一致。"
 else:
     headline=(f"清理前 /home 可用 {initial['free']:,} B。"
               f"登记 {len(plan)} 项可删内容和 {len(packs)} 对重复 Git 文件。"
@@ -68,7 +71,8 @@ if final or deleted:
            f"硬链接合并 {sum(row['status']=='hardlinked' for row in packed)} 项。"]
     links=[f"[{label}](../../tools/bolt/results/task242/{file})"
            for label,file in (("逐项删除记录","deleted.jsonl"),("Git 合并结果","pack-results.json"),
-                              ("保留前","preserved-before.json"),("保留后","preserved-after.json"))
+                              ("保留前","preserved-before.json"),("目录清理后","preserved-after-direct.json"),
+                              ("全部清理后","preserved-after.json"))
            if (evidence/file).is_file()]
     if links:
         text += [" · ".join(links)]

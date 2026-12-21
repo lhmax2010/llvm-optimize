@@ -1,6 +1,6 @@
 # 242 工作区深度清理
 
-目录和缓存清理前 /home 可用 93,697,658,880 B，该阶段结束后可用 139,673,964,544 B，增加 45,976,305,664 B。重复 Git 文件核对和保留资产复验仍在运行。
+目录和缓存清理前 /home 可用 93,697,658,880 B，该阶段结束后可用 139,673,964,544 B，增加 45,976,305,664 B。重复 Git 文件核对仍在运行。该阶段结束后复核了 3,222 项保留资产，SHA256 均一致。
 
 ## 保护范围
 
@@ -60,7 +60,7 @@ L3b 基准使用的编译器、加载器、标准库、177/30 个 Tizen TU 和 4
 | `archive/task228/local/only-bolt/artifacts` | 221,376,512 | removed | 221,376,512 |
 
 已删除 62 项，硬链接合并 0 项。
-[逐项删除记录](../../tools/bolt/results/task242/deleted.jsonl) · [Git 合并结果](../../tools/bolt/results/task242/pack-results.json) · [保留前](../../tools/bolt/results/task242/preserved-before.json)
+[逐项删除记录](../../tools/bolt/results/task242/deleted.jsonl) · [Git 合并结果](../../tools/bolt/results/task242/pack-results.json) · [保留前](../../tools/bolt/results/task242/preserved-before.json) · [目录清理后](../../tools/bolt/results/task242/preserved-after-direct.json)
 
 ## Chromium 主目标的磁盘准入
 
