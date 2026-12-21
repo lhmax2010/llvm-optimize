@@ -32,6 +32,14 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Blink 单个 TU 的阶段跟踪 | 待运行 | — |
 | E3 基准汇总 | 待运行 | — |
 
+12 月 20 日续跑复用 L0，核对 15 份训练 .ii 和 40 份留出 .ii 的摘要、源路径和对象路径后，从 G1 接续。 [训练输入核对](../../tools/bolt/results/task240/chromium-training-verification.json)
+
+Chromium 稀疏检出保留 13 项有本地变动的路径，作为清理警告记录。 [清理记录](../../tools/bolt/results/task240/chromium-training-cleanup.json)
+
+G4 PGO 构建及 G5 重链接（FAIL） `FileNotFoundError: [Errno 2] No such file or directory: '/home/linhao/Toolchain/development/llvm-optimize/archive/task240/local/llvm-source/build-l3/experiment-manifest'`。
+
+共享时段的 E3 每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。12 月 21 日 08:00 PST 起按共享主机处理，白天未达标时等待至 20:00 PST。
+
 | 语料与对比 | 配对 CPU 比值 | 95% CI |
 | --- | ---: | --- |
 | chromium | 1.0011 | [0.9999, 1.0024] |
