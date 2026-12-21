@@ -96,7 +96,7 @@ def score():
     available={label:row for label,row in found.items() if row.get("tizen177",2)<=1.01
                and isinstance(row.get("chromium-single"),float)}
     recommendation=min(available,key=lambda x:available[x]["chromium-single"],default=None)
-    save("scores.json",{"variants":found,"recommended":recommendation})
+    save("benchmark-scores.json",{"variants":found,"recommended":recommendation})
 
 
 if __name__=="__main__":

@@ -30,10 +30,11 @@ def update(stage, **data):
     save("state.json", state)
 
 
-def render():
+def render(active_state=None):
+    current = state if active_state is None else active_state
     cleanup = read(evidence, "cleanup.json")
     release = max(0, cleanup["after_bytes"] - cleanup["before_bytes"])
-    rows = [(name, data) for name, data in state.items() if name != "pipeline"]
+    rows = [(name, data) for name, data in current.items() if name != "pipeline"]
     failure = next((f"{name} 在门禁处停止，{row.get('reason','见证据日志')}"
                     for name, row in rows if row["status"] == "FAIL"), None)
     if failure:
@@ -42,11 +43,11 @@ def render():
         running = next((name for name, data in reversed(rows) if data["status"] in ("RUNNING", "WAIT")), None)
         line = (f"{running} 正在执行或等待资源。暂无新增基准结论。" if running else
                 "已准备 E5。暂无新增基准结论。")
-    scored = evidence/"scores.json"
+    scored = evidence/"benchmark-scores.json"
     if scored.is_file():
-        data = read(evidence,"scores.json")
-        if data.get("recommended"):
-            line = f"当前满足 Tizen +1% 限制且 Chromium 最接近 G 的候选为 {data['recommended']}。"
+        scores = read(evidence,"benchmark-scores.json")
+        if scores.get("recommended"):
+            line = f"当前满足 Tizen +1% 限制且 Chromium 最接近 G 的候选为 {scores['recommended']}。"
         elif not failure:
             line = "已测候选暂未满足联合目标。"
     text = ["# 241 Chromium 剩余差距与 Tizen 回退", "", line, "",
@@ -94,9 +95,25 @@ def render():
     if scored.is_file():
         text += ["", "| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 177 对 L0 |",
                  "| --- | ---: | ---: | ---: |"]
-        for name, row in data["variants"].items():
+        for name, row in scores["variants"].items():
             text.append(f"| {name} | {row.get('chromium-single','待测')} | "
                         f"{row.get('chromium-dual','待测')} | {row.get('tizen177','待测')} |")
+    optional=evidence/"full-build-admission.json"
+    if optional.is_file():
+        result=read(evidence,optional.name)
+        text+=["", result["reason"]+"。"]
+    policy=evidence/"E3b-policy.json"
+    if policy.is_file():
+        result=read(evidence,policy.name)
+        text+=["", "L4 用 23 个 Tizen 输入和 40 个 Chromium 输入。"
+                   "L5 将每个 Tizen 输入重复一次，使每个输入权重翻倍，同时维持语料、参数和顺序可追溯。"
+                   +("两组均保留发布参数对照，同时测 E5 参数版本。" if result["also_e5_options"]
+                     else "E5 的 Chromium CPU 置信区间未证明收益，L4 和 L5 均使用发布参数。")
+                   +" [实验策略](../../tools/bolt/results/task241/E3b-policy.json)"]
+    if (evidence/"L3b-objects.json").is_file():
+        proof=read(evidence,"L3b-objects.json")
+        text+=["",f"L3b 与 L3 的对象文件核对为 {proof['status']}，检查了 {len(proof['samples'])} 个 TU。"
+                   " [逐项摘要](../../tools/bolt/results/task241/L3b-objects.json)"]
     text += ["","推荐候选必须先通过门禁且 Tizen 177 TU 的回退不超过 1%。"
                "达到条件后再刷新 T/D 两对 profile、复验产品门禁、运行 QB 并提交新 llvm 变更。"
                "本次实验和构建均留在本地。", ""]
