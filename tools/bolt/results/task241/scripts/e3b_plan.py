@@ -40,8 +40,11 @@ def run_e3b(stage,publish):
     live["render"]=functools.partial(render,live["state"])
     scores=read(evidence,"benchmark-scores.json")
     effect=scores["variants"]["L3b"]["pairs"]["chromium-single"]["L3b/L3"]
-    also_e5=effect["ci95"][1]<1.0
+    layout=read(evidence,"L3b-rewrite.json")
+    size_reduction=1-layout["bytes"]/layout["L3_bytes"]
+    also_e5=effect["ci95"][1]<1.0 or size_reduction>0
     save("E3b-policy.json",{"also_e5_options":also_e5,"E5_effect":effect,
+                           "E5_size_reduction":size_reduction,
                            "L4":{"Tizen":23,"Chromium":40},
                            "L5":{"Tizen":46,"Chromium":40,"weighting":"each frozen Tizen TU compiled twice sequentially"}})
     publish()

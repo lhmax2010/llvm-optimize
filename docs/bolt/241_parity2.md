@@ -8,7 +8,7 @@ L3b 体积减小 41.97%，通过 stale、strip、两版 patchelf PHDR 和 70 个
 
 清理前可用 92,926,291,968 B，清理后 94,866,694,144 B，差值 1,940,402,176 B。只清理 240 的 G1 和两棵 Clang 构建目录。清理前通过摘要固定了 L0、L3、G、L3 的 BOLT 前 ELF、原始 profdata、fdata 和清单。收据、基准输入与 240 的 E3 证据仍在原处。暂停了 240 自己的整包磁盘等待单元，保证单重任务。 [清理](../../tools/bolt/results/task241/cleanup.json) · [保留资产](../../tools/bolt/results/task241/preserved.json)
 
-E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。整包预算含看门狗余量为 180,388,626,432 B，按当前 93,805,842,432 B 可用计仍差 86,582,784,000 B。239 另列约 17.70 GB 调试 RPM、9.03 GB 重复 Git pack 或索引副本、12.96 GB 其他属主 GBS 构建根。这三项未清理。 [239 清理记录](239_cleanup.md)
+E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。整包预算含看门狗余量为 180,388,626,432 B，按当前 93,807,386,624 B 可用计仍差 86,581,239,808 B。239 另列约 17.70 GB 调试 RPM、9.03 GB 重复 Git pack 或索引副本、12.96 GB 其他属主 GBS 构建根。这三项未清理。 [239 清理记录](239_cleanup.md)
 
 ## E5
 
@@ -27,12 +27,16 @@ E5 保留 1 worker 和 5% stale 门槛。E3 原 llvm-bolt 已由任务 240 清�
 
 L3b 大小为 129,980,760 B，L3 为 223,987,376 B。stale R 为 0.004608%，S/N 为 0.000000%。strip 加载等价通过。 [BOLT 与 strip 核对](../../tools/bolt/results/task241/L3b-rewrite.json)
 
+原代码保留节 `.bolt.org.text` 从 81,011,006 B 降至 1,979,200 B。 [L3 节清单](../../tools/bolt/results/task241/L3-sections.txt) · [L3b 节清单](../../tools/bolt/results/task241/L3b-sections.txt)
+
 - patchelf 0.16.1-1.13，通过。ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task241/local/e5/L3b-legacy.accel: PT_PHDR p_vaddr 0x40
 - patchelf 0.16.1-2.2，通过。ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task241/local/e5/L3b-fixed.accel: PT_PHDR p_vaddr 0x40
 
 [PHDR 证据](../../tools/bolt/results/task241/L3b-phdr.json)
 
 同一重放工具使用发布参数可逐字节重现 L3。 [对照摘要](../../tools/bolt/results/task241/same-tool-control.json)
+
+优先完成 L3b 和 L4/L5 的正式测量。使用 Google 训练输入的 L3c 尚未运行。
 
 ## E3b 与阶段记录
 

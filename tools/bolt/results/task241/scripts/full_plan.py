@@ -19,6 +19,19 @@ out="out.chrome.tz_v11.0.standard.x86_64"
 cpus=list(range(1,8))
 
 
+def parse_timing(timing):
+    compile_line=next(line for line in timing.splitlines() if line.startswith("TYPE COMPILE_O"))
+    result={key:int(value) for key,value in re.findall(r"(\w+)=(\d+)",compile_line)}
+    required={"libchromium-impl.so":"main_library_ms","chrome_tizen":"browser_link_ms"}
+    for line in timing.splitlines():
+        if not line.startswith(("TOP_LINK ","REQUIRED_LINK ")):
+            continue
+        path=Path(json.loads(line.partition(" output=")[2])).name
+        if path in required:
+            result[required[path]]=int(re.search(r"\bduration_ms=(\d+)",line)[1])
+    return result
+
+
 def build(variant,label,serial):
     # Both variants use the same verified dependency inventory and launch
     # from separate trees. T alone replaces the system Clang executable.
@@ -94,8 +107,7 @@ def run_full(stage,publish,choice):
     result={}
     for variant,serial in runs:
         timing=(evidence/f"full-{serial}-{variant}-timing.txt").read_text()
-        compile_line=next(line for line in timing.splitlines() if line.startswith("TYPE COMPILE_O"))
-        parsed={key:int(val) for key,val in re.findall(r"(\w+)=(\d+)",compile_line)}
+        parsed=parse_timing(timing)
         result.setdefault(variant,[]).append({**parsed,"serial":serial,
             "wall_seconds":json.loads((evidence/f"full-{serial}-{variant}.json").read_text())["elapsed_seconds"]})
     save("full-comparison.json",result)

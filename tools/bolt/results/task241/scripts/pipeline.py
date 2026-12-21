@@ -37,6 +37,9 @@ def render(active_state=None):
     rows = [(name, data) for name, data in current.items() if name != "pipeline"]
     failure = next((f"{name} 在门禁处停止，{row.get('reason','见证据日志')}"
                     for name, row in rows if row["status"] == "FAIL"), None)
+    pipeline_state = current.get("pipeline", {})
+    if not failure and pipeline_state.get("status") == "FAIL":
+        failure = f"流程在阶段交接处停止，{pipeline_state.get('reason','见证据日志')}"
     if failure:
         line = failure + "。目前暂无可推荐的 241 候选。"
     else:
@@ -51,7 +54,7 @@ def render(active_state=None):
     scored = evidence/"benchmark-scores.json"
     if scored.is_file():
         scores = read(evidence,"benchmark-scores.json")
-        if scores.get("recommended"):
+        if scores.get("recommended") and not failure:
             line = f"当前满足 Tizen +1% 限制且 Chromium 最接近 G 的候选为 {scores['recommended']}。"
         elif not failure:
             line = "已测候选暂未满足联合目标。"
@@ -88,6 +91,9 @@ def render(active_state=None):
         text += [f"L3b 大小为 {doc['bytes']:,} B，L3 为 {doc['L3_bytes']:,} B。stale R 为 {100*c['R']:.6f}%，"
                  f"S/N 为 {100*c['S_over_N']:.6f}%。strip 加载等价通过。"
                  " [BOLT 与 strip 核对](../../tools/bolt/results/task241/L3b-rewrite.json)", ""]
+        text += ["原代码保留节 `.bolt.org.text` 从 81,011,006 B 降至 1,979,200 B。"
+                 " [L3 节清单](../../tools/bolt/results/task241/L3-sections.txt) ·"
+                 " [L3b 节清单](../../tools/bolt/results/task241/L3b-sections.txt)", ""]
     if (evidence/"L3b-phdr.json").is_file():
         for row in read(evidence,"L3b-phdr.json"):
             text += [f"- patchelf {row['rpm_release']}，{'通过' if row['pass'] else '失败'}。"
@@ -98,17 +104,30 @@ def render(active_state=None):
         if control["bitwise_control_match"]:
             text += ["同一重放工具使用发布参数可逐字节重现 L3。"
                      " [对照摘要](../../tools/bolt/results/task241/same-tool-control.json)", ""]
+    text += ["优先完成 L3b 和 L4/L5 的正式测量。使用 Google 训练输入的 L3c 尚未运行。", ""]
     text += ["## E3b 与阶段记录", "",
              "| 阶段 | 状态 | 秒数 |", "| --- | --- | ---: |"]
     for name, data in rows:
         text.append(f"| {name} | {data['status']} | {data.get('seconds',0):.1f} |")
     if scored.is_file():
-        text += ["", "| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 30 对 L0 | Tizen 177 对 L0 |",
-                 "| --- | ---: | ---: | ---: | ---: |"]
+        text += ["", "| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 30 对 L0 | Tizen 177 对 L0 | Clang 字节数 |",
+                 "| --- | ---: | ---: | ---: | ---: | ---: |"]
         for name, row in scores["variants"].items():
             values = [row.get(key) for key in ("chromium-single","chromium-dual","tizen30","tizen177")]
-            text.append(f"| {name} | " + " | ".join(f"{value:.4f}" if isinstance(value,(float,int)) else "未测" for value in values)+" |")
+            size = f"{row['bytes']:,}" if "bytes" in row else "未核"
+            text.append(f"| {name} | " + " | ".join(f"{value:.4f}" if isinstance(value,(float,int)) else "未测" for value in values)
+                        + f" | {size} |")
         text += ["", " [配对比值与置信区间](../../tools/bolt/results/task241/benchmark-scores.json)"]
+        comparisons=[(label,suite,name,values)
+                     for label, row in scores["variants"].items()
+                     for suite, group in row.get("pairs",{}).items()
+                     for name, values in group.items() if name.startswith(label+"/")]
+        if comparisons:
+            text += ["", "| 测试集 | 配对 CPU 比值 | 几何平均 | 95% CI |",
+                     "| --- | --- | ---: | --- |"]
+            for _, suite, name, result in comparisons:
+                low,high=result["ci95"]
+                text.append(f"| {suite} | {name} | {result['geomean']:.4f} | [{low:.4f}, {high:.4f}] |")
         choice=scores.get("recommended")
         if choice:
             training={"L3b":"23 个 Tizen TU 与 15 个 Chromium TU",
@@ -127,7 +146,12 @@ def render(active_state=None):
         timings=read(evidence,full.name)
         import statistics
         text+=["","| Chromium 完整构建指标 | T/G |","| --- | ---: |"]
-        for key,label in (("total_ms",".o 累计"),("coverage_ms",".o 覆盖"),("wall_seconds","GN 与 Ninja 总墙钟")):
+        for key,label in (("total_ms",".o 累计"),("coverage_ms",".o 覆盖"),
+                          ("main_library_ms","libchromium-impl.so 链接"),("browser_link_ms","chrome_tizen 链接"),
+                          ("wall_seconds","GN 与 Ninja 总墙钟")):
+            if not all(key in row for group in timings.values() for row in group):
+                text.append(f"| {label} | 未取得 |")
+                continue
             t=statistics.median(row[key] for row in timings["T"])
             g=statistics.median(row[key] for row in timings["G"])
             if g:
@@ -137,8 +161,8 @@ def render(active_state=None):
         result=read(evidence,policy.name)
         text+=["", "L4 用 23 个 Tizen 输入和 40 个 Chromium 输入。"
                    "L5 将每个 Tizen 输入重复一次，使每个输入权重翻倍，同时维持语料、参数和顺序可追溯。"
-                   +("两组均保留发布参数对照，同时测 E5 参数版本。" if result["also_e5_options"]
-                     else "E5 的 Chromium CPU 置信区间未证明收益，L4 和 L5 均使用发布参数。")
+                   +("E5 已缩小产品体积，两组均保留发布参数对照并测 E5 参数版本。"
+                     if result["also_e5_options"] else "E5 未观察到体积或 Chromium CPU 收益，两组均使用发布参数。")
                    +" [实验策略](../../tools/bolt/results/task241/E3b-policy.json)"]
     if (evidence/"L3b-objects.json").is_file():
         proof=read(evidence,"L3b-objects.json")

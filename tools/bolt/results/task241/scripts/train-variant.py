@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 from common import evidence, keep, old, prior, read, save, sha, work
@@ -19,6 +20,32 @@ base.evidence = evidence
 base.receipt = save
 
 import llvm_stage as build
+
+run_build = build.command
+
+
+def build_with_diagnostics(directory, label, *argv, output=None):
+    log = work / f"{directory.name}-{label}.log"
+    try:
+        return run_build(directory, label, *argv, output=output)
+    except subprocess.CalledProcessError as error:
+        if log.is_file():
+            try:
+                lines = log.read_text(errors="replace").splitlines()
+                first_error = next((line for line in lines if "error:" in line.lower()), "")
+                save(f"{directory.name}-{label}-failure.json", {
+                    "argv": list(map(str, argv)), "returncode": error.returncode,
+                    "log": str(log), "sha256": sha(log),
+                    "first_error": first_error, "tail": lines[-80:],
+                })
+            except OSError as archive_error:
+                print(f"Diagnostic archive warning: {archive_error}", file=sys.stderr, flush=True)
+            else:
+                raise RuntimeError(f"{directory.name}/{label}: {first_error or lines[-1:] or error}") from error
+        raise
+
+
+build.command = build_with_diagnostics
 import training as flow
 
 
