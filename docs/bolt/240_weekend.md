@@ -28,7 +28,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 40 TU，单核 | PASS | 2835.9 |
 | Chromium 40 TU，双核 | PASS | 1840.8 |
 | Tizen 30 TU，单核 | PASS | 1899.0 |
-| Tizen 177 TU，七核 | RUNNING | — |
+| Tizen 177 TU，七核 | PASS | 1556.3 |
 | Blink 单个 TU 的阶段跟踪 | 待运行 | — |
 | E3 基准汇总 | 待运行 | — |
 
@@ -44,8 +44,9 @@ Chromium 稀疏检出保留 13 项有本地变动的路径，作为清理警告�
 
 E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。未达标时等待 15 分钟再试。选定 P 核发现 glibc 探测时，不接受该轮，记录后复测。
 
-已记录 1 次选定核心上的 glibc 探测活动。
+已记录 2 次选定核心上的 glibc 探测活动。
 - chromium-1core-G-L0-L3，glibc_before，P 核 [1]。 [准入原文](../../tools/bolt/results/task240/chromium-1core-G-L0-L3/calibration/rejected-round-1-1797836314686676910.json)
+- tizen177-7core-L0-L3，glibc_after，P 核 [1]。 [准入原文](../../tools/bolt/results/task240/tizen177-7core-L0-L3/calibration/rejected-round-7-1797842674191629334.json)
 
 | 语料与对比 | 配对 CPU 比值 | 95% CI |
 | --- | ---: | --- |
@@ -62,6 +63,8 @@ E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校
 | chromium-2core-G-L0-L3 | G | 91.60 (0.09) | 49.87 (0.05) | 2935.7 |
 | chromium-2core-G-L0-L3 | L0 | 99.13 (0.08) | 53.91 (0.09) | 2964.9 |
 | chromium-2core-G-L0-L3 | L3 | 95.46 (0.06) | 51.93 (0.02) | 2926.3 |
+| tizen177-7core-L0-L3 | L0 | 79.98 (0.54) | 21.74 (0.11) | 707.5 |
+| tizen177-7core-L0-L3 | L3 | 80.12 (1.66) | 21.73 (0.47) | 688.6 |
 | tizen30-1core-L0-L3 | L0 | 59.45 (1.25) | 59.53 (1.24) | 707.5 |
 | tizen30-1core-L0-L3 | L3 | 60.12 (0.67) | 60.19 (0.67) | 688.4 |
 | tizen30-1core-T3-L0 | L0 | 59.44 (0.03) | 59.51 (0.03) | 692.4 |
