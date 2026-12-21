@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。Chromium 整包编译顺延到下一个专用时段。
+实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。Chromium 整包编译顺延到下一个专用时段。
 
 ## 配置与预算
 
@@ -23,7 +23,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 15 个训练输入 | PASS | 34.1 |
 | G1 插桩及 G1/G4 参数门禁 | PASS | 972.2 |
 | G2 计数器门禁与 G3 合并 | PASS | 287.3 |
-| G4 PGO 构建及 G5 重链接 | RUNNING | — |
+| G4 PGO 构建及 G5 重链接 | FAIL | [4.6](../../tools/bolt/results/task240/g4-g5.service.log.gz) |
 | G6 BOLT 训练、G7 过期与 strip 门禁 | 待运行 | — |
 | Chromium 40 TU，单核 | 待运行 | — |
 | Chromium 40 TU，双核 | 待运行 | — |
