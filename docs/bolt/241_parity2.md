@@ -1,6 +1,6 @@
 # 241 Chromium 剩余差距与 Tizen 回退
 
-已准备 E5。暂无新增基准结论。
+当前满足 Tizen +1% 限制且 Chromium 最接近 G 的候选为 L3b。 Chromium 单核和 Tizen 177 TU 的配对 CPU 比值及 Clang 体积为L0 对 G 1.0841，对 L0 1.0000，221,382,048 B；L3 对 G 1.0423，对 L0 1.0143，223,987,376 B；L3b 对 G 1.0252，对 L0 0.9756，129,980,760 B。
 
 240 的单核 Chromium L3/G 为 1.0423，L3/L0 为 0.9615，Tizen 177 TU 的 L3/L0 为 1.014。续用 229 的 3% CPU、5% 墙钟和 10% P 核空闲忙碌比例准入。观察到选定核的 glibc 探测则重新等待。
 
@@ -8,7 +8,7 @@
 
 清理前可用 92,926,291,968 B，清理后 94,866,694,144 B，差值 1,940,402,176 B。只清理 240 的 G1 和两棵 Clang 构建目录。清理前通过摘要固定了 L0、L3、G、L3 的 BOLT 前 ELF、原始 profdata、fdata 和清单。收据、基准输入与 240 的 E3 证据仍在原处。暂停了 240 自己的整包磁盘等待单元，保证单重任务。 [清理](../../tools/bolt/results/task241/cleanup.json) · [保留资产](../../tools/bolt/results/task241/preserved.json)
 
-E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。整包预算含看门狗余量为 180,388,626,432 B，按当前 142,978,138,112 B 可用计仍差 37,410,488,320 B。239 另列约 17.70 GB 调试 RPM、9.03 GB 重复 Git pack 或索引副本、12.96 GB 其他属主 GBS 构建根。这三项未清理。 [239 清理记录](239_cleanup.md)
+E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。精简 Chromium 构建估计峰值为 88 GiB，另保留 40 GiB 看门狗空间，总准入 137,438,953,472 B。当前可用 142,978,043,904 B，离准入线差 0 B。 [续清理记录](242_cleanup.md)
 
 ## E5
 
@@ -27,10 +27,16 @@ E5 保留 1 worker 和 5% stale 门槛。E3 原 llvm-bolt 已由任务 240 清�
 
 L3b 大小为 129,980,760 B，L3 为 223,987,376 B。stale R 为 0.004608%，S/N 为 0.000000%。strip 加载等价通过。 [BOLT 与 strip 核对](../../tools/bolt/results/task241/L3b-rewrite.json)
 
+原代码保留节 `.bolt.org.text` 从 81,011,006 B 降至 1,979,200 B。 [L3 节清单](../../tools/bolt/results/task241/L3-sections.txt) · [L3b 节清单](../../tools/bolt/results/task241/L3b-sections.txt)
+
 - patchelf 0.16.1-1.13，通过。ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task241/local/e5/L3b-legacy.accel: PT_PHDR p_vaddr 0x40
 - patchelf 0.16.1-2.2，通过。ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task241/local/e5/L3b-fixed.accel: PT_PHDR p_vaddr 0x40
 
 [PHDR 证据](../../tools/bolt/results/task241/L3b-phdr.json)
+
+同一重放工具使用发布参数可逐字节重现 L3。 [对照摘要](../../tools/bolt/results/task241/same-tool-control.json)
+
+优先完成 L3b 和 L4/L5 的正式测量。使用 Google 训练输入的 L3c 尚未运行。
 
 ## E3b 与阶段记录
 
@@ -42,5 +48,30 @@ L3b 大小为 129,980,760 B，L3 为 223,987,376 B。stale R 为 0.004608%，S/N
 | e5-tizen30 | PASS | 2257.9 |
 | e5-tizen177 | PASS | 3750.3 |
 | e5-score | PASS | 4.6 |
+
+| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 30 对 L0 | Tizen 177 对 L0 | Clang 字节数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| L0 | 1.0841 | 1.0802 | 1.0000 | 1.0000 | 221,382,048 |
+| L3 | 1.0423 | 1.0402 | 1.0018 | 1.0143 | 223,987,376 |
+| L3b | 1.0252 | 未测 | 0.9926 | 0.9756 | 129,980,760 |
+
+ [配对比值与置信区间](../../tools/bolt/results/task241/benchmark-scores.json)
+
+| 测试集 | 配对 CPU 比值 | 几何平均 | 95% CI |
+| --- | --- | ---: | --- |
+| chromium-single | L3b/G | 1.0252 | [1.0202, 1.0297] |
+| chromium-single | L3b/L3 | 0.9849 | [0.9829, 0.9869] |
+| tizen177 | L3b/L0 | 0.9756 | [0.9718, 0.9793] |
+| tizen177 | L3b/L3 | 0.9859 | [0.9835, 0.9882] |
+| tizen30 | L3b/L0 | 0.9926 | [0.9910, 0.9943] |
+| tizen30 | L3b/L3 | 0.9941 | [0.9928, 0.9954] |
+
+推荐 L3b。相对发布训练流程使用 23 个 Tizen TU 与 15 个 Chromium TU。函数排序从 cdsort 改为 hfsort+，启用 icf=1 和 use-gnu-stack。保留资源限额及 stale 门禁。
+
+Chromium 整包对比采用同一 Base-Dev 私有根和 QB 的 GN 参数。两个变体都加 `symbol_level=0`，只请求 `chrome_tizen` 主目标及其依赖，省去其他独立目标、RPM 打包及 debuginfo 处理。结果对应编译与链接阶段。
+
+L4 用 23 个 Tizen 输入和 40 个 Chromium 输入。L5 将每个 Tizen 输入重复一次，使每个输入权重翻倍，同时维持语料、参数和顺序可追溯。E5 已缩小产品体积，两组均保留发布参数对照并测 E5 参数版本。 [实验策略](../../tools/bolt/results/task241/E3b-policy.json)
+
+L3b 与 L3 的对象文件核对为 PASS，检查了 70 个 TU。 [逐项摘要](../../tools/bolt/results/task241/L3b-objects.json)
 
 推荐候选必须先通过门禁且 Tizen 177 TU 的回退不超过 1%。达到条件后再刷新 T/D 两对 profile、复验产品门禁、运行 QB 并提交新 llvm 变更。本次实验和构建均留在本地。
