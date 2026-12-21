@@ -1,5 +1,6 @@
 """Use the task 240 paired benchmark and 229 admission with task 241 candidates."""
 from pathlib import Path
+import fcntl
 import json
 import sys
 
@@ -73,7 +74,22 @@ def time_suite(suite, mode, label):
     for rnd in range(-1,rounds):
         i=rnd % len(variants)
         order=variants[i:]+variants[:i]
-        measured, calibration=bench.run_controlled_round(rows,cpus,rnd,order,variants,hashes,prefix,calibration)
+        with (work/"benchmark-disk.lock").open("a") as lease:
+            fcntl.flock(lease,fcntl.LOCK_EX)
+            wait=bench.noise_wait
+
+            def wait_without_lease(begin):
+                fcntl.flock(lease,fcntl.LOCK_UN)
+                try:
+                    wait(begin)
+                finally:
+                    fcntl.flock(lease,fcntl.LOCK_EX)
+
+            bench.noise_wait=wait_without_lease
+            try:
+                measured, calibration=bench.run_controlled_round(rows,cpus,rnd,order,variants,hashes,prefix,calibration)
+            finally:
+                bench.noise_wait=wait
         for value in measured:
             if value["identities"]!=hashes or value["affinity"]!=cpus:
                 raise ValueError(f"Resumed benchmark identity differs in {prefix} round {rnd}")

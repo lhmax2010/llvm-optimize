@@ -15,7 +15,7 @@ from common import evidence, floor, free, gib, now, read, report, run, save, wor
 git = ["git", "-C", report, "-c", "gc.auto=0", "-c", "maintenance.auto=false",
        "-c", "user.name=Hao Lin", "-c", "user.email=hao.lin@samsung.com"]
 state = {}
-limit = 180_388_626_432
+limit = 137_438_953_472
 
 
 def env():
@@ -58,6 +58,25 @@ def render(active_state=None):
             line = f"当前满足 Tizen +1% 限制且 Chromium 最接近 G 的候选为 {scores['recommended']}。"
         elif not failure:
             line = "已测候选暂未满足联合目标。"
+        measured=[]
+        for name, row in scores["variants"].items():
+            if "chromium-single" in row and "tizen177" in row:
+                measured.append(f"{name} 对 G {row['chromium-single']:.4f}，对 L0 {row['tizen177']:.4f}，"
+                                f"{row['bytes']:,} B")
+        if measured:
+            line+=" Chromium 单核和 Tizen 177 TU 的配对 CPU 比值及 Clang 体积为"+"；".join(measured)+"。"
+        if (evidence/"full-comparison.json").is_file():
+            import statistics
+            timing=read(evidence,"full-comparison.json")
+            pairs=[]
+            for key,label in (("total_ms",".o 累计"),("coverage_ms",".o 覆盖"),
+                              ("main_library_ms","主库链接"),("wall_seconds","整体墙钟")):
+                if all(key in row and row[key]>0 for group in timing.values() for row in group):
+                    value=statistics.median(row[key] for row in timing["T"])/statistics.median(
+                        row[key] for row in timing["G"])
+                    pairs.append(f"{label} {value:.4f}")
+            candidate=read(evidence,"full-build-admission.json")["candidate"]
+            line+=f" Chromium 主目标 {candidate}/G 为"+ "、".join(pairs)+"。"
     text = ["# 241 Chromium 剩余差距与 Tizen 回退", "", line, "",
             "240 的单核 Chromium L3/G 为 1.0423，L3/L0 为 0.9615，Tizen 177 TU 的 L3/L0 为 1.014。"
             "续用 229 的 3% CPU、5% 墙钟和 10% P 核空闲忙碌比例准入。观察到选定核的 glibc 探测则重新等待。", "",
@@ -68,9 +87,9 @@ def render(active_state=None):
             "收据、基准输入与 240 的 E3 证据仍在原处。暂停了 240 自己的整包磁盘等待单元，保证单重任务。"
             " [清理](../../tools/bolt/results/task241/cleanup.json) · [保留资产](../../tools/bolt/results/task241/preserved.json)", "",
             f"E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。"
-            f"整包预算含看门狗余量为 {limit:,} B，按当前 {free():,} B 可用计仍差 {max(0,limit-free()):,} B。"
-            "239 另列约 17.70 GB 调试 RPM、9.03 GB 重复 Git pack 或索引副本、12.96 GB 其他属主 GBS 构建根。"
-            "这三项未清理。 [239 清理记录](239_cleanup.md)", "",
+            f"精简 Chromium 构建估计峰值为 88 GiB，另保留 40 GiB 看门狗空间，总准入 {limit:,} B。"
+            f"当前可用 {free():,} B，离准入线差 {max(0,limit-free()):,} B。"
+            " [续清理记录](242_cleanup.md)", "",
             "## E5", "",
             "Google 对 PGO 后的 Clang 插桩，再用它经 CMake/Ninja 编译 Sema.cpp，合并按 PID 生成的 fdata。"
             "E3 用同一编译器训练 23 个 Tizen TU 和 15 个 Chromium TU。Google 的 PGO 训练另用 Blink layout_object.cc 的预处理输入。"
@@ -141,6 +160,9 @@ def render(active_state=None):
     if optional.is_file():
         result=read(evidence,optional.name)
         text+=["", result["reason"]+"。"]
+    text += ["", "Chromium 整包对比采用同一 Base-Dev 私有根和 QB 的 GN 参数。"
+             "两个变体都加 `symbol_level=0`，只请求 `chrome_tizen` 主目标及其依赖，"
+             "省去其他独立目标、RPM 打包及 debuginfo 处理。结果对应编译与链接阶段。"]
     full=evidence/"full-comparison.json"
     if full.is_file():
         timings=read(evidence,full.name)

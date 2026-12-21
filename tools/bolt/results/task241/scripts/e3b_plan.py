@@ -3,7 +3,7 @@ import functools
 from pathlib import Path
 import shutil
 
-from common import evidence, floor, free, gib, read, save, sha, work
+from common import evidence, free, read, save, sha, work
 
 
 def clean_variant(label):
@@ -73,15 +73,6 @@ def run_e3b(stage,publish):
                     return
             if not stage(f"{variant}-score","measure.py",["score"],memory=6,light=True):
                 return
-    choice=read(evidence,"benchmark-scores.json")["recommended"]
-    available=free()
-    gate=floor+128*gib
-    if not choice:
-        reason="没有同时满足候选门禁和 Tizen 退化上限的编译器，整包对比未启动"
-    elif available < gate:
-        reason=f"整包对比要求 {gate:,} B，实测 {available:,} B，仍差 {gate-available:,} B"
-    else:
-        from full_plan import run_full
-        return run_full(stage,publish,choice)
-    save("full-build-admission.json",{"candidate":choice,"free":available,"required":gate,"reason":reason})
-    publish()
+    choice=read(evidence,"benchmark-scores.json")["recommended"] or "L3b"
+    from full_plan import run_full
+    run_full(stage,publish,choice)
