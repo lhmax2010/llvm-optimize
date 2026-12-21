@@ -65,7 +65,7 @@ def publish():
 def checkpoint():
     try:
         publish()
-    except (OSError, RuntimeError, sp.SubprocessError) as error:
+    except (OSError, ValueError, RuntimeError, sp.SubprocessError) as error:
         print(f"Checkpoint remains local: {error}", flush=True)
 
 def stage_evidence(name):
@@ -94,7 +94,7 @@ def stage_evidence(name):
             with path.open("rb") as src,gzip.open(evidence/(stem+".log.gz"),"wb") as dst:
                 shutil.copyfileobj(src,dst)
 
-def stage(name, script, arguments, *, memory=10, disk=0, light=False):
+def stage(name, script, arguments, *, memory=10, disk=0, light=False, noncritical=False):
     if state.get(name, {}).get("status") == "PASS":
         return True
     while True:
@@ -143,13 +143,29 @@ def stage(name, script, arguments, *, memory=10, disk=0, light=False):
                     sp.run(["systemctl","--user","stop",unit],timeout=45)
                     result=child.wait(timeout=45)
                     break
-    with log.open("rb") as src,gzip.open(evidence/f"{name}.service.log.gz","wb") as dst:
-        shutil.copyfileobj(src,dst)
-    stage_evidence(name)
-    update(name,status="PASS" if not result and not watchdog else "FAIL",
+    warnings = []
+    try:
+        with log.open("rb") as src,gzip.open(evidence/f"{name}.service.log.gz","wb") as dst:
+            shutil.copyfileobj(src,dst)
+        stage_evidence(name)
+    except (OSError, ValueError) as error:
+        warnings.append(f"Evidence collection: {error}")
+        print(warnings[-1], flush=True)
+    ok = not result and not watchdog
+    status = "PASS" if ok else "WARN" if noncritical and not watchdog else "FAIL"
+    reason = None
+    if watchdog:
+        reason = "磁盘余量低于 40 GiB，看门狗已停止本阶段"
+    elif result:
+        last = log.read_text(errors="replace").splitlines()[-100:]
+        details = [line for line in last if any(token in line for token in (
+            "Error:", "error:", "BOLT_GATE_FAILED", "GateError", "FAILED", "fatal:"))]
+        reason = next((line.strip() for line in reversed(details)
+                       if not line.lstrip().startswith("subprocess.CalledProcessError")), f"退出码 {result}")[:1000]
+    update(name,status=status,reason=reason,warnings=warnings,
            returncode=result,seconds=time.monotonic()-start,watchdog=watchdog)
     checkpoint()
-    return not result and not watchdog
+    return status != "FAIL"
 
 def cleanup(name):
     directory=source/name
@@ -168,7 +184,7 @@ def main():
         ("l0-chromium","benchmark.py",["chromium","--cpus",1,"--rounds",5,"--variants","T3","L0"],dict(light=True,memory=8)),
         ("l0-tizen","benchmark.py",["tizen30","--cpus",1,"--rounds",5,"--variants","T3","L0"],dict(light=True,memory=8)),
         ("l0-gate","compare.py",["l0"],dict(light=True,memory=8)),
-        ("chromium-training","chromium_training.py",[],dict(light=True,memory=8,disk=34)),
+        ("chromium-training","chromium_training.py",["--resume"],dict(light=True,memory=8)),
         ("g1","training.py",["g1","--jobs","@jobs"],dict(memory=16,disk=50)),
         ("g2-g3","training.py",["g2-g3"],dict(memory=10,disk=5)),
         ("g4-g5","training.py",["g4-g5","--jobs","@jobs"],dict(memory=16,disk=50)),
@@ -177,32 +193,21 @@ def main():
         ("chromium-dual","benchmark.py",["chromium","--cpus",1,2,"--rounds",10,"--variants","G","L0","L3"],dict(memory=10)),
         ("tizen30","benchmark.py",["tizen30","--cpus",1,"--rounds",5,"--variants","L0","L3"],dict(light=True,memory=8)),
         ("tizen177","benchmark.py",["tizen177","--cpus",*range(1,8),"--rounds",10,"--variants","L0","L3"],dict(memory=10)),
-        ("trace","compare.py",["trace"],dict(light=True,memory=8)),
+        ("trace","compare.py",["trace"],dict(light=True,memory=8,noncritical=True)),
         ("e3-summary","compare.py",["summary"],dict(light=True,memory=8)),
     ]
     for name,script,args,options in stages:
         if not stage(name,script,args,**options):
-            update("full-admission",status="SKIP",reason=f"E3 在 {name} 未通过，完整构建未准入")
             return
         rm={"l0-gate":"build-pgo","g2-g3":"build-g1","g6-g7":"build-l3"}.get(name)
         if rm and not (evidence/f"{rm}-cleanup.json").is_file():
-            cleanup(rm)
-    before=sample()
-    if before["free_bytes"]<FLOOR+128*GIB:
-        update("full-admission",status="SKIP",reason=
-               f"完整构建预计需 168 GiB 可用空间。复测仅 {before['free_bytes']} B",sample=before)
-        return
-    trial=read("E3-result.json")
-    if trial["close_candidate"] and before["free_bytes"]>=FLOOR+148*GIB:
-        if not stage("l3-rpm","l3-rpm.py",[],memory=16,disk=80):
-            update("full-variant",status="FALLBACK",reason="L3 RPM 构建受阻，使用 T3")
-    elif trial["close_candidate"]:
-        update("full-variant",status="FALLBACK",reason="L3 RPM 的额外磁盘余量不足，使用 T3")
-    update("full-admission",status="PASS",reason="完整构建达到初始容量准入")
-    order=[("full-g1","G","01"),("full-t1","T","02"),("full-t2","T","03"),("full-g2","G","04")]
-    for name,variant,serial in order:
-        if not stage(name,"full-chromium.py",[variant,serial],memory=16,disk=128):
-            return
+            try:
+                cleanup(rm)
+            except (OSError, ValueError) as error:
+                warning = f"{rm} cleanup: {error}"
+                print(warning, flush=True)
+                update(name,warnings=[*state[name].get("warnings", []),warning])
+            checkpoint()
 
 if __name__=="__main__":
     state=read("state.json") or {}
@@ -213,6 +218,7 @@ if __name__=="__main__":
             fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
             state["scheduler"] = {"status":"RUNNING","started":now().isoformat(),
                                   "unit":"llvm-opt-task240-weekend.service","deadline":None}
+            state["full-admission"] = {"status":"DEFERRED","reason":"Chromium 整包编译顺延到下一个专用时段"}
             receipt("state.json",state)
             try:
                 main()

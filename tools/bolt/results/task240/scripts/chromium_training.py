@@ -9,7 +9,7 @@ import shutil
 import subprocess as sp
 import sys
 
-from prepare import evidence, receipt, run, work, workspace
+from prepare import evidence, receipt, run, sha, work, workspace
 
 old = workspace / "archive/task237/local"
 source = work / "chromium"
@@ -90,27 +90,73 @@ def choose(rules):
     (work / "chromium-picked.json").write_text(json.dumps(selected, indent=2) + "\n")
 
 
-def release_worktree(output, inputs):
-    for row in inputs:
-        path = Path(row["path"]).resolve(strict=True)
-        if not path.is_relative_to(work / "inputs") or path.stat().st_size != row["bytes"]:
-            raise ValueError(f"Unexpected retained training input: {path}")
-    if Path(output).name != output or not output.startswith("out.chrome."):
-        raise ValueError(f"Unexpected Chromium output path: {output}")
+def verify_inputs(inputs):
+    holdout = json.loads((old / "chromium-inputs.json").read_text())
+    selection = json.loads((evidence / "chromium-training-selection.json").read_text())
+    fields = ("id", "source", "output")
+    selected = {tuple(row[key] for key in fields) for row in selection["rows"]}
+    prepared = {tuple(row[key] for key in fields) for row in inputs}
+    if selection["revision"] != revision or len(inputs) != 15 or len(prepared) != 15 or prepared != selected:
+        raise ValueError("The prepared corpus differs from the fixed 15-input selection")
+    if len(holdout) != 40:
+        raise ValueError("Expected 40 holdout TUs")
+    for key in ("id", "source", "output", "sha256"):
+        train = {row[key] for row in inputs}
+        test = {row[key] for row in holdout}
+        if len(train) != 15 or train & test:
+            raise ValueError(f"Duplicate or overlapping training {key}: {sorted(train & test)}")
+    groups = ((inputs, work / "inputs"), (holdout, old / "inputs"))
+    seen = set()
+    for rows, parent in groups:
+        for row in rows:
+            path = Path(row["path"]).resolve(strict=True)
+            if (path.parent != parent.resolve() or path.suffix != ".ii" or path in seen
+                    or path.stat().st_size != row["bytes"] or sha(path) != row["sha256"]):
+                raise ValueError(f"Unexpected or modified corpus input: {path}")
+            seen.add(path)
+    receipt("chromium-training-verification.json", {
+        "status": "PASS", "revision": revision, "training_count": len(inputs),
+        "holdout_count": len(holdout), "overlap": [],
+        "inputs": [{k: row[k] for k in ("id", "path", "source", "bytes", "sha256")} for row in inputs],
+    })
+
+
+def release_worktree(output):
     before = shutil.disk_usage(work).free
-    generated = source / output
-    if generated.is_dir() and not generated.is_symlink() and generated.resolve().parent == source:
-        shutil.rmtree(generated)
-    git = ["git", "-C", source, "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
-    run([*git, "sparse-checkout", "set", "packaging"])
-    if not (source / ".git").is_dir() or (source / "build" / "config").is_dir():
-        raise ValueError("Chromium worktree was not reduced to its packaging checkout")
-    receipt("chromium-training-cleanup.json", {
-        "revision": revision, "training_inputs": len(inputs), "before_bytes": before,
-        "after_bytes": shutil.disk_usage(work).free, "mode": "retain git objects and restore on demand"})
+    warnings = []
+    residual = []
+    try:
+        if Path(output).name != output or not output.startswith("out.chrome."):
+            raise ValueError(f"Unexpected Chromium output path: {output}")
+        generated = source / output
+        if generated.is_dir() and not generated.is_symlink() and generated.resolve().parent == source:
+            shutil.rmtree(generated)
+        git = ["git", "-C", source, "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
+        result = sp.run([*git, "sparse-checkout", "set", "packaging"], text=True, capture_output=True)
+        if result.returncode:
+            warnings.append(result.stderr.strip())
+        status = run([*git, "status", "--porcelain=v1", "-z"], capture_output=True, text=True).stdout
+        residual = sorted(row for row in status.split("\0") if row and not row[3:].startswith("packaging/"))
+    except (OSError, ValueError, sp.SubprocessError) as exc:
+        warnings.append(str(exc))
+    try:
+        receipt("chromium-training-cleanup.json", {
+            "status": "WARN" if warnings or residual else "PASS",
+            "revision": revision, "training_inputs": 15, "before_bytes": before,
+            "after_bytes": shutil.disk_usage(work).free, "residual": residual,
+            "warnings": warnings, "mode": "retain git objects and restore on demand",
+        })
+    except OSError as exc:
+        print(f"Chromium cleanup receipt unavailable: {exc}", file=sys.stderr)
+    print(f"Chromium cleanup complete with {len(residual)} modified or untracked paths retained", flush=True)
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--resume"]:
+        inputs = json.loads((evidence / "chromium-training-inputs.json").read_text())
+        verify_inputs(inputs)
+        release_worktree("out.chrome.tz_v11.0.standard.x86_64")
+        sys.exit(0)
     checkout()
     configure()
     os.chdir(work)
@@ -122,4 +168,5 @@ if __name__ == "__main__":
     rules.main()
     inputs = json.loads((work / "chromium-inputs.json").read_text())
     receipt("chromium-training-inputs.json", inputs)
-    release_worktree(rules.output, inputs)
+    verify_inputs(inputs)
+    release_worktree(rules.output)

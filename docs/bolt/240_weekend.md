@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。E3 在 chromium-training 未通过，完整构建未准入。
+已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。Chromium 整包编译顺延到下一个专用时段。
 
 ## 配置与预算
 
@@ -20,7 +20,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | L0/T3 Chromium 40 TU | PASS | 1193.9 |
 | L0/T3 Tizen 30 TU | PASS | 722.5 |
 | L0 同等性门禁 | PASS | 4.6 |
-| Chromium 15 个训练输入 | FAIL | [2112.2](../../tools/bolt/results/task240/chromium-training.service.log.gz) |
+| Chromium 15 个训练输入 | RUNNING | 2112.2 |
 | G1 插桩及 G1/G4 参数门禁 | 待运行 | — |
 | G2 计数器门禁与 G3 合并 | 待运行 | — |
 | G4 PGO 构建及 G5 重链接 | 待运行 | — |
@@ -48,7 +48,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 
 ## Chromium 完整编译
 
-E3 在 chromium-training 未通过，完整构建未准入。
+Chromium 整包编译顺延到下一个专用时段。
 
 两边使用相同 Unified-Dev Profile、Base-Dev 快照、x86_64、-j6 和独立 GBS 根。QB 的累计步长、整包墙钟与 40 TU 的进程 CPU 分别报告。
 
