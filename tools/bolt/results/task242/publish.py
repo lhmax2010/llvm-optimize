@@ -21,6 +21,11 @@ if final and final["status"]=="PASS":
               f"{final['asset_count']:,} 项保留资产的 SHA256 前后一致。")
 elif final:
     headline=f"清理停止，{final['reason']}。可用空间 {final['after']:,} B。"
+elif deleted:
+    available=deleted[-1]["after"]
+    headline=(f"目录和缓存清理前 /home 可用 {initial['free']:,} B，该阶段结束后可用 "
+              f"{available:,} B，增加 {available-initial['free']:,} B。"
+              "重复 Git 文件核对和保留资产复验仍在运行。")
 else:
     headline=(f"清理前 /home 可用 {initial['free']:,} B。"
               f"登记 {len(plan)} 项可删内容和 {len(packs)} 对重复 Git 文件。"
@@ -47,6 +52,9 @@ text=["# 242 工作区深度清理","",headline,"",
       f"计划盘点大小 {sum(row['allocated_bytes'] for row in plan):,} B，"
       f"重复文件盘点大小 {sum(row['dest_allocated_bytes'] for row in packs):,} B。"
       "存在硬链接的文件可能低于盘点大小，最终以 df 为准。","",
+      "旧对照缓存涉及 Base-Dev 20261127.025007、Base-Dev 20261030.061217、"
+      "Toolchain 20261127.122133 和 QB 1232862、1232863、1240309。"
+      "当前实验用 Base-Dev 20261214.053025 的私有根和 241 所用 ARM 训练 sysroot 保留。","",
       "| 路径 | 盘点占用 B | 状态 | 当项 df 增量 B |",
       "| --- | ---: | --- | ---: |"]
 by_path={row["path"]:row for row in deleted}
@@ -55,16 +63,20 @@ for row in plan[:40]:
     inc=f"{observed['after']-observed['before']:,}" if observed else "待执行"
     state=observed["status"] if observed else "已登记"
     text.append(f"| `{row['path']}` | {row['allocated_bytes']:,} | {state} | {inc} |")
-if final:
+if final or deleted:
     text+=["",f"已删除 {sum(row['status']=='removed' for row in deleted)} 项，"
-           f"硬链接合并 {sum(row['status']=='hardlinked' for row in packed)} 项。",
-           " [逐项删除记录](../../tools/bolt/results/task242/deleted.jsonl) ·"
-           " [Git 合并结果](../../tools/bolt/results/task242/pack-results.json) ·"
-           " [保留前](../../tools/bolt/results/task242/preserved-before.json) ·"
-           " [保留后](../../tools/bolt/results/task242/preserved-after.json)"]
+           f"硬链接合并 {sum(row['status']=='hardlinked' for row in packed)} 项。"]
+    links=[f"[{label}](../../tools/bolt/results/task242/{file})"
+           for label,file in (("逐项删除记录","deleted.jsonl"),("Git 合并结果","pack-results.json"),
+                              ("保留前","preserved-before.json"),("保留后","preserved-after.json"))
+           if (evidence/file).is_file()]
+    if links:
+        text += [" · ".join(links)]
 text+=["","## Chromium 主目标的磁盘准入","",
        "峰值预算为 88 GiB，另加 40 GiB 看门狗空间，合计 137,438,953,472 B。"
        "工作预算含 10 GiB 源码检出、52 GiB 对象与生成文件、17 GiB ThinLTO 与链接暂存、9 GiB 余量。"
+       "236 的完整 x86_64 图完成了 40,977 个 .o 步骤，E3 留存的 15 个 Chromium 输入所产对象最大约 1.31 MB。"
+       "两项相乘约为 50 GiB，用来估算同一源码主目标的对象空间。",
        "基准阶段结束后按实测可用空间准入。两个变体都使用 symbol_level=0，"
        "构建 chrome_tizen 及其依赖，提取 Ninja 计时后清理各自的 out。"
        " [241 报告](241_parity2.md)",""]
