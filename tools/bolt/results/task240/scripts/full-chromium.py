@@ -13,7 +13,6 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 from benchmark import sample
-from chromium_training import checkout
 from prepare import evidence, receipt, run, work
 
 items = {"T": "1724232c54a704e69fbc7e321d81f5cd5deaac23",
@@ -44,16 +43,26 @@ def build_conf():
 
 def build(name, serial):
     revision = items[name]
-    checkout()
     root = work / f"full-{serial}-{name}"
+    for attempt in range(2, 1000):
+        if not root.exists():
+            break
+        root = work / f"full-{serial}-{name}-attempt-{attempt}"
     root.mkdir()
+    source = root / "source"
+    run(["git", "clone", "--shared", "--no-checkout", "--no-tags", repo, source])
+    run(["git", "-C", source, "sparse-checkout", "set", "packaging"])
+    run(["git", "-C", source, "checkout", "--detach", revision])
     configuration = root / "gbs.conf"
     scratch = root / "tmp"
     scratch.mkdir()
     gbsroot = root / "gbs-root"
     conf = build_conf()
     overlay = work / "l3-llvm-overlay"
-    use_l3 = name == "T" and (evidence / "l3-rpms.json").is_file()
+    state = json.loads((evidence / "state.json").read_text())
+    use_l3 = name == "T" and state["full-variant"]["status"] == "L3"
+    if use_l3 and not (overlay / "repodata" / "repomd.xml").is_file():
+        raise ValueError("Selected L3 RPM overlay is missing its repository metadata")
     repository_order = "repo.e3,repo.profile,repo.base" if use_l3 else "repo.profile,repo.base"
     configuration.write_text(f"""[general]
 profile = profile.{project}
@@ -77,9 +86,9 @@ url = {base}
            "-c", revision, "--threads=1", "--style=tar", "--no-patch-export",
            "--fallback-to-native", "--spec", "chromium-efl.spec",
            "--define", "jobs 6", "--define", "_smp_mflags -j6",
-           "--define", "_costomized_smp_mflags -j6", repo]
+           "--define", "_costomized_smp_mflags -j6", source]
     with out.open("wb") as stream:
-        res = sp.run([str(x) for x in cmd], cwd=repo, stdout=stream, stderr=sp.STDOUT,
+        res = sp.run([str(x) for x in cmd], cwd=source, stdout=stream, stderr=sp.STDOUT,
                      env={**os.environ, "TMPDIR": str(scratch), "XDG_CACHE_HOME": str(root / "cache")})
     after = sample(tuple(range(os.cpu_count() or 1)))
     found = []
@@ -121,7 +130,7 @@ url = {base}
                 print(f"Build output requires cleanup by its owner: {err}", flush=True)
     if any(path.exists() for path in leftovers):
         receipt(f"full-{serial}-{name}-cleanup.json", {"remaining": [str(x) for x in leftovers if x.exists()]})
-        raise RuntimeError("Previous stage's output remains in the GBS root")
+        print("Previous stage output remains in its isolated GBS root; the next build will recheck available disk.", flush=True)
     return result
 
 

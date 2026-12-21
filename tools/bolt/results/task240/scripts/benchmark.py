@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import statistics
 import subprocess as sp
 import time
@@ -110,7 +111,50 @@ def summarize(results, variants, rows, rounds):
 
 
 ZONE = ZoneInfo("America/Los_Angeles")
-SHARED_FROM = datetime(2026, 12, 21, 8, tzinfo=ZONE)
+
+
+def glibc_ticks():
+    marker = re.compile(r"(?i)(?:^|[^a-z0-9])glibc(?:[^a-z0-9]|$)")
+    tasks = {}
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            if proc.stat().st_uid != os.getuid():
+                continue
+            group = (proc / "cgroup").read_text()
+            if "llvm-opt-task240-" in group:
+                continue
+            argv = (proc / "cmdline").read_bytes()
+            if not argv:
+                continue
+            cwd = os.readlink(proc / "cwd")
+            if not marker.search(group + " " + cwd + " " + os.fsdecode(argv).replace("\0", " ")):
+                continue
+            for task in (proc / "task").iterdir():
+                try:
+                    stat = (task / "stat").read_text()
+                    end = stat.rindex(")")
+                    args = stat[end + 2:].split()
+                    tasks[(int(task.name), int(args[19]))] = {
+                        "pid": int(proc.name), "tid": int(task.name),
+                        "comm": stat[stat.index("(") + 1:end], "cpu": int(args[36]),
+                        "ticks": int(args[11]) + int(args[12]), "state": args[0],
+                    }
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    return tasks
+
+
+def glibc_on_cores(first, last, cpus):
+    running = []
+    for key, task in last.items():
+        prior = first.get(key)
+        delta = task["ticks"] - prior["ticks"] if prior else task["ticks"]
+        selected = {task["cpu"], prior["cpu"] if prior else task["cpu"]} & set(cpus)
+        if selected and (delta > 0 or task["state"] == "R" and task["cpu"] in selected):
+            running.append({**task, "delta_ticks": delta, "selected_cpus": sorted(selected)})
+    return running
 
 
 def idle_window(cpus):
@@ -129,10 +173,12 @@ def idle_window(cpus):
         return data
 
     first = counters()
+    glibc = glibc_ticks()
     time.sleep(2)
     last = counters()
-    return {cpu: (last[cpu][0] - busy) / (last[cpu][1] - total)
-            for cpu, (busy, total) in first.items()}
+    busy = {cpu: (last[cpu][0] - total_busy) / (last[cpu][1] - total)
+            for cpu, (total_busy, total) in first.items()}
+    return busy, glibc_on_cores(glibc, glibc_ticks(), cpus)
 
 
 def phase_environment(cpus):
@@ -157,9 +203,7 @@ def quiet(cpus, before, after, busy_before, busy_after):
 
 def noise_wait(begin):
     now = datetime.now(ZONE)
-    retry = now + timedelta(seconds=max(0, 900 - (time.monotonic() - begin)))
-    if now >= SHARED_FROM and 8 <= now.hour < 20:
-        retry = now.replace(hour=20, minute=0, second=0, microsecond=0)
+    retry = now + timedelta(minutes=15)
     print(f"Benchmark admission waiting until {retry.isoformat()}", flush=True)
     time.sleep(max(0, (retry - now).total_seconds()))
 
@@ -185,12 +229,15 @@ def admit_benchmark(cpus, prefix):
     while True:
         begin = time.monotonic()
         before = phase_environment(cpus)
-        idle_before = idle_window(cpus)
+        idle_before, glibc_before = idle_window(cpus)
         batch = []
         idle_after = idle_before
+        glibc_after = []
         cpu_spread = wall_spread = None
         reasons = []
-        if max(idle_before.values()) > 0.10:
+        if glibc_before:
+            reasons.append("glibc probe active on selected P cores")
+        elif max(idle_before.values()) > 0.10:
             reasons.append("idle-window maximum CPU utilization exceeds 10 percent")
         elif not quiet(cpus, before, before, idle_before, idle_before):
             reasons.append("performance governor absent on a selected core")
@@ -204,16 +251,19 @@ def admit_benchmark(cpus, prefix):
             wall = [elapsed for _, elapsed in batch]
             cpu_spread = abs(cpu[0] - cpu[1]) / statistics.mean(cpu)
             wall_spread = abs(wall[0] - wall[1]) / statistics.mean(wall)
-            idle_after = idle_window(cpus)
+            idle_after, glibc_after = idle_window(cpus)
             if cpu_spread > 0.03 or wall_spread > 0.05:
                 reasons.append("same-round relative spread exceeds 3 percent CPU or 5 percent wall")
         after = phase_environment(cpus)
+        if glibc_after:
+            reasons.append("glibc probe active on selected P cores after calibration")
         if batch and not quiet(cpus, before, after, idle_before, idle_after):
             reasons.append("a selected core changed governor or exceeded 10 percent busy")
         name = f"attempt-{time.time_ns()}.json"
         record = dict(controlled=not reasons, reasons=reasons, cpus=cpus,
                       environment_start=before, environment_end=after, selected_cpu_busy_before=idle_before,
                       selected_cpu_busy_after=idle_after, cpu_spread=cpu_spread, wall_spread=wall_spread,
+                      glibc_before=glibc_before, glibc_after=glibc_after,
                       measurements=batch, reference="L0, the same 30 TUs and the suite's selected cores")
         receipt(f"{prefix}/calibration/{name}", record)
         print(f"Calibration {prefix} {name}: {record['controlled']}, {reasons}", flush=True)
@@ -244,37 +294,33 @@ def run_controlled_round(rows, cpus, rnd, order, variants, hashes, prefix, calib
     # A resumed run can reuse a round only after the whole round was accepted.
     if ready.is_file():
         return [json.loads((directory / f"{rnd}-{v}.json").read_text()) for v in variants], calibration
-    if datetime.now(ZONE) < SHARED_FROM:
-        before = phase_environment(cpus)
-        batches = collect_round(rows, cpus, rnd, order, hashes)
-        after = phase_environment(cpus)
-        decision = dict(mode="dedicated", order=order, environment_start=before, environment_end=after)
-        if datetime.now(ZONE) < SHARED_FROM:
-            record_round(prefix, rnd, decision, batches)
-            return [batches[v] for v in variants], calibration
-        (directory / "calibration").mkdir(exist_ok=True)
-        receipt(f"{prefix}/calibration/rejected-round-{rnd}-{time.time_ns()}.json",
-                {**decision, "reason": "shared period began during dedicated round", "batches": batches})
     while True:
         if calibration is None:
             calibration = admit_benchmark(cpus, prefix)
         begin = time.monotonic()
         before = phase_environment(cpus)
-        idle_before = idle_window(cpus)
+        idle_before, glibc_before = idle_window(cpus)
         batches = {}
-        if quiet(cpus, before, before, idle_before, idle_before):
+        glibc_run = []
+        if not glibc_before and quiet(cpus, before, before, idle_before, idle_before):
+            first = glibc_ticks()
             batches = collect_round(rows, cpus, rnd, order, hashes)
-        idle_after = idle_window(cpus)
+            glibc_run = glibc_on_cores(first, glibc_ticks(), cpus)
+        idle_after, glibc_after = idle_window(cpus)
         after = phase_environment(cpus)
-        clean = (bool(batches) and quiet(cpus, before, after, idle_before, idle_after)
+        clean = (bool(batches) and not (glibc_before or glibc_run or glibc_after)
+                 and quiet(cpus, before, after, idle_before, idle_after)
                  and all(quiet(cpus, batch["start"], batch["end"], idle_before, idle_after)
                          for batch in batches.values()))
         decision = dict(controlled=clean, calibration=calibration, order=order,
                         selected_cpu_busy_before=idle_before, selected_cpu_busy_after=idle_after,
-                        environment_start=before, environment_end=after)
+                        environment_start=before, environment_end=after,
+                        glibc_before=glibc_before, glibc_during=glibc_run, glibc_after=glibc_after)
         if clean:
             record_round(prefix, rnd, decision, batches)
             return [batches[v] for v in variants], calibration
+        if glibc_before or glibc_run or glibc_after:
+            print(f"glibc probe occupied a selected P core during {prefix} round {rnd}", flush=True)
         receipt(f"{prefix}/calibration/rejected-round-{rnd}-{time.time_ns()}.json",
                 {**decision, "batches": batches})
         noise_wait(begin)

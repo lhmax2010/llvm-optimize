@@ -4,6 +4,7 @@ import fcntl
 import gzip
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess as sp
@@ -123,7 +124,11 @@ def stage(name, script, arguments, *, memory=10, disk=0, light=False, noncritica
         argv.append(f"--setenv=SSH_AUTH_SOCK={os.environ['SSH_AUTH_SOCK']}")
     update(name,status="RUNNING",sample=obs,unit=unit,memory_max=maximum,
            log=str(log.relative_to(workspace)),argv=[script,*cmd])
-    checkpoint()
+    announce_ninja = name == "g4-g5"
+    if not announce_ninja:
+        checkpoint()
+    ninja_log = work / "build-l3-ninja-clang.log"
+    ninja_before = ninja_log.stat().st_mtime_ns if announce_ninja and ninja_log.exists() else 0
     watchdog=False
     with log.open("wb") as stream:
         child=sp.Popen([*argv,"/usr/bin/python3","-u",script,*cmd],stdout=stream,stderr=sp.STDOUT)
@@ -143,6 +148,18 @@ def stage(name, script, arguments, *, memory=10, disk=0, light=False, noncritica
                     sp.run(["systemctl","--user","stop",unit],timeout=45)
                     result=child.wait(timeout=45)
                     break
+                if announce_ninja and ninja_log.exists() and ninja_log.stat().st_mtime_ns > ninja_before:
+                    with ninja_log.open("rb") as progress:
+                        progress.seek(max(0, ninja_log.stat().st_size - 8192))
+                        matches = re.findall(rb"(?m)^\[(\d+)/(\d+)\] (.+)$", progress.read())
+                    if matches and sp.run(["systemctl", "--user", "is-active", "--quiet", unit]).returncode == 0:
+                        done, total, line = matches[-1]
+                        live = {"completed": int(done), "total": int(total),
+                                "line": line.decode(errors="replace"), "unit": unit, "at": row["time"]}
+                        receipt("g4-g5-live.json", live)
+                        update(name,ninja_progress=live)
+                        checkpoint()
+                        announce_ninja = False
     warnings = []
     try:
         with log.open("rb") as src,gzip.open(evidence/f"{name}.service.log.gz","wb") as dst:
@@ -209,6 +226,38 @@ def main():
                 update(name,warnings=[*state[name].get("warnings", []),warning])
             checkpoint()
 
+    # Chromium needs room for a separate complete build before selecting
+    # the optional L3 overlay. Capacity, rather than the clock, controls this.
+    chromium_bytes = FLOOR + 128 * GIB
+    while True:
+        current = sample()
+        if current["free_bytes"] >= chromium_bytes:
+            break
+        if state.get("full-admission", {}).get("status") != "WAIT":
+            update("full-admission", status="WAIT", sample=current,
+                   reason=f"完整 Chromium 实测可用 {current['free_bytes']:,} B，"
+                          f"单次预计准入线 {chromium_bytes:,} B，等待磁盘满足后继续")
+            checkpoint()
+        time.sleep(600)
+    update("full-admission", status="PASS", sample=current, reason="已按实测磁盘余量准入")
+    if "full-variant" not in state:
+        trial = read("E3-result.json")
+        if trial["close_candidate"] and current["free_bytes"] >= FLOOR + 148 * GIB:
+            if stage("l3-rpm", "l3-rpm.py", [], memory=16, disk=80):
+                update("full-variant", status="L3", reason="L3 达到或接近持平，私有 RPM 已就绪")
+            else:
+                update("full-variant", status="T3", reason="L3 私有 RPM 构建受阻，使用 T3")
+        else:
+            reason = "L3 尚有明显差距或 Tizen 超过退化线，使用 T3"
+            if trial["close_candidate"]:
+                reason = "L3 私有 RPM 的额外磁盘余量不足，使用 T3"
+            update("full-variant", status="T3", reason=reason)
+        checkpoint()
+    for name,variant,serial in (("full-g1","G","01"), ("full-t1","T","02"),
+                                ("full-t2","T","03"), ("full-g2","G","04")):
+        if not stage(name, "full-chromium.py", [variant, serial], memory=16, disk=128):
+            return
+
 if __name__=="__main__":
     state=read("state.json") or {}
     if sys.argv[1:]==["--report-only"]:
@@ -218,7 +267,7 @@ if __name__=="__main__":
             fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
             state["scheduler"] = {"status":"RUNNING","started":now().isoformat(),
                                   "unit":"llvm-opt-task240-weekend.service","deadline":None}
-            state["full-admission"] = {"status":"DEFERRED","reason":"Chromium 整包编译顺延到下一个专用时段"}
+            state["full-admission"] = {"status":"PENDING","reason":"E3 完成后按实测余量进行 Chromium 完整编译"}
             receipt("state.json",state)
             try:
                 main()

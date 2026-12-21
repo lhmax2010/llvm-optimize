@@ -210,9 +210,39 @@ def capture_profile(rows):
             "profdata": {"bytes": p.stat().st_size, "sha256": sha(p)}})
 
 
+def pgo_handoff():
+    state = json.loads((evidence / "state.json").read_text())
+    for name in ("g1", "g2-g3"):
+        if state.get(name, {}).get("status") != "PASS":
+            raise ValueError(f"Missing successful handoff: {name}")
+    g1 = json.loads((evidence / "G1.json").read_text())
+    merged = json.loads((evidence / "G2-G3.json").read_text())
+    plan = prepared_rows()
+    training = merged["training"]
+    identities = [(row["input"], row["input_sha256"]) for row in training]
+    expected = [(row["name"], row["sha256"]) for row in plan]
+    if (g1["status"] != "PASS" or len(training) != 38 or identities != expected
+            or merged["smoke_in_merge"] or any(row["returncode"] != 0 or not row["profiles"] for row in training)):
+        raise ValueError("G2/G3 training does not match the verified 38-input handoff")
+    raw = dw / "E3-clang.profdata"
+    identity = {"bytes": raw.stat().st_size, "sha256": sha(raw)}
+    if identity != merged["profdata"]:
+        raise ValueError("G3 profile identity differs from its PASS receipt")
+    return {
+        "g1_receipt_sha256": sha(evidence / "G1.json"),
+        "g1_compiler_sha256": g1["compiler_sha256"],
+        "g2_g3_receipt_sha256": sha(evidence / "G2-G3.json"),
+        "training_plan_sha256": sha(evidence / "training-plan.json"),
+        "training_count": len(training),
+        "historical_inputs": 23, "chromium_inputs": 15,
+        "profdata": {"path": str(raw.relative_to(work)), **identity},
+    }
+
+
 def new_manifest(bolt=False):
-    directory = source / pgo.name / "experiment-manifest"
-    directory.mkdir(exist_ok=True)
+    identity = pgo_handoff()
+    directory = pgo / "experiment-manifest"
+    directory.mkdir(parents=True, exist_ok=True)
     doc = json.loads((source / "packaging/llvm-profiles.manifest").read_text())
     if not bolt:
         doc["profiles"] = [row for row in doc["profiles"] if row["project"] != "D" or not row["bolt"]]
@@ -228,14 +258,24 @@ def new_manifest(bolt=False):
             with raw.open("rb") as source_stream, lzma.open(temp, "wb", preset=6) as target:
                 shutil.copyfileobj(source_stream, target)
             temp.replace(compressed)
-        value = dict(file=compressed.name, bytes=raw.stat().st_size, sha256=sha(raw),
+        raw_sha = sha(raw)
+        with lzma.open(compressed, "rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != raw_sha:
+                raise ValueError(f"Compressed profile does not match its raw source: {compressed}")
+        value = dict(file=compressed.name, bytes=raw.stat().st_size, sha256=raw_sha,
                      xz_bytes=compressed.stat().st_size, xz_sha256=sha(compressed))
         for row in doc["profiles"]:
             if row["project"] == "D" and (key == "profdata" or row["bolt"]):
                 row[key] = value
     path = directory / "llvm-profiles.manifest"
-    path.write_text(json.dumps(doc, indent=2) + "\n")
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(doc, indent=2) + "\n")
+    temp.replace(path)
     receipt("E3-final-manifest.json" if bolt else "E3-pgo-manifest.json", doc)
+    receipt("g4-g5-manifest-handoff.json" if not bolt else "g6-g7-manifest-handoff.json",
+            {**identity, "manifest": {"path": str(path.relative_to(work)), "sha256": sha(path)},
+             "source_manifest_sha256": sha(source / "packaging/llvm-profiles.manifest"),
+             "D_assets": next(row for row in doc["profiles"] if row["project"] == "D" and row["bolt"] == bolt)})
     return f"{inside}/{pgo.name}/experiment-manifest"
 
 
@@ -286,7 +326,7 @@ def capture_bolt(rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("g1", "g2-g3", "g4-g5", "g6-g7"))
+    parser.add_argument("stage", choices=("g1", "g2-g3", "g4-g5", "g6-g7", "g4-manifest-only"))
     parser.add_argument("--jobs", type=int, default=6)
     args = parser.parse_args()
     if args.stage == "g1":
@@ -296,5 +336,7 @@ if __name__ == "__main__":
         capture_profile(prepared_rows())
     elif args.stage == "g4-g5":
         build_pgo(args.jobs)
+    elif args.stage == "g4-manifest-only":
+        print(new_manifest(), flush=True)
     else:
         capture_bolt(prepared_rows())

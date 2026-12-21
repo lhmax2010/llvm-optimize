@@ -120,6 +120,22 @@ def render(state):
         if row.get("status")=="FAIL":
             fact=f"[{fact}](../../tools/bolt/results/task240/{key}.service.log.gz)"
         lines.append(f"| {label} | {row.get('status','待运行')} | {fact} |")
+    handoff=read("g4-g5-manifest-handoff.json")
+    dry=read("resume-static-preflight.json")
+    progress=read("g4-g5-live.json")
+    if handoff:
+        lines+=["","G4 上次在创建 experiment-manifest 时缺少 build-l3 父目录，Ninja 尚未启动。"
+                   "G4 现在先创建父目录，再根据已通过的 G1 和 38 个 G2/G3 输入收据生成私有清单。"
+                   f" G3 profdata SHA256 为 {handoff['profdata']['sha256']}，"
+                   f"清单 SHA256 为 {handoff['manifest']['sha256']}。"
+                   " [产物来源与摘要](../../tools/bolt/results/task240/g4-g5-manifest-handoff.json)"]
+    if dry:
+        lines+=["",f"静态预演核对 {len(dry['checks'])} 项文件或目录交接，未执行构建。"
+                   " [逐阶段生产者和当前状态](../../tools/bolt/results/task240/resume-handoffs.tsv)"]
+    if progress:
+        lines+=["",f"G4 续跑在 {progress['at']} 核对 systemd 单元仍在运行，"
+                   f"Ninja 实际进度为 {progress['completed']} / {progress['total']}。"
+                   " [启动采样](../../tools/bolt/results/task240/g4-g5-live.json)"]
     verification=read("chromium-training-verification.json")
     cleanup=read("chromium-training-cleanup.json")
     if verification:
@@ -138,10 +154,23 @@ def render(state):
                 lines+=["",f"{label}（{row['status']}）"+' `'+reason.replace('`', "'")+'`。'+reference]
         for warning in row.get("warnings",[]):
             lines+=["",f"{label}的非关键步骤警告。"+warning]
-    lines+=["","共享时段的 E3 每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。"
+    lines+=["","E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。"
                "两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。"
                "正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。"
-               "12 月 21 日 08:00 PST 起按共享主机处理，白天未达标时等待至 20:00 PST。"]
+               "未达标时等待 15 分钟再试。选定 P 核发现 glibc 探测时，不接受该轮，记录后复测。"]
+    glibc_events = []
+    for path in sorted(evidence.glob("*/calibration/*.json")):
+        event = read(str(path.relative_to(evidence)))
+        for scope in ("glibc_before", "glibc_during", "glibc_after"):
+            if event and event.get(scope):
+                glibc_events.append((path, scope, event[scope]))
+    if glibc_events:
+        lines+=["",f"已记录 {len(glibc_events)} 次选定核心上的 glibc 探测活动。"]
+        for path, scope, tasks in glibc_events:
+            rel = path.relative_to(evidence)
+            cpus = sorted({cpu for task in tasks for cpu in task["selected_cpus"]})
+            lines.append(f"- {rel.parent.parent.name}，{scope}，P 核 {cpus}。"
+                         f" [准入原文](../../tools/bolt/results/task240/{rel})")
     if gate or e3:
         lines+=["","| 语料与对比 | 配对 CPU 比值 | 95% CI |","| --- | ---: | --- |"]
         for name,r in [*(gate or {}).get("ratios",{}).items(),*(e3 or {}).get("ratios",{}).items()]:

@@ -1,11 +1,10 @@
 """Gate the local control and summarize the trained compiler and time traces."""
 import json
-from datetime import datetime
 from pathlib import Path
 import statistics
 import sys
 
-from benchmark import SHARED_FROM, ZONE, admit_benchmark, compile_one, sample, scratch
+from benchmark import admit_benchmark, compile_one, sample, scratch
 from prepare import evidence, receipt, workspace
 
 
@@ -53,7 +52,7 @@ def trace():
     if reference["id"] not in fastest_to_slowest:
         raise ValueError("Cannot verify the longest recorded Blink TU")
     scratch.mkdir(exist_ok=True)
-    calibration = admit_benchmark([1], "blink-trace") if datetime.now(ZONE) >= SHARED_FROM else None
+    calibration = admit_benchmark([1], "blink-trace")
     status = sample([1])
     data = {}
     for i in range(3):

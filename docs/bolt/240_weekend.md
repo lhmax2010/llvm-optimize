@@ -1,6 +1,6 @@
 # Chromium 训练覆盖与整包对比
 
-实验在下表的首个失败阶段停止，检查点已保存。尚无 E3 性能结论。 Chromium 整包成功完成 0 次。Chromium 整包编译顺延到下一个专用时段。
+已准备 Base-Dev 20261214.053025 私有构建根并完成 L0 的 CMake 与 Ninja 门禁预检。周末编排已启动。 Chromium 整包成功完成 0 次。E3 完成后按实测余量进行 Chromium 完整编译。
 
 ## 配置与预算
 
@@ -23,7 +23,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Chromium 15 个训练输入 | PASS | 34.1 |
 | G1 插桩及 G1/G4 参数门禁 | PASS | 972.2 |
 | G2 计数器门禁与 G3 合并 | PASS | 287.3 |
-| G4 PGO 构建及 G5 重链接 | FAIL | [4.6](../../tools/bolt/results/task240/g4-g5.service.log.gz) |
+| G4 PGO 构建及 G5 重链接 | RUNNING | 4.6 |
 | G6 BOLT 训练、G7 过期与 strip 门禁 | 待运行 | — |
 | Chromium 40 TU，单核 | 待运行 | — |
 | Chromium 40 TU，双核 | 待运行 | — |
@@ -32,13 +32,17 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | Blink 单个 TU 的阶段跟踪 | 待运行 | — |
 | E3 基准汇总 | 待运行 | — |
 
+G4 上次在创建 experiment-manifest 时缺少 build-l3 父目录，Ninja 尚未启动。G4 现在先创建父目录，再根据已通过的 G1 和 38 个 G2/G3 输入收据生成私有清单。 G3 profdata SHA256 为 7127a12f50dbde3635baf7990dd1c0284bd83b492c3705d2a3bd1c72deec6fe5，清单 SHA256 为 b6f72850327b3be491c6c26fc2604dc8ee541682838a77f7dbba6e6c4346befb。 [产物来源与摘要](../../tools/bolt/results/task240/g4-g5-manifest-handoff.json)
+
+静态预演核对 501 项文件或目录交接，未执行构建。 [逐阶段生产者和当前状态](../../tools/bolt/results/task240/resume-handoffs.tsv)
+
+G4 续跑在 2026-12-20T22:21:06-08:00 核对 systemd 单元仍在运行，Ninja 实际进度为 114 / 3758。 [启动采样](../../tools/bolt/results/task240/g4-g5-live.json)
+
 12 月 20 日续跑复用 L0，核对 15 份训练 .ii 和 40 份留出 .ii 的摘要、源路径和对象路径后，从 G1 接续。 [训练输入核对](../../tools/bolt/results/task240/chromium-training-verification.json)
 
 Chromium 稀疏检出保留 13 项有本地变动的路径，作为清理警告记录。 [清理记录](../../tools/bolt/results/task240/chromium-training-cleanup.json)
 
-G4 PGO 构建及 G5 重链接（FAIL） `FileNotFoundError: [Errno 2] No such file or directory: '/home/linhao/Toolchain/development/llvm-optimize/archive/task240/local/llvm-source/build-l3/experiment-manifest'`。
-
-共享时段的 E3 每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。12 月 21 日 08:00 PST 起按共享主机处理，白天未达标时等待至 20:00 PST。
+E3 各时段每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。未达标时等待 15 分钟再试。选定 P 核发现 glibc 探测时，不接受该轮，记录后复测。
 
 | 语料与对比 | 配对 CPU 比值 | 95% CI |
 | --- | ---: | --- |
@@ -56,7 +60,7 @@ G4 PGO 构建及 G5 重链接（FAIL） `FileNotFoundError: [Errno 2] No such fi
 
 ## Chromium 完整编译
 
-Chromium 整包编译顺延到下一个专用时段。
+E3 完成后按实测余量进行 Chromium 完整编译。
 
 两边使用相同 Unified-Dev Profile、Base-Dev 快照、x86_64、-j6 和独立 GBS 根。QB 的累计步长、整包墙钟与 40 TU 的进程 CPU 分别报告。
 

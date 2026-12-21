@@ -20,11 +20,11 @@ with TemporaryDirectory(dir=b.work) as tmp:
 
     variants = ["L0", "L3"]
     hashes = {"L0": "x", "L3": "y"}
-    with (patch.object(b, "SHARED_FROM", b.datetime(2000, 1, 1, tzinfo=b.ZONE)),
-          patch.object(b, "evidence", evidence), patch.object(b, "receipt", save),
+    with (patch.object(b, "evidence", evidence), patch.object(b, "receipt", save),
           patch.object(b, "sample", return_value=env),
           patch.object(b, "phase_environment", return_value=env),
-          patch.object(b, "idle_window", side_effect=[idle, noisy, idle, idle]),
+          patch.object(b, "idle_window", side_effect=[(idle, []), (noisy, []), (idle, []), (idle, [])]),
+          patch.object(b, "glibc_ticks", return_value={}),
           patch.object(b, "noise_wait") as wait,
           patch.object(b, "admit_benchmark", return_value="calibration/retry.json"),
           patch.object(b, "measure_batch", return_value=([{"tu": "test"}], 1.0)) as measure):
