@@ -1,0 +1,68 @@
+  1234	  print('Building final compiler.')
+  1235
+  1236	  # Keep static relocations in the executable for BOLT to analyze. Resolve all
+  1237	  # symbols on program start to allow BOLT's PLT optimization.
+  1238	  if args.bolt:
+  1239	    ldflags += ['-Wl,--emit-relocs', '-Wl,-znow']
+  1240
+  1241	  chrome_tools = []
+  1242	  if not args.no_tools:
+  1581	    os.mkdir(bolt_profiles_dir)
+  1582
+  1583	    # Instrument.
+  1584	    with timer.time('bolt instrument'):
+  1585	      RunCommand([
+  1586	          'bin/llvm-bolt', 'bin/clang', '-o', 'bin/clang-bolt.inst',
+  1587	          '-instrument', '--instrumentation-file-append-pid',
+  1588	          '--instrumentation-file=' +
+  1589	          os.path.join(bolt_profiles_dir, 'prof.fdata')
+  1590	      ])
+  1591	    RunCommand([
+  1592	        'ln', '-s',
+  1593	        os.path.join(LLVM_BUILD_DIR, 'bin', 'clang-bolt.inst'),
+  1594	        os.path.join(LLVM_BUILD_DIR, 'bin', 'clang++-bolt.inst')
+  1595	    ])
+  1596
+  1597	    # Train by building a part of Clang.
+  1598	    os.mkdir('bolt-training')
+  1599	    os.chdir('bolt-training')
+  1600	    bolt_train_cmake_args = base_cmake_args + [
+  1601	        '-DLLVM_TARGETS_TO_BUILD=X86',
+  1602	        '-DLLVM_ENABLE_PROJECTS=clang',
+  1603	        '-DCMAKE_C_FLAGS=' + ' '.join(cflags),
+  1604	        '-DCMAKE_CXX_FLAGS=' + ' '.join(cxxflags),
+  1605	        '-DCMAKE_EXE_LINKER_FLAGS=' + ' '.join(ldflags),
+  1606	        '-DCMAKE_SHARED_LINKER_FLAGS=' + ' '.join(ldflags),
+  1607	        '-DCMAKE_MODULE_LINKER_FLAGS=' + ' '.join(ldflags),
+  1608	        '-DCMAKE_C_COMPILER=' +
+  1609	        os.path.join(LLVM_BUILD_DIR, 'bin/clang-bolt.inst'),
+  1610	        '-DCMAKE_CXX_COMPILER=' +
+  1611	        os.path.join(LLVM_BUILD_DIR, 'bin/clang++-bolt.inst'),
+  1612	        '-DCMAKE_ASM_COMPILER=' +
+  1613	        os.path.join(LLVM_BUILD_DIR, 'bin/clang-bolt.inst'),
+  1614	        '-DCMAKE_ASM_COMPILER_ID=Clang',
+  1615	    ]
+  1616	    with timer.time('bolt training cmake'):
+  1617	      RunCommand(['cmake'] + bolt_train_cmake_args +
+  1618	                 [os.path.join(LLVM_DIR, 'llvm')])
+  1619	    with timer.time('bolt training benchmark'):
+  1620	      RunCommand([
+  1621	          'ninja', 'tools/clang/lib/Sema/CMakeFiles/obj.clangSema.dir/Sema.cpp.o'
+  1622	      ])
+  1623	    os.chdir(LLVM_BUILD_DIR)
+  1624
+  1625	    # Optimize.
+  1626	    with timer.time('bolt optimize'):
+  1627	      RunCommand([
+  1628	          sys.executable,
+  1629	          os.path.join(LLVM_DIR, 'clang', 'utils', 'perf-training',
+  1630	                       'perf-helper.py'), 'merge-fdata', 'bin/merge-fdata',
+  1631	          'merged.fdata', bolt_profiles_dir
+  1632	      ])
+  1633	      RunCommand([
+  1634	          'bin/llvm-bolt', 'bin/clang', '-o', 'bin/clang-bolt.opt', '-data',
+  1635	          'merged.fdata', '-reorder-blocks=ext-tsp', '-reorder-functions=hfsort+',
+  1636	          '-split-functions', '-split-all-cold', '-split-eh', '-dyno-stats',
+  1637	          '-icf=1', '-use-gnu-stack', '-use-old-text'
+  1638	      ])
+  1639
