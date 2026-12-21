@@ -8,7 +8,7 @@
 
 清理前可用 92,926,291,968 B，清理后 94,866,694,144 B，差值 1,940,402,176 B。只清理 240 的 G1 和两棵 Clang 构建目录。清理前通过摘要固定了 L0、L3、G、L3 的 BOLT 前 ELF、原始 profdata、fdata 和清单。收据、基准输入与 240 的 E3 证据仍在原处。暂停了 240 自己的整包磁盘等待单元，保证单重任务。 [清理](../../tools/bolt/results/task241/cleanup.json) · [保留资产](../../tools/bolt/results/task241/preserved.json)
 
-E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。精简 Chromium 构建估计峰值为 88 GiB，另保留 40 GiB 看门狗空间，总准入 137,438,953,472 B。当前可用 128,898,953,216 B，离准入线差 8,540,000,256 B。 [续清理记录](242_cleanup.md)
+E5 预计追加不超过 4 GiB。E3b 逐阶段按 34 GiB 语料、50 GiB LLVM 工作空间安排，跨阶段回收。精简 Chromium 构建估计峰值为 88 GiB，另保留 40 GiB 看门狗空间，总准入 137,438,953,472 B。当前可用 128,898,699,264 B，离准入线差 8,540,254,208 B。 [续清理记录](242_cleanup.md)
 
 ## E5
 
@@ -60,6 +60,7 @@ L3b 大小为 129,980,760 B，L3 为 223,987,376 B。stale R 为 0.004608%，S/N
 | L4-tizen177 | PASS | 788.7 |
 | L4-score | PASS | 4.7 |
 | L4b-chromium-single | PASS | 1766.7 |
+| L4b-chromium-dual | RUNNING | 0.0 |
 
 | 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 30 对 L0 | Tizen 177 对 L0 | Clang 字节数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
