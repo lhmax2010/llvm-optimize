@@ -1,5 +1,6 @@
 """Resume paired 168-style CPU benchmarks with per-batch environment receipts."""
 import argparse
+from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
@@ -9,6 +10,7 @@ import random
 import statistics
 import subprocess as sp
 import time
+from zoneinfo import ZoneInfo
 
 from prepare import receipt, sha, work, workspace, evidence
 
@@ -55,7 +57,7 @@ def flags(items):
     return [mapping.get(flag, flag) for flag in items]
 
 
-def compile_one(tu, cpu, compiler, trace=None):
+def compile_one(tu, cpu, compiler, trace=None, hash_output=False):
     path = Path(tu["path"])
     obj = scratch / f"{cpu}.o"
     obj.unlink(missing_ok=True)
@@ -72,11 +74,13 @@ def compile_one(tu, cpu, compiler, trace=None):
         _, status, usage = os.wait4(pid, 0)
     if status != 0 or not obj.is_file():
         raise RuntimeError(f"{compiler} {tu['id']} {os.waitstatus_to_exitcode(status)}: {err.read_text()[-4000:]}")
+    wall = time.monotonic() - before
+    digest = sha(obj) if hash_output else None
     obj.unlink()
     err.unlink()
     return dict(tu=tu["id"], cpu=cpu, cpu_s=usage.ru_utime + usage.ru_stime,
                 user_s=usage.ru_utime, sys_s=usage.ru_stime, rss_kib=usage.ru_maxrss,
-                wall_s=time.monotonic() - before)
+                wall_s=wall, **({"object_sha256": digest} if hash_output else {}))
 
 
 def summarize(results, variants, rows, rounds):
@@ -105,6 +109,178 @@ def summarize(results, variants, rows, rounds):
     return summaries, pairs
 
 
+ZONE = ZoneInfo("America/Los_Angeles")
+SHARED_FROM = datetime(2026, 12, 21, 8, tzinfo=ZONE)
+
+
+def idle_window(cpus):
+    names = {f"cpu{cpu}": cpu for cpu in cpus}
+
+    def counters():
+        data = {}
+        for line in Path("/proc/stat").read_text().splitlines():
+            name, *fields = line.split()
+            if name in names:
+                user, nice, system, idle, iowait, irq, softirq, stolen = map(int, fields[:8])
+                busy = user + nice + system + irq + softirq + stolen
+                data[names[name]] = busy, busy + idle + iowait
+        if data.keys() != set(cpus):
+            raise RuntimeError("Cannot read idle counters for each selected P core")
+        return data
+
+    first = counters()
+    time.sleep(2)
+    last = counters()
+    return {cpu: (last[cpu][0] - busy) / (last[cpu][1] - total)
+            for cpu, (busy, total) in first.items()}
+
+
+def phase_environment(cpus):
+    snapshot = sample(cpus)
+    temperatures = {}
+    for zone in Path("/sys/class/thermal").glob("thermal_zone*"):
+        try:
+            temperatures[(zone / "type").read_text().strip()] = int((zone / "temp").read_text()) / 1000
+        except (OSError, ValueError):
+            continue
+    snapshot["temperature_c"] = temperatures
+    snapshot["at"] = datetime.now(ZONE).isoformat()
+    return snapshot
+
+
+def quiet(cpus, before, after, busy_before, busy_after):
+    governors = [env["cpus"].get(cpu, {}).get("scaling_governor")
+                 for env in (before, after) for cpu in cpus]
+    return (all(value == "performance" for value in governors)
+            and max(*busy_before.values(), *busy_after.values()) <= 0.10)
+
+
+def noise_wait(begin):
+    now = datetime.now(ZONE)
+    retry = now + timedelta(seconds=max(0, 900 - (time.monotonic() - begin)))
+    if now >= SHARED_FROM and 8 <= now.hour < 20:
+        retry = now.replace(hour=20, minute=0, second=0, microsecond=0)
+    print(f"Benchmark admission waiting until {retry.isoformat()}", flush=True)
+    time.sleep(max(0, (retry - now).total_seconds()))
+
+
+def measure_batch(rows, cpus, variant, *, hash_output=False):
+    def lane(items, cpu):
+        return [compile_one(tu, cpu, variant, hash_output=hash_output) for tu in items]
+
+    start = time.monotonic()
+    with ThreadPoolExecutor(len(cpus)) as pool:
+        runs = [pool.submit(lane, rows[idx::len(cpus)], cpu) for idx, cpu in enumerate(cpus)]
+        measured = [item for future in runs for item in future.result()]
+    return measured, time.monotonic() - start
+
+
+def admit_benchmark(cpus, prefix):
+    directory = evidence / prefix / "calibration"
+    directory.mkdir(parents=True, exist_ok=True)
+    calibration = json.loads(tizen.read_text())["single_inputs"]
+    if len(calibration) != 30 or any(sha(Path(row["path"])) != row["sha256"] for row in calibration):
+        raise ValueError("The task 229 calibration corpus identity differs")
+    verified("L0", compilers["L0"])
+    while True:
+        begin = time.monotonic()
+        before = phase_environment(cpus)
+        idle_before = idle_window(cpus)
+        batch = []
+        idle_after = idle_before
+        cpu_spread = wall_spread = None
+        reasons = []
+        if max(idle_before.values()) > 0.10:
+            reasons.append("idle-window maximum CPU utilization exceeds 10 percent")
+        elif not quiet(cpus, before, before, idle_before, idle_before):
+            reasons.append("performance governor absent on a selected core")
+        else:
+            batch = [measure_batch(calibration, cpus, "L0", hash_output=True) for _ in range(2)]
+            fingerprints = [{row["tu"]: row["object_sha256"] for row in measurements}
+                            for measurements, _ in batch]
+            if fingerprints[0] != fingerprints[1]:
+                raise RuntimeError("Repeated L0 calibration produced different object files")
+            cpu = [sum(row["cpu_s"] for row in measurements) for measurements, _ in batch]
+            wall = [elapsed for _, elapsed in batch]
+            cpu_spread = abs(cpu[0] - cpu[1]) / statistics.mean(cpu)
+            wall_spread = abs(wall[0] - wall[1]) / statistics.mean(wall)
+            idle_after = idle_window(cpus)
+            if cpu_spread > 0.03 or wall_spread > 0.05:
+                reasons.append("same-round relative spread exceeds 3 percent CPU or 5 percent wall")
+        after = phase_environment(cpus)
+        if batch and not quiet(cpus, before, after, idle_before, idle_after):
+            reasons.append("a selected core changed governor or exceeded 10 percent busy")
+        name = f"attempt-{time.time_ns()}.json"
+        record = dict(controlled=not reasons, reasons=reasons, cpus=cpus,
+                      environment_start=before, environment_end=after, selected_cpu_busy_before=idle_before,
+                      selected_cpu_busy_after=idle_after, cpu_spread=cpu_spread, wall_spread=wall_spread,
+                      measurements=batch, reference="L0, the same 30 TUs and the suite's selected cores")
+        receipt(f"{prefix}/calibration/{name}", record)
+        print(f"Calibration {prefix} {name}: {record['controlled']}, {reasons}", flush=True)
+        if record["controlled"]:
+            return f"calibration/{name}"
+        noise_wait(begin)
+
+
+def record_round(prefix, rnd, decision, batches):
+    for variant, batch in batches.items():
+        receipt(f"{prefix}/{rnd}-{variant}.json", batch)
+    receipt(f"{prefix}/round-{rnd}-admission.json", decision)
+
+
+def collect_round(rows, cpus, rnd, order, hashes):
+    batches = {}
+    for variant in order:
+        start = sample(cpus)
+        measured, wall = measure_batch(rows, cpus, variant)
+        batches[variant] = dict(round=rnd, variant=variant, affinity=list(cpus), identities=hashes,
+             start=start, end=sample(cpus), wall_s=wall, rows=measured)
+    return batches
+
+
+def run_controlled_round(rows, cpus, rnd, order, variants, hashes, prefix, calibration):
+    directory = evidence / prefix
+    ready = directory / f"round-{rnd}-admission.json"
+    # A resumed run can reuse a round only after the whole round was accepted.
+    if ready.is_file():
+        return [json.loads((directory / f"{rnd}-{v}.json").read_text()) for v in variants], calibration
+    if datetime.now(ZONE) < SHARED_FROM:
+        before = phase_environment(cpus)
+        batches = collect_round(rows, cpus, rnd, order, hashes)
+        after = phase_environment(cpus)
+        decision = dict(mode="dedicated", order=order, environment_start=before, environment_end=after)
+        if datetime.now(ZONE) < SHARED_FROM:
+            record_round(prefix, rnd, decision, batches)
+            return [batches[v] for v in variants], calibration
+        (directory / "calibration").mkdir(exist_ok=True)
+        receipt(f"{prefix}/calibration/rejected-round-{rnd}-{time.time_ns()}.json",
+                {**decision, "reason": "shared period began during dedicated round", "batches": batches})
+    while True:
+        if calibration is None:
+            calibration = admit_benchmark(cpus, prefix)
+        begin = time.monotonic()
+        before = phase_environment(cpus)
+        idle_before = idle_window(cpus)
+        batches = {}
+        if quiet(cpus, before, before, idle_before, idle_before):
+            batches = collect_round(rows, cpus, rnd, order, hashes)
+        idle_after = idle_window(cpus)
+        after = phase_environment(cpus)
+        clean = (bool(batches) and quiet(cpus, before, after, idle_before, idle_after)
+                 and all(quiet(cpus, batch["start"], batch["end"], idle_before, idle_after)
+                         for batch in batches.values()))
+        decision = dict(controlled=clean, calibration=calibration, order=order,
+                        selected_cpu_busy_before=idle_before, selected_cpu_busy_after=idle_after,
+                        environment_start=before, environment_end=after)
+        if clean:
+            record_round(prefix, rnd, decision, batches)
+            return [batches[v] for v in variants], calibration
+        receipt(f"{prefix}/calibration/rejected-round-{rnd}-{time.time_ns()}.json",
+                {**decision, "batches": batches})
+        noise_wait(begin)
+        calibration = None
+
+
 def run_bench(suite, cpus, rounds, variants):
     rows = json.loads((old / "chromium-inputs.json").read_text()) if suite == "chromium" else (
            json.loads(tizen.read_text())["single_inputs" if suite == "tizen30" else "inputs"])
@@ -123,8 +299,21 @@ def run_bench(suite, cpus, rounds, variants):
 
     results = {}
     changed = []
+    calibration = None
     for rnd in range(-1, rounds):
         order = variants[rnd % len(variants):] + variants[:rnd % len(variants)]
+        if "L3" in variants:
+            batches, calibration = run_controlled_round(rows, cpus, rnd, order, variants, hashes, prefix, calibration)
+            for value in batches:
+                variant = value["variant"]
+                if value["identities"] != hashes or value["affinity"] != list(cpus):
+                    raise ValueError(f"Controlled checkpoint identity mismatch: round {rnd}, {variant}")
+                results[rnd, variant] = value
+                if any(row["scaling_governor"] != "performance"
+                       for label in ("start", "end") for row in value[label]["cpus"].values()):
+                    changed.append({"round": rnd, "variant": variant})
+                print(prefix, rnd, variant, round(value["wall_s"], 3), flush=True)
+            continue
         for v in order:
             path = directory / f"{rnd}-{v}.json"
             if path.is_file():

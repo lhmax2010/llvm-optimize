@@ -1,5 +1,6 @@
 """Render the task report from atomic evidence receipts."""
 from pathlib import Path
+import gzip
 import re
 import shlex
 import statistics
@@ -47,6 +48,26 @@ def full_stats(records):
             compile_sum=number("total_ms",cpu_line)/1000,
             compile_span=number("coverage_ms",cpu_line)/1000,**links))
     return table
+
+def failure_detail(stage, row):
+    candidates = {
+        "g1": ("build-g1-instrumented-clang", "build-g1-configure"),
+        "g2-g3": ("G2-first-failure", "ir-first-failure"),
+        "g4-g5": ("build-l3-ninja-gate-bolt", "build-l3-ninja-gate", "build-l3-ninja-clang",
+                  "build-l3-ninja-bolt", "build-l3-replay"),
+        "g6-g7": ("bolt-first-failure", "build-l3-rewrite", "build-l3-bolt", "build-l3-strip-gate"),
+    }
+    for stem in candidates.get(stage, ()) + (f"{stage}.service",):
+        file = evidence / (stem + ".log.gz")
+        if not file.is_file():
+            continue
+        with gzip.open(file, "rt", errors="replace") as stream:
+            for line in stream:
+                if any(word in line for word in
+                       ("BOLT_GATE_FAILED", "fatal error:", "error:", "ValueError:", "RuntimeError:")):
+                    return line.strip()[:400], file.name
+    return row.get("reason"), None
+
 
 def render(state):
     gate=read("L0-parity-gate.json")
@@ -99,6 +120,28 @@ def render(state):
         if row.get("status")=="FAIL":
             fact=f"[{fact}](../../tools/bolt/results/task240/{key}.service.log.gz)"
         lines.append(f"| {label} | {row.get('status','待运行')} | {fact} |")
+    verification=read("chromium-training-verification.json")
+    cleanup=read("chromium-training-cleanup.json")
+    if verification:
+        lines+=["",f"12 月 20 日续跑复用 L0，核对 {verification['training_count']} 份训练 .ii "
+                    f"和 {verification['holdout_count']} 份留出 .ii 的摘要、源路径和对象路径后，从 G1 接续。"
+                    " [训练输入核对](../../tools/bolt/results/task240/chromium-training-verification.json)"]
+    if cleanup:
+        lines+=["",f"Chromium 稀疏检出保留 {len(cleanup['residual'])} 项有本地变动的路径，"
+                    "作为清理警告记录。 [清理记录](../../tools/bolt/results/task240/chromium-training-cleanup.json)"]
+    for key,label in labels.items():
+        row=state.get(key,{})
+        if row.get("status") in {"FAIL","WARN"}:
+            reason, filename=failure_detail(key,row)
+            if reason:
+                reference=f" [原始日志](../../tools/bolt/results/task240/{filename})" if filename else ""
+                lines+=["",f"{label}（{row['status']}）"+' `'+reason.replace('`', "'")+'`。'+reference]
+        for warning in row.get("warnings",[]):
+            lines+=["",f"{label}的非关键步骤警告。"+warning]
+    lines+=["","共享时段的 E3 每种模式先用同一 L0 在所选 P 核上重复编译 30 个校准 TU。"
+               "两轮的 CPU 和墙钟相对差分别须不超过 3% 和 5%，空闲窗口的各选定核心最高忙碌比须不超过 10%。"
+               "正式轮前后也复核 governor 和空闲忙碌比例，未达标的轮次保留在校准目录。"
+               "12 月 21 日 08:00 PST 起按共享主机处理，白天未达标时等待至 20:00 PST。"]
     if gate or e3:
         lines+=["","| 语料与对比 | 配对 CPU 比值 | 95% CI |","| --- | ---: | --- |"]
         for name,r in [*(gate or {}).get("ratios",{}).items(),*(e3 or {}).get("ratios",{}).items()]:
