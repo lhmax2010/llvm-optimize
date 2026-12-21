@@ -27,7 +27,7 @@ L0 首次启动时，重复传入裸编译器名使 CMakeCache 保存了相对�
 | G6 BOLT 训练、G7 过期与 strip 门禁 | PASS | 499.6 |
 | Chromium 40 TU，单核 | PASS | 2835.9 |
 | Chromium 40 TU，双核 | PASS | 1840.8 |
-| Tizen 30 TU，单核 | 待运行 | — |
+| Tizen 30 TU，单核 | RUNNING | — |
 | Tizen 177 TU，七核 | 待运行 | — |
 | Blink 单个 TU 的阶段跟踪 | 待运行 | — |
 | E3 基准汇总 | 待运行 | — |
