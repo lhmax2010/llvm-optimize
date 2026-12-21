@@ -43,6 +43,11 @@ def render(active_state=None):
         running = next((name for name, data in reversed(rows) if data["status"] in ("RUNNING", "WAIT")), None)
         line = (f"{running} 正在执行或等待资源。暂无新增基准结论。" if running else
                 "已准备 E5。暂无新增基准结论。")
+    check = evidence / "L3b-objects.json"
+    if check.is_file() and read(evidence,check.name)["status"] == "PASS" and not failure:
+        result = read(evidence,"L3b-rewrite.json")
+        reduction = 100 * (1 - result["bytes"] / result["L3_bytes"])
+        line = f"L3b 体积减小 {reduction:.2f}%，通过 stale、strip、两版 patchelf PHDR 和 70 个对象一致性检查。性能结论待正式基准。"
     scored = evidence/"benchmark-scores.json"
     if scored.is_file():
         scores = read(evidence,"benchmark-scores.json")
@@ -88,20 +93,45 @@ def render(active_state=None):
             text += [f"- patchelf {row['rpm_release']}，{'通过' if row['pass'] else '失败'}。"
                      f"{row['phdr']['output'].strip()}"]
         text += ["", "[PHDR 证据](../../tools/bolt/results/task241/L3b-phdr.json)", ""]
+    if (evidence/"same-tool-control.json").is_file():
+        control=read(evidence,"same-tool-control.json")
+        if control["bitwise_control_match"]:
+            text += ["同一重放工具使用发布参数可逐字节重现 L3。"
+                     " [对照摘要](../../tools/bolt/results/task241/same-tool-control.json)", ""]
     text += ["## E3b 与阶段记录", "",
              "| 阶段 | 状态 | 秒数 |", "| --- | --- | ---: |"]
     for name, data in rows:
         text.append(f"| {name} | {data['status']} | {data.get('seconds',0):.1f} |")
     if scored.is_file():
-        text += ["", "| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 177 对 L0 |",
-                 "| --- | ---: | ---: | ---: |"]
+        text += ["", "| 变体 | Chromium 单核对 G | Chromium 双核对 G | Tizen 30 对 L0 | Tizen 177 对 L0 |",
+                 "| --- | ---: | ---: | ---: | ---: |"]
         for name, row in scores["variants"].items():
-            text.append(f"| {name} | {row.get('chromium-single','待测')} | "
-                        f"{row.get('chromium-dual','待测')} | {row.get('tizen177','待测')} |")
+            values = [row.get(key) for key in ("chromium-single","chromium-dual","tizen30","tizen177")]
+            text.append(f"| {name} | " + " | ".join(f"{value:.4f}" if isinstance(value,(float,int)) else "未测" for value in values)+" |")
+        text += ["", " [配对比值与置信区间](../../tools/bolt/results/task241/benchmark-scores.json)"]
+        choice=scores.get("recommended")
+        if choice:
+            training={"L3b":"23 个 Tizen TU 与 15 个 Chromium TU",
+                      "L4":"23 个 Tizen TU 与 40 个 Chromium TU",
+                      "L5":"23 个 Tizen TU 各两次与 40 个 Chromium TU"}
+            corpus=training["L3b"] if choice=="L3b" else training[choice.removesuffix("b")]
+            args=("保留发布 BOLT 参数" if not choice.endswith("b") else
+                  "函数排序从 cdsort 改为 hfsort+，启用 icf=1 和 use-gnu-stack。保留资源限额及 stale 门禁")
+            text+=["",f"推荐 {choice}。相对发布训练流程使用 {corpus}。{args}。"]
     optional=evidence/"full-build-admission.json"
     if optional.is_file():
         result=read(evidence,optional.name)
         text+=["", result["reason"]+"。"]
+    full=evidence/"full-comparison.json"
+    if full.is_file():
+        timings=read(evidence,full.name)
+        import statistics
+        text+=["","| Chromium 完整构建指标 | T/G |","| --- | ---: |"]
+        for key,label in (("total_ms",".o 累计"),("coverage_ms",".o 覆盖"),("wall_seconds","GN 与 Ninja 总墙钟")):
+            t=statistics.median(row[key] for row in timings["T"])
+            g=statistics.median(row[key] for row in timings["G"])
+            if g:
+                text.append(f"| {label} | {t/g:.4f} |")
     policy=evidence/"E3b-policy.json"
     if policy.is_file():
         result=read(evidence,policy.name)

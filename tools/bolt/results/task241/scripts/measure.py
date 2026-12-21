@@ -84,7 +84,14 @@ def time_suite(suite, mode, label):
 
 
 def score():
-    baseline={"chromium-single":1.0423,"chromium-dual":"见 240","tizen177":1.014}
+    baseline={}
+    for suite, key in (("chromium-1core-G-L0-L3", "chromium-single"),
+                       ("chromium-2core-G-L0-L3", "chromium-dual"),
+                       ("tizen30-1core-L0-L3", "tizen30"),
+                       ("tizen177-7core-L0-L3", "tizen177")):
+        base = json.loads((old.parent/"report/tools/bolt/results/task240"/suite/"summary.json").read_text())
+        key2 = "L3/G" if key.startswith("chromium") else "L3/L0"
+        baseline[key] = base["pairs"][key2]["geomean"]
     found={"L3":baseline}
     for path in sorted(evidence.glob("*/summary.json")):
         doc=read(path.parent,path.name)
@@ -93,6 +100,8 @@ def score():
         comparison=f"{candidate_label}/" + ("G" if doc["suite"]=="chromium" else "L0")
         found.setdefault(candidate_label,{})[key]=doc["pairs"][comparison]["geomean"]
         found[candidate_label].setdefault("pairs",{})[key]=doc["pairs"]
+        p=work/"e5/L3b.clang" if candidate_label=="L3b" else work/read(evidence,f"{candidate_label}-compiler.json")["path"]
+        found[candidate_label]["bytes"]=p.stat().st_size
     available={label:row for label,row in found.items() if row.get("tizen177",2)<=1.01
                and isinstance(row.get("chromium-single"),float)}
     recommendation=min(available,key=lambda x:available[x]["chromium-single"],default=None)

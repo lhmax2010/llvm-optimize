@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess as sp
 import sys
 
 from common import free, old, prior, read, run, save, sha, work, workspace
@@ -48,7 +49,7 @@ def main():
             os.link(expected,dest)
         if sha(dest)!=row["sha256"]:
             raise ValueError("The E3 training input changed")
-        selected.append({**row,"pre_flags":row["pre_argv"]})
+        selected.append({**row,"pre_flags":row["pre_argv"],"command":row["original"]})
     db=json.loads(rules.text(rules.ninja+["-t","compdb","-x","cxx"]))
     worker=workspace/"archive/task236/local/1260642/x86_64/chromium.txt"
     built=set(re.findall(r"\] \[\d+/52103\] CXX (\S+)",worker.read_text()))
@@ -96,7 +97,7 @@ def main():
             raise ValueError(f"Unexpected GN output: {output}")
         shutil.rmtree(output)
         run("git","-C",tree,"sparse-checkout","set","packaging")
-    except (OSError,ValueError,RuntimeError) as err:
+    except (OSError,ValueError,sp.SubprocessError) as err:
         warnings.append(str(err))
     save("corpus-cleanup.json",{"before":before,"after":free(),"warnings":warnings})
 
