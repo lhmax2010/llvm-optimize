@@ -43,7 +43,7 @@ def measured(phase,suite,variants):
     for label in variants:
         if label in fixed:
             continue
-        p=phases[244 if label=="L6" else phase]/f"{label}-compiler.json"
+        p=phases[244 if label=="L6" else 243]/f"{label}-compiler.json"
         record=load(p)
         install(label,work/record["path"],record["sha256"])
     rows=rows_for(suite)

@@ -1,8 +1,9 @@
 # 243 BOLT 参数消融
 
-逐项门禁与基准尚未结束。冻结输入是 L3 的 BOLT 前 ELF 和同一份 E3 fdata。
+逐项门禁与基准尚未结束。当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。
 
 A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。所有变体沿用原 stale、strip 和两版 patchelf 的 PHDR 门禁，以及 70 个留出 TU 对 L3 的逐字节比较。
+ [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) · [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)
 
 | 变体 | clang 字节数 | .text B | .bolt.org.text B | 折叠函数 | Chromium / L3（95% CI） | Tizen 177 / L3（95% CI） |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
@@ -17,6 +18,6 @@ A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-s
 
 ## HQ review draft
 
-The function order changes from cache-directed ordering to hierarchical call-graph ordering. Identical code folding reduces code size and can coalesce function addresses in all mode. The GNU stack option changes the stack program-header policy. The report records text-slot fit, file size, ELF checks, and paired compiler CPU time. Object equality checks cover the sampled translation units.
+In this LLVM release, hfsort+ is a deprecated spelling of cdsort, so the ordering algorithm is unchanged. Identical code folding reduces code size and can coalesce function addresses in all mode. The GNU stack option reuses the PT_GNU_STACK slot for a new loadable segment. L3b no longer carries the explicit non-executable stack marker present in L3. The report records text-slot fit, file size, ELF checks, and paired compiler CPU time. Object equality checks cover the sampled translation units.
 
 [日志与逐 TU 摘要](../../tools/bolt/results/task243/)

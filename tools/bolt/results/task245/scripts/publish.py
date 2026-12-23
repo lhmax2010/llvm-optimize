@@ -22,9 +22,12 @@ def show(value):
 def interval(data):
     return f"{data['geomean']:.4f} [{data['ci95'][0]:.4f}, {data['ci95'][1]:.4f}]" if data else "待实测"
 
-def suite_pair(phase,suite,variants,pair):
-    path=phases[phase]/f"{suite}-{'-'.join(variants)}"/"summary.json"
-    return load(path)["pairs"].get(pair) if path.exists() else None
+def suite_pair(phase,suite,pair):
+    for path in sorted(phases[phase].glob(f"{suite}-*/summary.json")):
+        row=load(path)
+        if row["suite"]==suite and pair in row["pairs"]:
+            return row["pairs"][pair]
+    return None
 
 def gate_failures(stage_prefixes):
     return [(name,row.get("reason")) for name,row in state.items()
@@ -70,22 +73,25 @@ def ablation():
     p=phases[243]
     choice=p/"recommendation.json"
     text=["# 243 BOLT 参数消融","",
-          f"配对测量选出 {load(choice)['label']}。" if choice.exists() else
-          "逐项门禁与基准尚未结束。冻结输入是 L3 的 BOLT 前 ELF 和同一份 E3 fdata。",
+          (f"配对测量选出 {load(choice)['label']}。" if choice.exists() else
+           "逐项门禁与基准尚未结束。")+
+          "当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。"
+          "L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。",
           "",
           "A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。"
           "所有变体沿用原 stale、strip 和两版 patchelf 的 PHDR 门禁，以及 70 个留出 TU 对 L3 的逐字节比较。",
+          " [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) ·"
+          " [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)",
           "",
           "| 变体 | clang 字节数 | .text B | .bolt.org.text B | 折叠函数 | Chromium / L3（95% CI） | Tizen 177 / L3（95% CI） |",
           "| --- | ---: | ---: | ---: | ---: | --- | --- |"]
     for label in "ABCD":
         path=p/f"{label}-compiler.json"
         row=load(path) if path.exists() else {}
-        variants=["L3","L3b",*"ABCD"]
         text.append(f"| {label} | {row.get('bytes','待测')} | {row.get('sections',{}).get('.text','待测')} | "
                     f"{row.get('sections',{}).get('.bolt.org.text','待测或无此节')} | {row.get('icf_count','待测')} | "
-                    f"{interval(suite_pair(243,'chromium',variants,label+'/L3'))} | "
-                    f"{interval(suite_pair(243,'tizen177',variants,label+'/L3'))} |")
+                    f"{interval(suite_pair(243,'chromium',label+'/L3'))} | "
+                    f"{interval(suite_pair(243,'tizen177',label+'/L3'))} |")
     for label in "ABCD":
         path=p/f"{label}-compiler.json"
         if not path.exists():
@@ -106,9 +112,10 @@ def ablation():
              "All 可能合并可比较的函数地址。逐字节一致性仅能证明本次已测编译输入的可观察输出。"
              " [源码摘录](../../tools/bolt/results/task243/icf-source.txt)",
              "","## HQ review draft","",
-             "The function order changes from cache-directed ordering to hierarchical call-graph ordering. "
+             "In this LLVM release, hfsort+ is a deprecated spelling of cdsort, so the ordering algorithm is unchanged. "
              "Identical code folding reduces code size and can coalesce function addresses in all mode. "
-             "The GNU stack option changes the stack program-header policy. "
+             "The GNU stack option reuses the PT_GNU_STACK slot for a new loadable segment. "
+             "L3b no longer carries the explicit non-executable stack marker present in L3. "
              "The report records text-slot fit, file size, ELF checks, and paired compiler CPU time. "
              "Object equality checks cover the sampled translation units.",
              "","[日志与逐 TU 摘要](../../tools/bolt/results/task243/)",""]
@@ -155,6 +162,7 @@ def summary():
     if finished:
         msg="收尾队列已完成。"
     note="L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。"
+    note+="源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。"
     text=["# 245 Chromium Clang 对标收尾","",msg+note+
           (" Chromium 主目标 L3b/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
@@ -173,24 +181,22 @@ def summary():
         if label=="L6":
             for idx,suite in enumerate(("chromium","tizen177","tizen30")):
                 base="G" if suite=="chromium" else "L0"
-                data=suite_pair(244,suite,[base,"L3b",label],f"{label}/{base}")
+                data=suite_pair(244,suite,f"{label}/{base}")
                 vals[idx]=data["geomean"] if data else None
         elif label in "ABCD":
-            for idx,suite in enumerate(("chromium","tizen177")):
-                base_value=baseline["L3"]["chromium-single" if suite=="chromium" else suite]
-                data=suite_pair(243,suite,["L3","L3b",*"ABCD"],f"{label}/L3")
-                vals[idx]=base_value*data["geomean"] if data else None
+            for idx,(suite,phase,base) in enumerate((("chromium",243,"G"),("tizen177",243,"L0"),("tizen30",244,"L0"))):
+                data=suite_pair(phase,suite,f"{label}/{base}")
+                vals[idx]=data["geomean"] if data else None
         extra=[]
         for suite in packages:
-            p=phases[244]/f"{suite}-L0-L3b-L6/summary.json"
-            data=load(p)["pairs"] if p.exists() else {}
-            extra.append(1 if label=="L0" and data else data.get(f"{label}/L0",{}).get("geomean"))
+            result=suite_pair(244,suite,f"{label}/L0")
+            extra.append(1 if label=="L0" and suite_pair(244,suite,"L3b/L0") else result["geomean"] if result else None)
         text.append("| "+" | ".join([label,*map(show,vals),*map(show,extra),str(row.get("bytes",meta.get("bytes","待实测")))])+" |")
     if finished:
         comparisons={}
         for suite in ("chromium","tizen177","tizen30",*packages):
             base="G" if suite=="chromium" else "L0"
-            record=suite_pair(244,suite,[base,"L3b","L6"],"L6/L3b")
+            record=suite_pair(244,suite,"L6/L3b")
             if record:
                 comparisons[suite]=record
         candidate=("L6" if len(comparisons)==3+len(packages)
@@ -204,7 +210,7 @@ def summary():
         text+=["",f"建议候选 {candidate} 使用 23 个 Tizen 输入和 15 个 Chromium 输入。"
                +(f"新增编译负载样本为 {trained}，BOLT 采用 {policy} 的选项。"
                  if candidate=="L6" else "重写使用 hfsort+、icf=1 和 use-gnu-stack。")
-               +"启用 ICF All 的候选需要在产品验证中检查函数地址身份语义。"]
+               +"发布建议使用标准拼写 cdsort，并在采用 ICF All 或 GNU_STACK 复用前验证函数地址身份语义与栈权限。"]
     text+=["","[BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)","",
            "上线时先根据实测确认训练集和 BOLT 参数，再在 Native Server 用完整产品流程分别刷新 T、D 成对 profile。"
            "核对两个 Base 工程、下游 Unified 和 ARM 加速包，完成整包构建对比，再准备新的 llvm Gerrit 变更。","",
@@ -215,6 +221,9 @@ def summary():
         return
     text=path.read_text()
     text=re.sub(r"\n## Chromium 完整编译\n.*\Z","",text,flags=re.S)
+    text=text.replace("函数排序从 cdsort 改为 hfsort+，启用 icf=1 和 use-gnu-stack。",
+                      "命令使用 hfsort+、icf=1 和 use-gnu-stack。当前 BOLT 把 hfsort+ 解析为 cdsort。"
+                      " [选项复核](243_bolt_ablation.md)")
     path.write_text(text.rstrip()+"\n\n"+"\n".join(main)+"\n")
 
 def publish():

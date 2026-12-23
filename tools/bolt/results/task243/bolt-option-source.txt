@@ -1,0 +1,84 @@
+    34	extern cl::opt<bolt::ReorderFunctions::ReorderType> ReorderFunctions;
+    35	cl::opt<bolt::ReorderFunctions::ReorderType> ReorderFunctions(
+    36	    "reorder-functions",
+    37	    cl::desc("reorder and cluster functions (works only with relocations)"),
+    38	    cl::init(bolt::ReorderFunctions::RT_NONE),
+    39	    cl::values(clEnumValN(bolt::ReorderFunctions::RT_NONE, "none",
+    40	                          "do not reorder functions"),
+    41	               clEnumValN(bolt::ReorderFunctions::RT_EXEC_COUNT, "exec-count",
+    42	                          "order by execution count"),
+    43	               clEnumValN(bolt::ReorderFunctions::RT_HFSORT, "hfsort",
+    44	                          "use hfsort algorithm"),
+    45	               clEnumValN(bolt::ReorderFunctions::RT_HFSORT_PLUS, "hfsort+",
+    46	                          "use cache-directed sort"),
+    47	               clEnumValN(bolt::ReorderFunctions::RT_CDSORT, "cdsort",
+    48	                          "use cache-directed sort"),
+    49	               clEnumValN(bolt::ReorderFunctions::RT_PETTIS_HANSEN,
+    50	                          "pettis-hansen", "use Pettis-Hansen algorithm"),
+    51	               clEnumValN(bolt::ReorderFunctions::RT_RANDOM, "random",
+    52	                          "reorder functions randomly"),
+    53	               clEnumValN(bolt::ReorderFunctions::RT_USER, "user",
+    54	                          "use function order specified by -function-order")),
+    55	    cl::ZeroOrMore, cl::cat(BoltOptCategory),
+    56	    cl::callback([](const bolt::ReorderFunctions::ReorderType &option) {
+    57	      if (option == bolt::ReorderFunctions::RT_HFSORT_PLUS) {
+    58	        errs() << "BOLT-WARNING: '-reorder-functions=hfsort+' is deprecated,"
+    59	               << " please use '-reorder-functions=cdsort' instead\n";
+    60	        ReorderFunctions = bolt::ReorderFunctions::RT_CDSORT;
+    61	      }
+    62	    }));
+   266	static cl::opt<bool>
+   267	UseGnuStack("use-gnu-stack",
+   268	  cl::desc("use GNU_STACK program header for new segment (workaround for "
+   269	           "issues with strip/objcopy)"),
+   270	  cl::ZeroOrMore,
+   271	  cl::cat(BoltCategory));
+  4537	  Phnum = Obj.getHeader().e_phnum;
+  4538
+  4539	  if (BC->NewSegments.empty()) {
+  4540	    BC->outs() << "BOLT-INFO: not adding new segments\n";
+  4541	    return;
+  4542	  }
+  4543
+  4544	  if (opts::UseGnuStack) {
+  4545	    assert(!PHDRTableAddress && "unexpected address for program header table");
+  4546	    if (BC->NewSegments.size() > 1) {
+  4547	      BC->errs() << "BOLT-ERROR: unable to add writable segment\n";
+  4548	      exit(1);
+  4549	    }
+  4550	  } else {
+  4551	    Phnum += BC->NewSegments.size();
+  4552	  }
+  4553
+  4554	  if (!PHDRTableOffset)
+  4555	    PHDRTableOffset = Obj.getHeader().e_phoff;
+  4614	    case ELF::PT_GNU_STACK:
+  4615	      if (opts::UseGnuStack) {
+  4616	        // Overwrite the header with the new segment header.
+  4617	        assert(BC->NewSegments.size() == 1 &&
+  4618	               "Expected exactly one new segment");
+  4619	        NewPhdr = createPhdr(BC->NewSegments.front());
+  4620	        ModdedGnuStack = true;
+  4621	      }
+  4622	      break;
+  4623	    case ELF::PT_DYNAMIC:
+  4624	      if (!opts::UseGnuStack) {
+  4625	        // Insert new headers before DYNAMIC.
+  4626	        writeNewSegmentPhdrs();
+  4627	        AddedSegment = true;
+  4628	      }
+  4629	      break;
+  4630	    }
+  4631	    OS.write(reinterpret_cast<const char *>(&NewPhdr), sizeof(NewPhdr));
+  4632	  }
+  4633
+  4634	  if (!opts::UseGnuStack && !AddedSegment) {
+  4635	    // Append new headers to the end of the table.
+  4636	    writeNewSegmentPhdrs();
+  4637	  }
+  4638
+  4639	  if (opts::UseGnuStack && !ModdedGnuStack) {
+  4640	    BC->errs()
+  4641	        << "BOLT-ERROR: could not find PT_GNU_STACK program header to modify\n";
+  4642	    exit(1);
+  4643	  }

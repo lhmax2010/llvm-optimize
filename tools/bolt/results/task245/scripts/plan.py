@@ -5,8 +5,8 @@ from shared import load, phases, prior, save
 
 def choose_bolt():
     p=phases[243]
-    suites={s:load(p/f"{s}-L3-L3b-A-B-C-D/summary.json")["pairs"]
-            for s in ("chromium","tizen177")}
+    suites={s:load(p/f"{s}-{base}-L3-L3b-A-B-C-D/summary.json")["pairs"]
+            for s,base in (("chromium","G"),("tizen177","L0"))}
     ratios={label:{suite:rows[f"{label}/L3b"]["geomean"] for suite,rows in suites.items()}
             for label in "ABCD"}
     contenders=[label for label,values in ratios.items() if all(x<=1 for x in values.values())]
@@ -31,8 +31,8 @@ def run(step,publish,state):
             return False
         if not step(f"object-{label}",243,"ablation.py",("objects",label),space=1):
             return False
-    for suite in ("chromium","tizen177"):
-        if not step(f"ablation-{suite}",243,"timing.py",("243",suite,"L3","L3b",*"ABCD"),space=1):
+    for suite,base in (("chromium","G"),("tizen177","L0")):
+        if not step(f"ablation-{suite}",243,"timing.py",("243",suite,base,"L3","L3b",*"ABCD"),space=1):
             return False
     best=choose_bolt()
     publish()
@@ -46,6 +46,8 @@ def run(step,publish,state):
     suites=load(phases[244]/"heldout-inputs.json")
     for suite in ("chromium","tizen30","tizen177",*suites):
         bases=("G","L3b") if suite=="chromium" else ("L0","L3b")
-        if not step(f"E6-{suite}",244,"timing.py",("244",suite,*bases,"L6"),space=1):
+        comparison=(*bases,"L6") if suite in ("chromium","tizen177") else tuple(dict.fromkeys(
+            (*bases,"L3",best,"L6")))
+        if not step(f"E6-{suite}",244,"timing.py",("244",suite,*comparison),space=1):
             return False
     return True
