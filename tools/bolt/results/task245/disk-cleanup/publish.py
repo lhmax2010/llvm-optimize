@@ -47,6 +47,8 @@ if (e/"repository-audit.json").is_file():
            " [仓库审计](../../tools/bolt/results/task245/disk-cleanup/repository-audit.json)"]
 if (e/"repository-followon-audit.json").is_file():
     text+=["","[补充仓库审计](../../tools/bolt/results/task245/disk-cleanup/repository-followon-audit.json)"]
+if (e/"repository-provider-audit.json").is_file():
+    text+=["","[原共享对象库审计](../../tools/bolt/results/task245/disk-cleanup/repository-provider-audit.json)"]
 if (e/"materialization-result.json").is_file():
     text+=["","已发表的 241 逐轮数据通过稀疏检出移出本地工作树。各组摘要与 245 读取的收据仍可用。"
            " [稀疏检出核对](../../tools/bolt/results/task245/disk-cleanup/materialization-result.json)"]

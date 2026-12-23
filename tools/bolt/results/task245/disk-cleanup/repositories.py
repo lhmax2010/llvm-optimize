@@ -126,8 +126,9 @@ def repository_plan(extra):
     plan=[]
     busy=opened()
     mounted=mounts()
-    audit_name="repository-followon-audit.json" if extra else "repository-audit.json"
-    plan_name="repository-followon-plan.json" if extra else "repository-plan.json"
+    stem="repository-provider" if extra==["temp/hq-review-104-20261116/repo"] else "repository-followon" if extra else "repository"
+    audit_name=stem+"-audit.json"
+    plan_name=stem+"-plan.json"
     for rel in extra or tuple("temp/"+x for x in old_names):
         repo=w/rel
         if not repo.exists(): continue
