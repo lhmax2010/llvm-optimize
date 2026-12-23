@@ -1,12 +1,15 @@
 """Exercise dispatch, matched widths and stack permissions without a build."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from concurrent.futures import ThreadPoolExecutor
+import queue
 import unittest
 from unittest.mock import patch
 
 import chromium_pair as pair
 import plan
-from ablation import stack_headers
+from ablation import options, stack_headers
+from icf_choice import decide
 from shared import chromium_job_memory, chromium_jobs, gib, load
 
 
@@ -83,11 +86,25 @@ class ResourcePolicy(unittest.TestCase):
                 self.assertFalse(resources["wait"])
                 if name=="bolt-B":
                     self.assertEqual(resources["min_gib"],17)
-                if name=="E6-corpus":
+                if name=="primary-B-chromium":
+                    return None
+                if name=="qb-workload":
                     return False
                 return True
             self.assertFalse(plan.run(step,lambda:None,{}))
-        self.assertEqual(calls,["bolt-B","object-B","qb-workload","E6-corpus"])
+        self.assertEqual(calls,["bolt-B","object-B","primary-B-chromium","qb-workload"])
+
+    def test_safe_mode_and_selection_band(self):
+        self.assertEqual(options("E")[:-1],options("B")[:-1])
+        self.assertEqual(options("E")[-1],"-icf=safe")
+        self.assertTrue(decide(1.01,(0.99,1.01)))
+        self.assertFalse(decide(1.01001,(1.0,1.0)))
+        self.assertFalse(decide(1.0,(1.0,0.98999)))
+
+    def test_stdlib_queue_available(self):
+        self.assertTrue(hasattr(queue,"SimpleQueue"))
+        with ThreadPoolExecutor(1) as pool:
+            self.assertEqual(pool.submit(int,"2").result(),2)
 
 
 if __name__=="__main__":

@@ -38,6 +38,14 @@ def rows_for(suite):
         return load(bench.tizen)["single_inputs" if suite=="tizen30" else "inputs"]
     return load(phases[244]/"heldout-inputs.json")[suite]
 
+class CalibrationDeferred(Exception):
+    pass
+
+
+def defer_calibration(_):
+    raise CalibrationDeferred
+
+
 def measured(phase,suite,variants):
     evidence=setup(phase)
     for label in variants:
@@ -69,4 +77,11 @@ def measured(phase,suite,variants):
            "variants":variants,"rounds":rounds,"cpus":cpus,"identities":hashes})
 
 if __name__=="__main__":
-    measured(int(sys.argv[1]),sys.argv[2],sys.argv[3:])
+    args=sys.argv[1:]
+    if args[0]=="--defer-on-noise":
+        args=args[1:]
+        bench.noise_wait=defer_calibration
+    try:
+        measured(int(args[0]),args[1],args[2:])
+    except CalibrationDeferred:
+        sys.exit(75)

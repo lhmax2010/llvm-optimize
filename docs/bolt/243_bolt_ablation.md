@@ -2,7 +2,7 @@
 
 以 B 为主候选，逐项门禁与基准仍在进行。当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。
 
-A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。BOLT 重写须有至少 17 GiB 内存上限。每个变体须通过 stale、strip、两版 patchelf 的 PHDR、显式 RW PT_GNU_STACK，以及 70 个留出 TU 的逐字节比较。
+A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。E 使用 icf=safe。BOLT 重写须有至少 17 GiB 内存上限。每个变体须通过 stale、strip、两版 patchelf 的 PHDR、显式 RW PT_GNU_STACK，以及 70 个留出 TU 的逐字节比较。
  [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) · [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)
 
 | 变体 | clang 字节数 | .text B | .bolt.org.text B | 折叠函数 | Chromium / L3（95% CI） | Tizen 177 / L3（95% CI） |
@@ -11,8 +11,13 @@ A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-s
 | B | 129981656 | 21758805 | 1979200 | 39069 | 待实测 | 待实测 |
 | C | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
 | D | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
+| E | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
 
 B 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x200000 alignment`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 两版 patchelf 的 PHDR 均通过。 PT_GNU_STACK 通过。 对象比较PASS。
+
+## B 与 E 的候选判定
+
+先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。E/B 的体积比和两个 CPU 比均须落在 0.99–1.01 内，才能自动推荐 E。其他情况交由维护者决定。E6 等待该决定。
 
 ## ICF 与函数地址
 

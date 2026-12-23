@@ -12,6 +12,8 @@ def options(label):
         base=[opt.replace("-reorder-functions=cdsort","-reorder-functions=hfsort+") for opt in base]
     if label in ("B","D"):
         base+=["-icf=1"]
+    if label=="E":
+        base+=["-icf=safe"]
     if label=="C":
         base+=["-use-gnu-stack"]
     return base
@@ -57,7 +59,7 @@ def rewrite(label):
     (evidence/f"{label}-sections.txt").write_text("\n".join(line.rstrip() for line in section_text.splitlines())+"\n")
     sections={}
     for line in section_text.splitlines():
-        match=re.match(r"^\s*\[\s*\d+\]\s+(\.(?:text|bolt\.org\.[^\s]+))\s+\S+\s+[0-9a-fA-F]+\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)",line)
+        match=re.match(r"^\s*\[\s*\d+\]\s+(\.[^\s]+)\s+\S+\s+[0-9a-fA-F]+\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)",line)
         if match:
             sections[match[1]]=int(match[2],16)
     icf=re.search(r"ICF folded (\d+) out of (\d+) functions",raw)
@@ -68,7 +70,8 @@ def rewrite(label):
          "stale":record["counts"]})
     accelerator_checks(path,label,evidence)
     # The stripped compiler and textual evidence are needed by later phases.
-    for suffix in (".prestrip","-legacy.accel","-fixed.accel"):
+    suffixes=("-legacy.accel","-fixed.accel") if label=="E" else (".prestrip","-legacy.accel","-fixed.accel")
+    for suffix in suffixes:
         try:
             (e5.exp/(label+suffix)).unlink(missing_ok=True)
         except OSError as error:

@@ -9,6 +9,7 @@ import time
 
 from shared import chromium_jobs, host, load, phases, prior, report, run, work
 from chromium_pair import pair_path, primary, sequence, stamp
+from icf_choice import decision_path
 
 docs=report/"docs/bolt"
 docs.mkdir(parents=True,exist_ok=True)
@@ -62,6 +63,9 @@ def steel():
         for old_pair in pair["history"]:
             text += [f"此前第 {old_pair['generation']} 组使用 -j{old_pair['jobs']}，已换组。{old_pair['reason']}。"]
     text += ["Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。"]
+    if any(name.endswith("-python-import") for name in state):
+        text += ["一次校准因调度器文件名遮蔽 Python 标准库 queue 而退出。"
+                 "已更名为 dispatch245.py 并保留原日志。该次校准未运行 Ninja。"]
     for name,reason in gate_failures(("chromium-",)):
         text += [f"{name} 构建失败。{reason}"]
     if full_receipts:
@@ -93,21 +97,21 @@ def ablation():
           "当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。"
           "L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。",
           "",
-          "A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。"
+          "A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。E 使用 icf=safe。"
           "BOLT 重写须有至少 17 GiB 内存上限。每个变体须通过 stale、strip、两版 patchelf 的 PHDR、显式 RW PT_GNU_STACK，以及 70 个留出 TU 的逐字节比较。",
           " [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) ·"
           " [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)",
           "",
           "| 变体 | clang 字节数 | .text B | .bolt.org.text B | 折叠函数 | Chromium / L3（95% CI） | Tizen 177 / L3（95% CI） |",
           "| --- | ---: | ---: | ---: | ---: | --- | --- |"]
-    for label in "ABCD":
+    for label in "ABCDE":
         path=p/f"{label}-compiler.json"
         row=load(path) if path.exists() else {}
         text.append(f"| {label} | {row.get('bytes','待测')} | {row.get('sections',{}).get('.text','待测')} | "
                     f"{row.get('sections',{}).get('.bolt.org.text','待测或无此节')} | {row.get('icf_count','待测')} | "
                     f"{interval(suite_pair(243,'chromium',label+'/L3'))} | "
                     f"{interval(suite_pair(243,'tizen177',label+'/L3'))} |")
-    for label in "ABCD":
+    for label in "ABCDE":
         path=p/f"{label}-compiler.json"
         if not path.exists():
             continue
@@ -121,8 +125,30 @@ def ablation():
                    +(f" 两版 patchelf 的 PHDR {'均通过' if all(x['pass'] for x in load(phdr)) else '有失败'}。" if phdr.exists() else "")
                    +(f" PT_GNU_STACK {'通过' if all(x['pass'] for x in load(stack).values()) else '失败'}。" if stack.exists() else "")
                    +(f" 对象比较{load(objects)['status']}。" if objects.exists() else "")]
-    for name,reason in gate_failures(("bolt-","object-","ablation-")):
+    for name,reason in gate_failures(("bolt-","object-","ablation-","primary-B","safe-E","all-icf-address-")):
         text+=["",f"{name} 停在门禁。{reason}"]
+    text += ["","## B 与 E 的候选判定","",
+             "先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。"
+             "E/B 的体积比和两个 CPU 比均须落在 0.99–1.01 内，才能自动推荐 E。其他情况交由维护者决定。"
+             "E6 等待该决定。"]
+    if decision_path.is_file():
+        decision=load(decision_path)
+        text += ["",f"E/B 体积比 {decision['size_E_over_B']:.6f}。"
+                 f"B 折叠 {decision['folded_functions']['B']:,} 个函数，E 折叠 {decision['folded_functions']['E']:,} 个函数。",
+                 "", "| 语料 | B/L3（95% CI） | E/L3（95% CI） | E/B（95% CI） |",
+                 "| --- | --- | --- | --- |"]
+        for suite,values in decision["comparisons"].items():
+            text += [f"| {suite} | {interval(values['B/L3'])} | {interval(values['E/L3'])} | {interval(values['E/B'])} |"]
+        text += ["", "推荐 E。" if decision["label"]=="E" else "至少一项超出 1%，待维护者选择 B 或 E。"]
+    examples=p/"all-only-address-taken.json"
+    if examples.is_file():
+        data=load(examples)
+        text += ["",f"从符号地址和输入 ELF 重定位交叉核对的样例数为 {len(data['examples'])}。"
+                 " [地址证据](../../tools/bolt/results/task243/all-only-address-taken.json)"]
+        if data["examples"]:
+            text += ["","| 在 All 中合并的两个符号 | 取地址证据 |","| --- | --- |"]
+            for row in data["examples"][:8]:
+                text += [f"| `{row['address_taken']}` 与 `{row['folded_with']}` | {row['relocation']['section']} `{row['relocation']['offset']}` |"]
     text += ["","## ICF 与函数地址","",
              "固定的 LLVM 源码将数字 1 解析为 All，按函数指令、控制流和引用等条件检查等价后折叠。"
              "取地址排除只在 Safe 模式启用。代码会追踪数据重定位和非调用、非分支指令中的函数引用。"
@@ -179,13 +205,19 @@ def summary():
     if finished:
         msg="收尾队列已完成。"
     note="L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。"
+    if decision_path.is_file():
+        choice=load(decision_path)
+        note+=(" B/E 达到 1% 条件，建议上线候选 E。"
+               if choice["label"]=="E" else " B/E 至少一项超出 1%，E6 等待维护者决定。")
+    else:
+        note+=" 正在比较 B 与 E，E6 将采用比较后推荐的配置。"
     note+="源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。"
     text=["# 245 Chromium Clang 对标收尾","",msg+note+
           (" Chromium 主目标 B/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
     candidates=[*summary_variants,primary]
-    if selected.exists() and load(selected)["label"] not in candidates:
-        candidates.append(load(selected)["label"])
+    if (phases[243]/"E-compiler.json").is_file():
+        candidates.append("E")
     held=phases[244]/"heldout-inputs.json"
     packages=list(load(held)) if held.exists() else []
     knobs=["变体","Chromium 对 G","Tizen 177 对 L0","Tizen 30 对 L0",*packages,"Clang B"]
@@ -200,7 +232,7 @@ def summary():
                 base="G" if suite=="chromium" else "L0"
                 data=suite_pair(244,suite,f"{label}/{base}")
                 vals[idx]=data["geomean"] if data else None
-        elif label in "ABCD":
+        elif label in "ABCDE":
             for idx,(suite,phase,base) in enumerate((("chromium",243,"G"),("tizen177",243,"L0"),("tizen30",244,"L0"))):
                 data=suite_pair(phase,suite,f"{label}/{base}")
                 vals[idx]=data["geomean"] if data else None
@@ -219,14 +251,14 @@ def summary():
         candidate=("L6" if len(comparisons)==3+len(packages)
                    and comparisons["chromium"]["geomean"]<=1
                    and all(value["geomean"]<=1.005 for value in comparisons.values())
-                   else primary)
+                   else load(selected)["label"] if selected.exists() else primary)
         policy=load(selected)["label"] if selected.exists() else "L3b"
         rows=phases[244]/"package-selection.json"
         trained=", ".join(f"{row['package']} {row['train']}" for row in load(rows)["rows"]) if rows.exists() else ""
         text[2]+=f" 建议送产品验证的配置为 {candidate}。"
         text+=["",f"建议候选 {candidate} 使用 23 个 Tizen 输入和 15 个 Chromium 输入。"
                +(f"新增编译负载样本为 {trained}，BOLT 采用 {policy} 的选项。"
-                 if candidate=="L6" else "重写使用发布配方和 icf=1。")
+                 if candidate=="L6" else "重写使用发布配方，并采用已推荐的 ICF 设置。")
                +"发布建议使用标准拼写 cdsort，并在采用 ICF All 前验证函数地址身份语义。明确保留不可执行的 GNU_STACK。"]
     text+=["","[BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)","",
            "上线时先根据实测确认训练集和 BOLT 参数，再在 Native Server 用完整产品流程分别刷新 T、D 成对 profile。"
