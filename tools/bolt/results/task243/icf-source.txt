@@ -1,0 +1,72 @@
+    47	cl::opt<bolt::IdenticalCodeFolding::ICFLevel, false,
+    48	        DeprecatedICFNumericOptionParser>
+    49	    ICF("icf", cl::desc("fold functions with identical code"),
+    50	        cl::init(bolt::IdenticalCodeFolding::ICFLevel::None),
+    51	        cl::values(clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::All, "all",
+    52	                              "Enable identical code folding"),
+    53	                   clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::All, "1",
+    54	                              "Enable identical code folding"),
+    55	                   clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::All, "",
+    56	                              "Enable identical code folding"),
+    57	                   clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::None,
+    58	                              "none",
+    59	                              "Disable identical code folding (default)"),
+    60	                   clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::None, "0",
+    61	                              "Disable identical code folding (default)"),
+    62	                   clEnumValN(bolt::IdenticalCodeFolding::ICFLevel::Safe,
+    63	                              "safe", "Enable safe identical code folding")),
+    64	        cl::ZeroOrMore, cl::ValueOptional, cl::cat(BoltOptCategory));
+    65	} // namespace opts
+    66
+    67	bool IdenticalCodeFolding::shouldOptimize(const BinaryFunction &BF) const {
+    68	  if (BF.hasUnknownControlFlow())
+    69	    return false;
+    70	  if (BF.isFolded())
+    71	    return false;
+    72	  if (BF.hasSDTMarker())
+    73	    return false;
+    74	  if (BF.isPseudo())
+    75	    return false;
+    76	  if (opts::ICF == ICFLevel::Safe && BF.hasAddressTaken())
+    77	    return false;
+    78	  return BinaryFunctionPass::shouldOptimize(BF);
+    79	}
+   388
+   389	void IdenticalCodeFolding::analyzeDataRelocations(BinaryContext &BC) {
+   390	  initVTableReferences(BC);
+   391	  // For static relocations there should be a symbol for function references.
+   392	  for (const BinarySection &Sec : BC.sections()) {
+   393	    if (!Sec.hasSectionRef() || !Sec.isData())
+   394	      continue;
+   395	    for (const auto &Rel : Sec.relocations()) {
+   396	      const uint64_t RelAddr = Rel.Offset + Sec.getAddress();
+   397	      if (isAddressInVTable(RelAddr))
+   398	        continue;
+   399	      if (BinaryFunction *BF = BC.getFunctionForSymbol(Rel.Symbol))
+   400	        BF->setHasAddressTaken(true);
+   401	    }
+   402	    // For dynamic relocations there are two cases:
+   403	    // 1: No symbol and only addend.
+   404	    // 2: There is a symbol, but it does not references a function in a binary.
+   405	    for (const auto &Rel : Sec.dynamicRelocations()) {
+   406	      const uint64_t RelAddr = Rel.Offset + Sec.getAddress();
+   407	      if (isAddressInVTable(RelAddr))
+   408	        continue;
+   409	      if (BinaryFunction *BF = BC.getBinaryFunctionAtAddress(Rel.Addend))
+   410	        BF->setHasAddressTaken(true);
+   411	    }
+   412	  }
+   413	}
+   414
+   415	void IdenticalCodeFolding::analyzeFunctions(BinaryContext &BC) {
+   416	  ParallelUtilities::WorkFuncTy WorkFun = [&](BinaryFunction &BF) {
+   417	    for (const BinaryBasicBlock &BB : BF)
+   418	      for (const MCInst &Inst : BB)
+   419	        if (!(BC.MIB->isCall(Inst) || BC.MIB->isBranch(Inst)))
+   420	          BF.analyzeInstructionForFuncReference(Inst);
+   421	  };
+   582	  };
+   583	  if (opts::ICF == ICFLevel::Safe)
+   584	    markFunctionsUnsafeToFold(BC);
+   585	  hashFunctions();
+   586	  createCongruentBuckets();

@@ -143,3 +143,12 @@ L4 用 23 个 Tizen 输入和 40 个 Chromium 输入。L5 将每个 Tizen 输入
 L3b 与 L3 的对象文件核对为 PASS，检查了 70 个 TU。 [逐项摘要](../../tools/bolt/results/task241/L3b-objects.json)
 
 推荐候选必须先通过门禁且 Tizen 177 TU 的回退不超过 1%。达到条件后再刷新 T/D 两对 profile、复验产品门禁、运行 QB 并提交新 llvm 变更。本次实验和构建均留在本地。
+
+## Chromium 完整编译
+
+G 与 L3b 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。两组都使用 `symbol_level=0`，只构建 `chrome_tizen` 及其依赖，省去 RPM 和 debuginfo。对比范围是编译和链接，使用各自工具链的 Clang 和 lld。
+
+当前可用 121,102,819,328 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
+需要再释放 16,336,134,144 B。队列以 10 分钟间隔复测。
+
+[计时原文与准入记录](../../tools/bolt/results/task245/)
