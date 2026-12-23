@@ -3,7 +3,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess as sp
+import sys
 import tarfile
 
 from clean import a, e, git, local, mounts, now, opened, plan_row, protected_path, put, sha, w
@@ -86,10 +88,15 @@ def retain(repo,canonical,slug,checkouts):
     missing=tokens-present(canonical,tokens)
     namespace=f"refs/retained/disk-cleanup-245/{slug}"
     if missing:
-        fetch=[f"+{oid}:{namespace}/objects/{oid}" for oid in sorted(missing)]
-        out=g(canonical,"-c","protocol.file.allow=always","fetch","--no-tags","--no-recurse-submodules",
-              "--no-write-fetch-head","--no-auto-maintenance",str(repo),*fetch,
-              capture_output=True,text=True,timeout=180)
+        exports={f"refs/retained/disk-cleanup-export/{oid}":oid for oid in sorted(missing)}
+        g(repo,"update-ref","--stdin",input="".join(f"create {name} {oid}\n" for name,oid in exports.items()),text=True)
+        try:
+            fetch=[f"+{name}:{namespace}/objects/{oid}" for name,oid in exports.items()]
+            out=g(canonical,"-c","protocol.file.allow=always","fetch","--no-tags","--no-recurse-submodules",
+                  "--no-write-fetch-head","--no-auto-maintenance",str(repo),*fetch,
+                  capture_output=True,text=True,timeout=120)
+        finally:
+            g(repo,"update-ref","--stdin",input="".join(f"delete {name} {oid}\n" for name,oid in exports.items()),text=True)
         (recovery/(slug+".fetch.log")).write_text(out.stdout+out.stderr)
     if present(canonical,tokens)!=tokens:
         raise ValueError("A source checkout or private ref is missing from the retained object store")
@@ -111,15 +118,18 @@ def consumers():
                 references.setdefault(target,[]).append(owner)
     return references
 
-def repository_plan():
-    remote_check()
+def repository_plan(extra):
+    if not (e/"remotes.json").exists():
+        remote_check()
     use=consumers()
     audit=[]
     plan=[]
     busy=opened()
     mounted=mounts()
-    for rel in old_names:
-        repo=w/"temp"/rel
+    audit_name="repository-followon-audit.json" if extra else "repository-audit.json"
+    plan_name="repository-followon-plan.json" if extra else "repository-plan.json"
+    for rel in extra or tuple("temp/"+x for x in old_names):
+        repo=w/rel
         if not repo.exists(): continue
         row={"path":str(repo.relative_to(w))}
         try:
@@ -134,7 +144,7 @@ def repository_plan():
                 raise ValueError("Could not identify the checkout as LLVM")
             registered=[Path(line[9:]) for line in text(repo,"worktree","list","--porcelain").splitlines()
                         if line.startswith("worktree ")]
-            if any(x.resolve()!=x or not x.is_relative_to(w/"temp") or protected_path(x) or
+            if any(x.resolve()!=x or not (x.is_relative_to(w/"temp") or x.is_relative_to(w/"archive")) or protected_path(x) or
                    any(d==x or d.is_relative_to(x) for d in mounted+busy) for x in registered):
                 raise ValueError("A linked worktree is protected, mounted or open")
             provider=repo/".git/objects"
@@ -155,12 +165,14 @@ def repository_plan():
             row.update(status="eligible",family=family,checkout_recovery=backups,**archived)
         except (OSError,ValueError,sp.SubprocessError) as error:
             row.update(status="kept",reason=str(error))
+            diagnostic=getattr(error,"stderr",None)
+            if isinstance(diagnostic,str):
+                row["git_error"]=diagnostic[-4000:]
         print(row["path"],row["status"],row.get("reason",""),flush=True)
         audit.append(row)
-        put(e/"repository-audit.json",audit)
-        put(e/"repository-plan.json",plan)
+        put(e/audit_name,audit)
+        put(e/plan_name,plan)
     print("repository plan",len(plan),sum(row["bytes"] for row in plan),flush=True)
 
 if __name__=="__main__":
-    import re
-    repository_plan()
+    repository_plan(sys.argv[1:])
