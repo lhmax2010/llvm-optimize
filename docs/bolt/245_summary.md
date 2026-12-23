@@ -1,6 +1,6 @@
 # 245 Chromium Clang 对标收尾
 
-当前阶段为chromium-01-G。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
+当前阶段为bolt-B、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
 
 | 变体 | Chromium 对 G | Tizen 177 对 L0 | Tizen 30 对 L0 | Clang B |
 | --- | --- | --- | --- | --- |
@@ -8,6 +8,7 @@
 | L3 | 1.0423 | 1.0143 | 1.0018 | 223987376 |
 | L3b | 1.0252 | 0.9756 | 0.9926 | 129980760 |
 | L6 | 待实测 | 待实测 | 待实测 | 待实测 |
+| B | 待实测 | 待实测 | 待实测 | 待实测 |
 
 [BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)
 

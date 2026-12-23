@@ -88,7 +88,7 @@ def handoff(rows,flow):
 
 def qualify(flow,label):
     # The paired manifest has already been validated by G6's pgo-prepare.
-    from ablation import options
+    from ablation import accelerator_checks, options
     import e5
     fdata=training/"E3-clang.fdata"
     proof=load(evidence/"G6.json")
@@ -98,9 +98,9 @@ def qualify(flow,label):
     e5.exp.mkdir(exist_ok=True)
     e5.evidence=evidence
     e5.save=receipt
-    opts=[*e5.google,*e5.safeguards] if label=="L3b" else options(label)
+    opts=options(label)
     binary,row=e5.rewrite(opts,"L6",flow.pgo/"experiment-clang-relocs",fdata)
-    e5.accel_gate(binary,"L6")
+    accelerator_checks(binary,"L6",evidence)
     baseline=old/"preserved/L3-clang"
     import re
     needed=lambda path: set(re.findall(r"\(NEEDED\).*?\[([^\]]+)\]",

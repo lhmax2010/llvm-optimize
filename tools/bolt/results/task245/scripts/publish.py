@@ -1,4 +1,5 @@
 """Render the three experiment reports and push the current checkpoint."""
+import fcntl
 import re
 import shutil
 import statistics
@@ -6,14 +7,23 @@ import subprocess as sp
 import sys
 import time
 
-from shared import free, host, load, old, phases, prior, report, root, run, work
+from shared import chromium_jobs, host, load, phases, prior, report, run, work
+from chromium_pair import pair_path, primary, sequence, stamp
 
 docs=report/"docs/bolt"
 docs.mkdir(parents=True,exist_ok=True)
 baseline=load(prior/"benchmark-scores.json")["variants"]
 statefile=phases[245]/"state.json"
 state=load(statefile) if statefile.is_file() else {}
-full_receipts=[load(path) for path in sorted(phases[245].glob("full-??-?.json"))]
+pair=load(pair_path) if pair_path.is_file() else None
+full_receipts=[]
+if pair:
+    for index,variant in enumerate(sequence,1):
+        path=phases[245]/f"full-{stamp(pair,index,variant)}.json"
+        if path.is_file():
+            row=load(path)
+            if row["jobs"]==pair["jobs"] and row["variant"]==variant:
+                full_receipts.append(row)
 summary_variants=("L0","L3","L3b","L6")
 
 def show(value):
@@ -35,20 +45,25 @@ def gate_failures(stage_prefixes):
 
 def steel():
     records=[row for row in full_receipts if row.get("controlled") and "totals" in row]
-    values={variant:[item for item in records if item["variant"]==variant] for variant in ("G","L3b")}
+    values={variant:[item for item in records if item["variant"]==variant] for variant in ("G",primary)}
     text=["## Chromium 完整编译","",
-          "G 与 L3b 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。"
+          "G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。"
           "两组都使用 `symbol_level=0`，只构建 `chrome_tizen` 及其依赖，省去 RPM 和 debuginfo。"
-          "对比范围是编译和链接，使用各自工具链的 Clang 和 lld。",""]
+          "B 使用发布参数加 icf=1。Tizen 侧仍用私有根中的 lld。",""]
     observed=host()
     gate=137438953472
     text += [f"当前可用 {observed['free']:,} B。准入需要 {gate:,} B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。"]
     if observed["free"]<gate and not records:
         text+= [f"需要再释放 {gate-observed['free']:,} B。队列以 10 分钟间隔复测。"]
-    if observed["memory_max"]<16*1024**3 and not records:
-        text+= [f"当前可分配的内存上限为 {observed['memory_max']:,} B，构建准入沿用 241 的 16 GiB。"]
+    text += [f"内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。"
+             f"本次采样为 {observed['memory_max']:,} B，可用 Ninja 并行数为 {chromium_jobs(observed['memory_max'])}。"]
+    if pair:
+        text += [f"当前配对使用 -j{pair['jobs']}。所有正式对比仅采用当前并行数的同组结果。"]
+        for old_pair in pair["history"]:
+            text += [f"此前第 {old_pair['generation']} 组使用 -j{old_pair['jobs']}，已换组。{old_pair['reason']}。"]
+    text += ["Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。"]
     for name,reason in gate_failures(("chromium-",)):
-        text+= [f"{name} 停在门禁。{reason}"]
+        text += [f"{name} 构建失败。{reason}"]
     if full_receipts:
         text += ["","| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | 主程序链接 ms | 准入复核 |",
                  "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
@@ -62,10 +77,10 @@ def steel():
         for label,key in (("整体墙钟","seconds"),("对象累计","total_ms"),("对象覆盖","coverage_ms"),
                           ("主库链接","main_library_ms"),("主程序链接","browser_link_ms")):
             left=[item.get(key,item["totals"].get(key)) for item in values["G"]]
-            right=[item.get(key,item["totals"].get(key)) for item in values["L3b"]]
+            right=[item.get(key,item["totals"].get(key)) for item in values[primary]]
             if all(left+right):
                 metrics.append(f"{label} {statistics.median(right)/statistics.median(left):.4f}")
-        text+=["","L3b/G 为"+"、".join(metrics)+"。"]
+        text+=["","B/G 为"+"、".join(metrics)+"。"]
     text+=["","[计时原文与准入记录](../../tools/bolt/results/task245/)"]
     return text,metrics
 
@@ -74,12 +89,12 @@ def ablation():
     choice=p/"recommendation.json"
     text=["# 243 BOLT 参数消融","",
           (f"配对测量选出 {load(choice)['label']}。" if choice.exists() else
-           "逐项门禁与基准尚未结束。")+
+           "以 B 为主候选，逐项门禁与基准仍在进行。")+
           "当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。"
           "L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。",
           "",
           "A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。"
-          "所有变体沿用原 stale、strip 和两版 patchelf 的 PHDR 门禁，以及 70 个留出 TU 对 L3 的逐字节比较。",
+          "BOLT 重写须有至少 17 GiB 内存上限。每个变体须通过 stale、strip、两版 patchelf 的 PHDR、显式 RW PT_GNU_STACK，以及 70 个留出 TU 的逐字节比较。",
           " [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) ·"
           " [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)",
           "",
@@ -100,9 +115,11 @@ def ablation():
         stale=row["stale"]
         phdr=p/f"{label}-phdr.json"
         objects=p/f"{label}-objects.json"
+        stack=p/f"{label}-stack.json"
         text+=["",f"{label} 的旧文本区结果为 `{row['old_text'] or '见重写日志'}`。"
                    f"stale R 为 {100*stale['R']:.6f}%，S/N 为 {100*stale['S_over_N']:.6f}%。strip 通过。"
                    +(f" 两版 patchelf 的 PHDR {'均通过' if all(x['pass'] for x in load(phdr)) else '有失败'}。" if phdr.exists() else "")
+                   +(f" PT_GNU_STACK {'通过' if all(x['pass'] for x in load(stack).values()) else '失败'}。" if stack.exists() else "")
                    +(f" 对象比较{load(objects)['status']}。" if objects.exists() else "")]
     for name,reason in gate_failures(("bolt-","object-","ablation-")):
         text+=["",f"{name} 停在门禁。{reason}"]
@@ -125,7 +142,7 @@ def e6():
     p=phases[244]
     rank=p/"workload.json"
     text=["# 244 以 Tizen 编译负载配比训练集","",
-          "等待整包对比和 BOLT 消融完成。E6 使用原 23 个 Tizen 输入、原 15 个 Chromium 输入和按负载选出的非 Chromium 输入。"
+          "Chromium 等待时可先准备 E6。E6 使用原 23 个 Tizen 输入、原 15 个 Chromium 输入和按负载选出的非 Chromium 输入。"
           if not rank.exists() else
           "已统计两组 Unified 的 x86_64 编译负载。L6 性能以同源、与训练集不重叠的留出 TU 评估。","",
           "准备阶段上限 60 GB 和六小时。逐包锁定构建源码与预处理参数，保留 generated-header 来源，只运行必需的生成步骤。"
@@ -164,9 +181,9 @@ def summary():
     note="L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。"
     note+="源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。"
     text=["# 245 Chromium Clang 对标收尾","",msg+note+
-          (" Chromium 主目标 L3b/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
+          (" Chromium 主目标 B/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
-    candidates=list(summary_variants)
+    candidates=[*summary_variants,primary]
     if selected.exists() and load(selected)["label"] not in candidates:
         candidates.append(load(selected)["label"])
     held=phases[244]/"heldout-inputs.json"
@@ -202,15 +219,15 @@ def summary():
         candidate=("L6" if len(comparisons)==3+len(packages)
                    and comparisons["chromium"]["geomean"]<=1
                    and all(value["geomean"]<=1.005 for value in comparisons.values())
-                   else "L3b")
+                   else primary)
         policy=load(selected)["label"] if selected.exists() else "L3b"
         rows=phases[244]/"package-selection.json"
         trained=", ".join(f"{row['package']} {row['train']}" for row in load(rows)["rows"]) if rows.exists() else ""
         text[2]+=f" 建议送产品验证的配置为 {candidate}。"
         text+=["",f"建议候选 {candidate} 使用 23 个 Tizen 输入和 15 个 Chromium 输入。"
                +(f"新增编译负载样本为 {trained}，BOLT 采用 {policy} 的选项。"
-                 if candidate=="L6" else "重写使用 hfsort+、icf=1 和 use-gnu-stack。")
-               +"发布建议使用标准拼写 cdsort，并在采用 ICF All 或 GNU_STACK 复用前验证函数地址身份语义与栈权限。"]
+                 if candidate=="L6" else "重写使用发布配方和 icf=1。")
+               +"发布建议使用标准拼写 cdsort，并在采用 ICF All 前验证函数地址身份语义。明确保留不可执行的 GNU_STACK。"]
     text+=["","[BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)","",
            "上线时先根据实测确认训练集和 BOLT 参数，再在 Native Server 用完整产品流程分别刷新 T、D 成对 profile。"
            "核对两个 Base 工程、下游 Unified 和 ARM 加速包，完成整包构建对比，再准备新的 llvm Gerrit 变更。","",
@@ -226,7 +243,7 @@ def summary():
                       " [选项复核](243_bolt_ablation.md)")
     path.write_text(text.rstrip()+"\n\n"+"\n".join(main)+"\n")
 
-def publish():
+def publish_locked():
     ablation()
     e6()
     summary()
@@ -269,4 +286,6 @@ def publish():
     raise SystemExit("Checkpoint publication deferred")
 
 if __name__=="__main__":
-    publish()
+    with (work/"publish.lock").open("a") as lease:
+        fcntl.flock(lease,fcntl.LOCK_EX)
+        publish_locked()

@@ -2,6 +2,7 @@
 import argparse
 import fcntl
 import gzip
+from pathlib import Path
 import re
 import shutil
 import subprocess as sp
@@ -29,19 +30,22 @@ def own_builds_active():
           "llvm-opt-task240-*","llvm-opt-task241-*","llvm-opt-task242-*","llvm-opt-task245-run-*"]
     return sorted(row.split()[0] for row in sp.check_output(args,text=True).splitlines() if row.strip())
 
-def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, preptime=None, ceiling=None):
+def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, preptime=None,
+         ceiling=None, wait=True, defer_code=None, failure_receipt=None, probe_only=False):
     if state.get(name,{}).get("status")=="PASS":
         return True
     threshold=watchdog+space*gib if heavy else 0
     while True:
         sample=host()
         busy=own_builds_active() if heavy else []
-        if sample["free"]>=threshold and sample["memory_max"]>=min_gib*gib and not busy:
+        if sample["free"]>=threshold and sample["memory_max"]>=min_gib*gib and not busy and not probe_only:
             break
-        if state.get(name,{}).get("status")!="WAIT":
-            update(name,status="WAIT",sample=sample,min_free=threshold,min_memory=min_gib*gib,other_llvm_units=busy)
+        if state.get(name,{}).get("status")!="WAIT" or state[name].get("min_memory")!=int(min_gib*gib):
+            update(name,status="WAIT",sample=sample,min_free=threshold,min_memory=int(min_gib*gib),other_llvm_units=busy)
             print(name,"waiting for admission",sample,busy,flush=True)
             publish()
+        if not wait:
+            return None
         time.sleep(600)
     cap=sample["memory_max"] if heavy else min(6*gib,sample["memory_max"])
     if ceiling is not None:
@@ -58,7 +62,8 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
     reason=None
     invocation=["systemd-run","--user","--wait","--pipe","--unit",unit,"--working-directory",str(work),
           "--property=Nice=10","--property=IOSchedulingClass=idle","--property=MemorySwapMax=0",
-          "--property=KillMode=control-group","--property=OOMPolicy=stop",
+          "--property=KillMode=control-group",
+          f"--property=OOMPolicy={'continue' if failure_receipt is not None else 'stop'}",
           f"--property=MemoryMax={cap}","--setenv=PYTHONDONTWRITEBYTECODE=1",
           sys.executable,"-u",*command]
     with log.open("wb") as output:
@@ -87,16 +92,37 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
                 shutil.copyfileobj(incoming,outgoing)
     except OSError as error:
         print(f"Service log archive warning: {error}. The local log stays at {log}",flush=True)
-    update(name,status="FAIL" if status else "PASS",unit=unit,seconds=time.monotonic()-start,
-           reason=reason,receipt=archive.name if archive.is_file() else str(log),sample=host())
+    link_oom=False
+    if status and failure_receipt is not None:
+        from chromium_pair import link_memory_failure
+        from full import tail_lines
+        failure=load(failure_receipt) if failure_receipt.is_file() else {}
+        link_oom=bool(failure.get("link_memory_failure"))
+        lines=log.read_text(errors="replace").splitlines()
+        launch_file=failure_receipt.with_name(failure_receipt.name.replace("-failure.json","-launch.json"))
+        if not link_oom and any("oom-kill" in line.lower() for line in lines):
+            tail=failure.get("tail") or (tail_lines(Path(load(launch_file)["log"])) if launch_file.is_file() else [])
+            link_oom=link_memory_failure([*tail,"out of memory"])
+            if tail:
+                save(failure_receipt,{**failure,"tail":tail,"link_memory_failure":link_oom})
+    deferred=defer_code is not None and status==defer_code
+    update(name,status="WAIT" if deferred else "FAIL" if status else "PASS",
+           unit=unit,seconds=time.monotonic()-start,reason=reason,
+           receipt=archive.name if archive.is_file() else str(log),sample=host(),allocated_memory_max=cap,
+           link_memory_failure=link_oom,**({"retry_at":time.time()+900} if deferred else {}))
     publish()
-    return not status
+    return None if deferred else not status
 
 def main():
     from plan import run
     with (work/"queue.lock").open("a") as lease:
         fcntl.flock(lease,fcntl.LOCK_EX|fcntl.LOCK_NB)
         try:
+            previous=state.pop("chromium-01-G",None)
+            if previous:
+                update("previous-chromium-admission",status="SUPERSEDED",previous=previous)
+            update("queue",status="RUNNING",policy="reserve-four-gib",sample=host())
+            publish()
             ok=run(step,publish,state)
             update("queue",status="FINISHED" if ok else "STOPPED")
         except Exception as error:

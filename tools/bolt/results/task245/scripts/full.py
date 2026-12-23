@@ -1,26 +1,52 @@
 """Measure Chromium's main target in the frozen Base-Dev runtime."""
-from pathlib import Path
-import re
 import shutil
 import subprocess as sp
 import sys
 import time
 
-from shared import free, load, old, phases, root, run, save, sha, t240, work
-from timing import bench, fixed, setup
-from full_plan import builddir, out, parse_timing, peak_gib, revisions, disk_gate
+from shared import chromium_jobs, free, host, load, phases, root, run, save, sha, t240, work
+from timing import bench, fixed, install, setup
+from chromium_pair import link_memory_failure, primary
+from full_plan import builddir, out, parse_timing, revisions, disk_gate
 
 evidence=phases[245]
 profile=root/"archive/task237/local"
-cpus=list(range(1,8))
 
-def build(variant,serial):
+
+class CalibrationDeferred(Exception):
+    pass
+
+
+def defer_calibration(_):
+    raise CalibrationDeferred
+
+
+def build(variant,serial,jobs_arg):
     setup(245)
-    selector="G" if variant=="G" else "L3b"
-    compiler_hash=bench.verified(selector,fixed[selector])
-    while free()<disk_gate:
-        print(f"Chromium disk admission changed. Available {free()} B, required {disk_gate} B.",flush=True)
-        time.sleep(600)
+    jobs=int(jobs_arg)
+    if not 2<=jobs<=6 or variant not in ("G",primary):
+        raise ValueError("Invalid Chromium variant or job count")
+    cpus=list(range(1,jobs+1))
+    if variant==primary:
+        proof=load(phases[243]/f"{primary}-compiler.json")
+        compiler_path=work/proof["path"]
+        compiler_hash=install(primary,compiler_path,proof["sha256"])
+    else:
+        compiler_hash=bench.verified("G",fixed["G"])
+    stamp=f"full-{serial}"
+    if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
+        print("Chromium resources changed before calibration; returning to queue.",flush=True)
+        return 75
+    bench.noise_wait=defer_calibration
+    try:
+        calibration=bench.admit_benchmark(cpus,stamp)
+    except CalibrationDeferred:
+        return 75
+    if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
+        print("Chromium resources changed after calibration; returning to queue.",flush=True)
+        return 75
+    selector=variant
+    variant="G" if variant=="G" else "T"
     run_dir=work/f"full-{serial}-{variant}"
     if run_dir.exists():
         run_dir=work/f"full-{serial}-{variant}-{time.time_ns()}"
@@ -36,22 +62,21 @@ def build(variant,serial):
         google=tree/"third_party/llvm-build/Release+Asserts/bin/clang"
         if sha(google)!=compiler_hash:
             raise ValueError("The bundled Chromium compiler differs from the pinned G")
-    launcher=["taskset","-c","1-7","bwrap","--unshare-net","--die-with-parent",
+    launcher=["taskset","-c",f"1-{jobs}","bwrap","--unshare-net","--die-with-parent",
               "--ro-bind",profile/"sysroot","/","--bind",tree,builddir,"--proc","/proc",
               "--dev","/dev","--tmpfs","/tmp","--chdir",builddir,"--setenv","PATH",
               f"/usr/local/bin:/bin:/usr/bin:/usr/local/sbin:{builddir}/third_party/node/linux/node-linux-x64/bin",
               "--setenv","BUILD_ARCH","x86_64","--setenv","GN_GENERATOR_OUTPUT",f"{builddir}/{out}",
-              "--setenv","PYTHON_CPU_COUNT","6","--setenv","PYTHONIOENCODING","utf-8",
+              "--setenv","PYTHON_CPU_COUNT",str(jobs),"--setenv","PYTHONIOENCODING","utf-8",
               "--setenv","LC_ALL","C"]
     if variant=="T":
-        launcher+=["--ro-bind",fixed["L3b"],"/usr/bin/clang-22"]
-    ninja=["/usr/bin/ninja","-j6","-C",out,"chrome_tizen"]
-    stamp=f"full-{serial}-{variant}"
+        launcher+=["--ro-bind",compiler_path,"/usr/bin/clang-22"]
+    ninja=["/usr/bin/ninja",f"-j{jobs}","-C",out,"chrome_tizen"]
     receipt=evidence/f"{stamp}.json"
     log=run_dir/"build.log"
-    record={}
+    save(evidence/f"{stamp}-launch.json",{"jobs":jobs,"variant":selector,"log":str(log)})
+    stage="gn"
     try:
-        calibration=bench.admit_benchmark(cpus,stamp)
         before=bench.phase_environment(cpus)
         initial_glibc=bench.glibc_ticks()
         started=time.monotonic()
@@ -60,13 +85,14 @@ def build(variant,serial):
                *(f"{key}={val}" for key,val in gn["exported"].items()),*argv]
             run(*subprocess_args,stdout=stream,stderr=sp.STDOUT)
             ninja_start=time.monotonic()
+            stage="ninja"
             run(*launcher,"--",*ninja,stdout=stream,stderr=sp.STDOUT)
         done=time.monotonic()
         after=bench.phase_environment(cpus)
         detection=bench.glibc_on_cores(initial_glibc,bench.glibc_ticks(),cpus)
         governor={str(cpu):[state["cpus"][cpu]["scaling_governor"] for state in (before,after)] for cpu in cpus}
         record={"status":"PASS","variant":selector,"revision":revisions[variant],"compiler_sha256":compiler_hash,
-                "gn":argv,"ninja":ninja,"calibration":calibration,"seconds":done-started,
+                "gn":argv,"ninja":ninja,"jobs":jobs,"calibration":calibration,"seconds":done-started,
                 "gn_seconds":ninja_start-started,"ninja_seconds":done-ninja_start,
                 "before":before,"after":after,"governors":governor,"glibc_during":detection,
                 "controlled":not detection and all(value==["performance","performance"] for value in governor.values()),
@@ -81,8 +107,11 @@ def build(variant,serial):
             print(f"Timing collection warning: {error}",flush=True)
         save(receipt,record)
     except sp.CalledProcessError as error:
-        tail=log.read_text(errors="replace").splitlines()[-80:] if log.is_file() else []
-        save(evidence/f"{stamp}-failure.json",{"tail":tail,"returncode":error.returncode,"log":str(log)})
+        tail=tail_lines(log)
+        for line in tail[-24:]:
+            print(line,flush=True)
+        save(evidence/f"{stamp}-failure.json",{"tail":tail,"returncode":error.returncode,"log":str(log),
+             "stage":stage,"jobs":jobs,"link_memory_failure":stage=="ninja" and link_memory_failure(tail)})
         first=next((line for line in tail if "error" in line.lower()),"see saved log")
         raise RuntimeError(f"{selector} Chromium build: {first}") from error
     finally:
@@ -98,5 +127,13 @@ def build(variant,serial):
         except sp.SubprocessError as error:
             print(f"Chromium Git checkout cleanup warning: {error}",flush=True)
 
+def tail_lines(path):
+    if not path.is_file():
+        return []
+    with path.open("rb") as stream:
+        stream.seek(max(0,path.stat().st_size-256*1024))
+        return stream.read().decode(errors="replace").splitlines()[-80:]
+
+
 if __name__=="__main__":
-    build(*sys.argv[1:])
+    sys.exit(build(*sys.argv[1:]))

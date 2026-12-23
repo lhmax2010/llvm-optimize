@@ -16,6 +16,8 @@ t240=root/"archive/task240/local"
 qb=root/"archive/task233/local"
 gib=1024**3
 watchdog=40*gib
+chromium_job_memory=3*gib//2
+bolt_memory=17*gib
 phases={i:report/f"tools/bolt/results/task{i}" for i in (243,244,245)}
 for directory in phases.values():
     directory.mkdir(parents=True,exist_ok=True)
@@ -53,5 +55,11 @@ def host():
     mem=int(next(row.split()[1] for row in Path("/proc/meminfo").read_text().splitlines()
                  if row.startswith("MemAvailable:")))*1024
     page=os.sysconf("SC_PAGESIZE")
-    return {"at":now(),"mem_available":mem,"memory_max":max(0,min(mem-8*gib,20*gib))//page*page,
+    return {"at":now(),"mem_available":mem,"memory_max":max(0,min(mem-4*gib,20*gib))//page*page,
             "free":free()}
+
+
+def chromium_jobs(cap):
+    """Return zero until the minimum two compilation jobs fit."""
+    jobs=min(6,cap//chromium_job_memory)
+    return jobs if jobs>=2 else 0

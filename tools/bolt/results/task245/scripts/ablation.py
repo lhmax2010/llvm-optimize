@@ -16,6 +16,31 @@ def options(label):
         base+=["-use-gnu-stack"]
     return base
 
+def stack_headers(program_headers):
+    lines=[line.strip() for line in program_headers.splitlines()
+           if line.split()[:1]==["GNU_STACK"]]
+    flags=["".join(line.split()[6:-1]) for line in lines]
+    return {"headers":lines,"flags":flags,"pass":flags==["RW"]}
+
+
+def stack_check(label, directory, paths):
+    records={role:stack_headers(run("readelf","-lW",path,text=True,capture_output=True).stdout)
+             for role,path in paths.items()}
+    save(directory/f"{label}-stack.json",records)
+    failed=[role for role,row in records.items() if not row["pass"]]
+    if failed:
+        raise RuntimeError(f"{label} PT_GNU_STACK gate requires one non-executable RW stack: "
+                           + ", ".join(failed))
+    print(f"{label} PT_GNU_STACK gate passed for {', '.join(records)}",flush=True)
+
+
+def accelerator_checks(path,label,directory):
+    stack_check(label,directory,{"clang":path})
+    e5.accel_gate(path,label)
+    stack_check(label,directory,{"clang":path,**{
+        role:e5.exp/f"{label}-{role}.accel" for role in ("legacy","fixed")}})
+
+
 def rewrite(label):
     proofs=load(prior/"preserved.json")
     for name in ("L3-clang-with-relocs","E3-clang.fdata"):
@@ -41,7 +66,7 @@ def rewrite(label):
          "old_text":next((line for line in raw.splitlines() if "--use-old-text failed" in line or
                          "using original .text for new code" in line),None),"options":options(label),
          "stale":record["counts"]})
-    e5.accel_gate(path,label)
+    accelerator_checks(path,label,evidence)
     # The stripped compiler and textual evidence are needed by later phases.
     for suffix in (".prestrip","-legacy.accel","-fixed.accel"):
         try:
