@@ -10,6 +10,7 @@ import chromium_pair as pair
 import plan
 from ablation import options, stack_headers
 from icf_choice import decide
+from icf_addresses import fold_pairs, relocation_targets, symbol_addresses
 from shared import chromium_job_memory, chromium_jobs, gib, load
 
 
@@ -100,6 +101,28 @@ class ResourcePolicy(unittest.TestCase):
         self.assertTrue(decide(1.01,(0.99,1.01)))
         self.assertFalse(decide(1.01001,(1.0,1.0)))
         self.assertFalse(decide(1.0,(1.0,0.98999)))
+
+    def test_address_taken_all_only_evidence(self):
+        original=symbol_addresses([
+            "1: 000000000000000a 8 FUNC GLOBAL DEFAULT 1 taken",
+            "2: 0000000000000014 8 FUNC GLOBAL DEFAULT 1 folded",
+            "3: 000000000000001e 8 FUNC GLOBAL DEFAULT 1 text_only",
+        ])
+        relocs=relocation_targets([
+            "Relocation section '.rela.text' at offset x",
+            "0000017 0 R_X86_64_64 1e text_only + 0",
+            "Relocation section '.rela.data' at offset y",
+            "0000018 0 R_X86_64_64 a taken + 0",
+        ],{value:[name] for name,value in original.items()},original)
+        all_mode={"taken":100,"folded":100,"text_only":999}
+        safe_mode={"taken":100,"folded":200,"text_only":999}
+        examples=fold_pairs(original,all_mode,safe_mode,relocs)
+        self.assertEqual([row["address_taken"] for row in examples],["taken"])
+        self.assertEqual(examples[0]["folded_with"],"folded")
+        self.assertEqual(fold_pairs(original,all_mode,all_mode,relocs),[])
+        references=relocation_targets(["Relocation section '.rela.dyn' at offset x",
+            "0000019 8 R_X86_64_RELATIVE a"],{10:["taken"]},original)
+        self.assertIn("taken",references)
 
     def test_stdlib_queue_available(self):
         self.assertTrue(hasattr(queue,"SimpleQueue"))
