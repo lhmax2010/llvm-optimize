@@ -18,8 +18,9 @@ def build(variant,serial):
     setup(245)
     selector="G" if variant=="G" else "L3b"
     compiler_hash=bench.verified(selector,fixed[selector])
-    if free()<disk_gate:
-        raise RuntimeError("Disk admission changed before Chromium main-target checkout")
+    while free()<disk_gate:
+        print(f"Chromium disk admission changed. Available {free()} B, required {disk_gate} B.",flush=True)
+        time.sleep(600)
     run_dir=work/f"full-{serial}-{variant}"
     if run_dir.exists():
         run_dir=work/f"full-{serial}-{variant}-{time.time_ns()}"

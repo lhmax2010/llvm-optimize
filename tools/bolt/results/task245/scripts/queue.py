@@ -1,7 +1,9 @@
 """Run one resource-admitted build or benchmark at a time and publish its checkpoint."""
 import argparse
 import fcntl
+import gzip
 import re
+import shutil
 import subprocess as sp
 import sys
 import time
@@ -27,7 +29,7 @@ def own_builds_active():
           "llvm-opt-task240-*","llvm-opt-task241-*","llvm-opt-task242-*","llvm-opt-task245-run-*"]
     return sorted(row.split()[0] for row in sp.check_output(args,text=True).splitlines() if row.strip())
 
-def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, preptime=None):
+def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, preptime=None, ceiling=None):
     if state.get(name,{}).get("status")=="PASS":
         return True
     threshold=watchdog+space*gib if heavy else 0
@@ -37,17 +39,21 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
         if sample["free"]>=threshold and sample["memory_max"]>=min_gib*gib and not busy:
             break
         if state.get(name,{}).get("status")!="WAIT":
-            update(name,status="WAIT",sample=sample,min_free=threshold,min_memory=min_gib*gib,other_project_units=busy)
+            update(name,status="WAIT",sample=sample,min_free=threshold,min_memory=min_gib*gib,other_llvm_units=busy)
             print(name,"waiting for admission",sample,busy,flush=True)
             publish()
         time.sleep(600)
     cap=sample["memory_max"] if heavy else min(6*gib,sample["memory_max"])
+    if ceiling is not None:
+        cap=min(cap,ceiling*gib)
     jobs=6 if cap>=16*gib else 4 if cap>=14*gib else 2
     command=[script,*[str(jobs) if arg=="@jobs" else arg for arg in args]]
     unit=f"llvm-opt-task245-run-{name.lower()}-{int(time.time())}"
     update(name,status="RUNNING",unit=unit,argv=command,sample=sample,allocated_memory_max=cap)
     publish()
-    log=phases[phase]/f"{name}.service.log.txt"
+    logs=work/"run-logs"
+    logs.mkdir(exist_ok=True)
+    log=logs/f"{name}.service.log"
     start=time.monotonic()
     reason=None
     invocation=["systemd-run","--user","--wait","--pipe","--unit",unit,"--working-directory",str(work),
@@ -74,8 +80,15 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
     if status and not reason:
         log_tail=log.read_text(errors="replace").splitlines()
         reason=next((line for line in reversed(log_tail) if re.search(r"(?:Error|FAILED|GATE_FAILED):",line)),f"退出码 {status}")
+    archive=phases[phase]/f"{log.name}.gz"
+    try:
+        with log.open("rb") as incoming,archive.open("wb") as compressed:
+            with gzip.GzipFile(filename="",fileobj=compressed,mtime=0) as outgoing:
+                shutil.copyfileobj(incoming,outgoing)
+    except OSError as error:
+        print(f"Service log archive warning: {error}. The local log stays at {log}",flush=True)
     update(name,status="FAIL" if status else "PASS",unit=unit,seconds=time.monotonic()-start,
-           reason=reason,receipt=log.name,sample=host())
+           reason=reason,receipt=archive.name if archive.is_file() else str(log),sample=host())
     publish()
     return not status
 

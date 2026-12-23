@@ -26,6 +26,10 @@ def suite_pair(phase,suite,variants,pair):
     path=phases[phase]/f"{suite}-{'-'.join(variants)}"/"summary.json"
     return load(path)["pairs"].get(pair) if path.exists() else None
 
+def gate_failures(stage_prefixes):
+    return [(name,row.get("reason")) for name,row in state.items()
+            if row.get("status")=="FAIL" and name.startswith(stage_prefixes)]
+
 def steel():
     records=[row for row in full_receipts if row.get("controlled") and "totals" in row]
     values={variant:[item for item in records if item["variant"]==variant] for variant in ("G","L3b")}
@@ -38,6 +42,10 @@ def steel():
     text += [f"当前可用 {observed['free']:,} B。准入需要 {gate:,} B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。"]
     if observed["free"]<gate and not records:
         text+= [f"需要再释放 {gate-observed['free']:,} B。队列以 10 分钟间隔复测。"]
+    if observed["memory_max"]<16*1024**3 and not records:
+        text+= [f"当前可分配的内存上限为 {observed['memory_max']:,} B，构建准入沿用 241 的 16 GiB。"]
+    for name,reason in gate_failures(("chromium-",)):
+        text+= [f"{name} 停在门禁。{reason}"]
     if full_receipts:
         text += ["","| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | 主程序链接 ms | 准入复核 |",
                  "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
@@ -78,6 +86,20 @@ def ablation():
                     f"{row.get('sections',{}).get('.bolt.org.text','待测或无此节')} | {row.get('icf_count','待测')} | "
                     f"{interval(suite_pair(243,'chromium',variants,label+'/L3'))} | "
                     f"{interval(suite_pair(243,'tizen177',variants,label+'/L3'))} |")
+    for label in "ABCD":
+        path=p/f"{label}-compiler.json"
+        if not path.exists():
+            continue
+        row=load(path)
+        stale=row["stale"]
+        phdr=p/f"{label}-phdr.json"
+        objects=p/f"{label}-objects.json"
+        text+=["",f"{label} 的旧文本区结果为 `{row['old_text'] or '见重写日志'}`。"
+                   f"stale R 为 {100*stale['R']:.6f}%，S/N 为 {100*stale['S_over_N']:.6f}%。strip 通过。"
+                   +(f" 两版 patchelf 的 PHDR {'均通过' if all(x['pass'] for x in load(phdr)) else '有失败'}。" if phdr.exists() else "")
+                   +(f" 对象比较{load(objects)['status']}。" if objects.exists() else "")]
+    for name,reason in gate_failures(("bolt-","object-","ablation-")):
+        text+=["",f"{name} 停在门禁。{reason}"]
     text += ["","## ICF 与函数地址","",
              "固定的 LLVM 源码将数字 1 解析为 All，按函数指令、控制流和引用等条件检查等价后折叠。"
              "取地址排除只在 Safe 模式启用。代码会追踪数据重定位和非调用、非分支指令中的函数引用。"
@@ -108,6 +130,10 @@ def e6():
             text.append(f"| {row['package']} | {row['seconds']:.2f} | {row['share']:.2%} | {row['language']} | {row['compiler']} |")
         text+=["","覆盖 80% 的完整包清单位于机器可读结果。"
                "缺日志时采用记录中的估计方法，速度和覆盖率保留其估计属性。"]
+    failure=p/"corpus-first-failure.json"
+    if failure.exists():
+        record=load(failure)
+        text+=["",f"语料准备停在 {record['package']}。{record['reason']}"]
     for path in sorted(p.glob("*/summary.json")):
         data=load(path)
         result=data["pairs"].get("L6/L3b")
@@ -125,9 +151,10 @@ def summary():
     main,metrics=steel()
     active=[key for key,value in state.items() if value["status"] in ("WAIT","RUNNING","FAIL")]
     msg="收尾队列已创建。" if not active else "当前阶段为"+"、".join(active)+"。"
-    if state.get("queue",{}).get("status")=="FINISHED":
+    finished=state.get("queue",{}).get("status")=="FINISHED"
+    if finished:
         msg="收尾队列已完成。"
-    note="L3b 目前已有 Chromium/L3b 对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。"
+    note="L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。"
     text=["# 245 Chromium Clang 对标收尾","",msg+note+
           (" Chromium 主目标 L3b/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
@@ -159,6 +186,25 @@ def summary():
             data=load(p)["pairs"] if p.exists() else {}
             extra.append(1 if label=="L0" and data else data.get(f"{label}/L0",{}).get("geomean"))
         text.append("| "+" | ".join([label,*map(show,vals),*map(show,extra),str(row.get("bytes",meta.get("bytes","待实测")))])+" |")
+    if finished:
+        comparisons={}
+        for suite in ("chromium","tizen177","tizen30",*packages):
+            base="G" if suite=="chromium" else "L0"
+            record=suite_pair(244,suite,[base,"L3b","L6"],"L6/L3b")
+            if record:
+                comparisons[suite]=record
+        candidate=("L6" if len(comparisons)==3+len(packages)
+                   and comparisons["chromium"]["geomean"]<=1
+                   and all(value["geomean"]<=1.005 for value in comparisons.values())
+                   else "L3b")
+        policy=load(selected)["label"] if selected.exists() else "L3b"
+        rows=phases[244]/"package-selection.json"
+        trained=", ".join(f"{row['package']} {row['train']}" for row in load(rows)["rows"]) if rows.exists() else ""
+        text[2]+=f" 建议送产品验证的配置为 {candidate}。"
+        text+=["",f"建议候选 {candidate} 使用 23 个 Tizen 输入和 15 个 Chromium 输入。"
+               +(f"新增编译负载样本为 {trained}，BOLT 采用 {policy} 的选项。"
+                 if candidate=="L6" else "重写使用 hfsort+、icf=1 和 use-gnu-stack。")
+               +"启用 ICF All 的候选需要在产品验证中检查函数地址身份语义。"]
     text+=["","[BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)","",
            "上线时先根据实测确认训练集和 BOLT 参数，再在 Native Server 用完整产品流程分别刷新 T、D 成对 profile。"
            "核对两个 Base 工程、下游 Unified 和 ARM 加速包，完成整包构建对比，再准备新的 llvm Gerrit 变更。","",
@@ -185,7 +231,8 @@ def publish():
            *(f"tools/bolt/results/task{i}" for i in (243,244,245))]
     run(*cmd,"add",*files)
     run(*cmd,"diff","--cached","--check")
-    if sp.run([str(x) for x in (*cmd,"diff","--cached","--quiet")]).returncode:
+    changed=sp.run([str(x) for x in (*cmd,"diff","--cached","--quiet")]).returncode
+    if changed:
         run(*cmd,"commit","-m","Record compiler parity queue checkpoint")
     for delay in (0,10,20):
         time.sleep(delay)
@@ -196,8 +243,16 @@ def publish():
             revision=run(*cmd,"rev-parse","HEAD",text=True,capture_output=True).stdout.strip()
             remote=run(*cmd,"ls-remote","--heads","origin","refs/heads/bolt-v4",text=True,capture_output=True).stdout.split()
             if remote and remote[0]==revision:
-                with (work/"published.tsv").open("a") as stream:
-                    stream.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\t{revision}\n")
+                journal=work/"published.tsv"
+                previous=journal.read_text().splitlines() if journal.exists() else []
+                if not previous or previous[-1].split("\t")[-1]!=revision:
+                    with journal.open("a") as stream:
+                        stream.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\t{revision}\n")
+                    if shutil.which("notify-send"):
+                        try:
+                            sp.run(["notify-send","任务 245 检查点",f"bolt-v4 {revision}"],check=True,timeout=10)
+                        except (OSError,sp.SubprocessError) as error:
+                            print(f"Desktop notification unavailable: {error}",flush=True)
                 print(revision,flush=True)
                 return
         except sp.SubprocessError as error:

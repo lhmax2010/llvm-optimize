@@ -1,8 +1,7 @@
 """Task 245 phase ordering and explicit dependencies."""
 import statistics
-from pathlib import Path
 
-from shared import gib, load, phases, prior, save, work
+from shared import load, phases, prior, save
 
 def choose_bolt():
     p=phases[243]
@@ -39,7 +38,7 @@ def run(step,publish,state):
     publish()
     if not step("qb-workload",244,"workload.py",(),space=1,heavy=False,min_gib=4):
         return False
-    if not step("E6-corpus",244,"corpus_e6.py",(),space=56,min_gib=8,preptime=21600):
+    if not step("E6-corpus",244,"corpus_e6.py",(),space=56,min_gib=6,preptime=21600,ceiling=6):
         return False
     for name,space,min_gib in (("g1",4,14),("g2-g3",10,8),("g4-g5",34,14),("g6-g7",14,16)):
         if not step(f"E6-{name}",244,"train_e6.py",(name,best,"@jobs"),space=space,min_gib=min_gib):
