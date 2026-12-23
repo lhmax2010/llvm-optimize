@@ -63,11 +63,12 @@ def rewrite(label):
         if match:
             sections[match[1]]=int(match[2],16)
     icf=re.search(r"ICF folded (\d+) out of (\d+) functions",raw)
+    originals={"prestrip_sha256":sha(e5.exp/"E.prestrip")} if label=="E" else {}
     save(evidence/f"{label}-compiler.json",{"path":str(path.relative_to(work)),"sha256":record["elf_sha256"],
          "bytes":record["bytes"],"sections":sections,"icf_count":int(icf[1]) if icf else 0,
          "old_text":next((line for line in raw.splitlines() if "--use-old-text failed" in line or
                          "using original .text for new code" in line),None),"options":options(label),
-         "stale":record["counts"]})
+         "stale":record["counts"],**originals})
     accelerator_checks(path,label,evidence)
     # The stripped compiler and textual evidence are needed by later phases.
     suffixes=("-legacy.accel","-fixed.accel") if label=="E" else (".prestrip","-legacy.accel","-fixed.accel")

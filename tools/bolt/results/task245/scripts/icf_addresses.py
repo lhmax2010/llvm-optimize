@@ -89,8 +89,9 @@ def main():
         raise ValueError("B symbol replay does not reproduce the tested stripped compiler")
     safe_path=e5.exp/"E.prestrip"
     safe_proof=load(evidence/"E-rewrite.json")
-    if sha(e5.exp/"E.clang")!=safe_proof["elf_sha256"]:
-        raise ValueError("The tested Safe compiler changed")
+    if (sha(e5.exp/"E.clang")!=safe_proof["elf_sha256"]
+            or sha(safe_path)!=load(evidence/"E-compiler.json")["prestrip_sha256"]):
+        raise ValueError("The tested Safe compiler or its pre-strip symbol evidence changed")
     original_syms=symbols(original)
     all_syms=symbols(e5.exp/"B-symbol-replay.prestrip")
     safe_syms=symbols(safe_path)
