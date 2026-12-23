@@ -1,9 +1,9 @@
 # 245 Chromium 准入磁盘清理
 
-清理前 /home 可用 120,954,900,480 B。当前可用 179,091,165,184 B。已登记清单，逐项核对后执行。
+/home 可用空间从 120,954,900,480 B 增至 193,904,943,104 B，净释放 72,950,042,624 B。3,296 项保留资产及固定 Chromium 提交的 SHA256 复核一致。
 
-Chromium 磁盘准入线为 137,438,953,472 B。当前高于该线 41,652,211,712 B。
-采样时可用内存为 22,395,977,728 B，按 245 规则可分配 13,806,043,136 B。内存尚未达到 16 GiB。245 后台队列仍按原频率复测。
+Chromium 磁盘准入线为 137,438,953,472 B。当前高于该线 56,465,989,632 B。
+采样时可用内存为 22,242,455,552 B，按 245 规则可分配 13,652,520,960 B。内存尚未达到 16 GiB。245 后台队列仍按原频率复测。
 
 保留 240 的 Chromium 源码库和 245 的全部输入与队列。保留 G、T3、L0、L3、L3b，冻结的 L3 BOLT 前 ELF 和 E3 成对 profile，留出 TU、训练输入、T/D 发布资产与收据、技能、维护文档和 qemu-accel 补丁。237 原路径中的编译器警告配置文件仍供基准使用。 [保留 SHA256](../../tools/bolt/results/task245/disk-cleanup/protected-before.json)
 
@@ -16,7 +16,7 @@ repository-provider-plan.json 已登记 18 项，盘点 14,814,158,848 B。 [逐
 cache-plan.json 已登记 128 项，盘点 322,748,416 B。 [逐项大小](../../tools/bolt/results/task245/disk-cleanup/cache-plan.json)
 materialization-plan.json 已登记 19 项，盘点 14,946,304 B。 [逐项大小](../../tools/bolt/results/task245/disk-cleanup/materialization-plan.json)
 
-已删除 315 项。存在硬链接或共享主机写入时，占用量和实际 df 增量可能不同。 [逐项执行记录](../../tools/bolt/results/task245/disk-cleanup/deleted.jsonl)
+已删除 333 项。存在硬链接或共享主机写入时，占用量和实际 df 增量可能不同。 [逐项执行记录](../../tools/bolt/results/task245/disk-cleanup/deleted.jsonl)
 
 Git 副本审计记录远端项目可达性、提交保存位置、以及因依赖或修改保留的目录。 [仓库审计](../../tools/bolt/results/task245/disk-cleanup/repository-audit.json)
 
@@ -25,6 +25,8 @@ Git 副本审计记录远端项目可达性、提交保存位置、以及因依�
 [原共享对象库审计](../../tools/bolt/results/task245/disk-cleanup/repository-provider-audit.json)
 
 已发表的 241 逐轮数据通过稀疏检出移出本地工作树。各组摘要与 245 读取的收据仍可用。 [稀疏检出核对](../../tools/bolt/results/task245/disk-cleanup/materialization-result.json)
+
+[清理后 SHA256](../../tools/bolt/results/task245/disk-cleanup/protected-after.json)
 
 ## 需要 root 权限的已完成构建根
 

@@ -168,12 +168,16 @@ def scratch_plan():
 def execute(listname):
     records=local/"deleted.jsonl"
     settled={json.loads(line)["path"] for line in records.read_text().splitlines()} if records.exists() else set()
-    for row in load(e/listname):
+    plan=load(e/listname)
+    for row in plan:
         if row["path"] in settled: continue
         path=w/row["path"]
         initial=free()
         note=""
-        if protected_path(path) or not path.exists() or path.resolve()!=path:
+        if (listname=="repository-provider-plan.json" and row is plan[-1] and
+            any((w/earlier["path"]).exists() for earlier in plan[:-1])):
+            status="retained because a linked checkout remains"
+        elif protected_path(path) or not path.exists() or path.resolve()!=path:
             status="path changed, protected or missing"
         elif (path.stat().st_dev,path.stat().st_ino)!=(row["device"],row["inode"]):
             status="identity changed"
