@@ -1,0 +1,58 @@
+[
+  {
+    "after_sha256": "b4e7405a5c58b68a1c734a7f3a8e2c2e7fc67014c4d696c976a51b5cf47b1896",
+    "before_sha256": "c85193969d07b89601228da14d14659960bc6fbedf39adb0a9a9a510eaf39db1",
+    "pass": true,
+    "phdr": {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/qemu/packaging/check-elf-phdr.py",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-legacy.accel"
+      ],
+      "output": "ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-legacy.accel: PT_PHDR p_vaddr 0x40\n",
+      "status": 0
+    },
+    "rewrite": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/T-after-patchelf",
+        "--set-interpreter",
+        "/emul/usr/lib64/ld-linux-x86-64.so.2",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-legacy.accel"
+      ],
+      "output": "",
+      "status": 0
+    },
+    "role": "legacy",
+    "rpm_release": "0.16.1-1.13",
+    "tool_sha256": "9df8c50170f6239bbadf09db032ce8e781386b5482572dd723703223ce301455"
+  },
+  {
+    "after_sha256": "b4e7405a5c58b68a1c734a7f3a8e2c2e7fc67014c4d696c976a51b5cf47b1896",
+    "before_sha256": "c85193969d07b89601228da14d14659960bc6fbedf39adb0a9a9a510eaf39db1",
+    "pass": true,
+    "phdr": {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/qemu/packaging/check-elf-phdr.py",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-fixed.accel"
+      ],
+      "output": "ELF_PHDR_PASS /home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-fixed.accel: PT_PHDR p_vaddr 0x40\n",
+      "status": 0
+    },
+    "rewrite": {
+      "argv": [
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task232/local/replay/D-fixed-QB-patchelf",
+        "--set-interpreter",
+        "/emul/usr/lib64/ld-linux-x86-64.so.2",
+        "/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/ablation/A-fixed.accel"
+      ],
+      "output": "",
+      "status": 0
+    },
+    "role": "fixed",
+    "rpm_release": "0.16.1-2.2",
+    "tool_sha256": "1b37c49448aa9fb319b9ef253445aa83a0d1404c27df752b8cfda74925c1446d"
+  }
+]

@@ -7,11 +7,13 @@ A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-s
 
 | 变体 | clang 字节数 | .text B | .bolt.org.text B | 折叠函数 | Chromium / L3（95% CI） | Tizen 177 / L3（95% CI） |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| A | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
+| A | 223987376 | 22009939 | 81011006 | 0 | 待实测 | 待实测 |
 | B | 129981656 | 21758805 | 1979200 | 39069 | 0.9940 [0.9926, 0.9954] | 1.0083 [1.0062, 1.0105] |
 | C | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
 | D | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
 | E | 待测 | 待测 | 待测或无此节 | 待测 | 待实测 | 待实测 |
+
+A 的旧文本区结果为 `BOLT-WARNING: --use-old-text failed. The original .text too small to fit the new code using 0x200000 alignment. 83438222 bytes needed, have 81011006 bytes available. Rebuilding without --use-old-text may produce a smaller binary`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 两版 patchelf 的 PHDR 均通过。 PT_GNU_STACK 通过。
 
 B 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x200000 alignment`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 两版 patchelf 的 PHDR 均通过。 PT_GNU_STACK 通过。 对象比较PASS。
 
