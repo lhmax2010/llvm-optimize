@@ -148,8 +148,8 @@ L3b 与 L3 的对象文件核对为 PASS，检查了 70 个 TU。 [逐项摘要]
 
 G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。两组都使用 `symbol_level=0`，只构建 `chrome_tizen` 及其依赖，省去 RPM 和 debuginfo。B 使用发布参数加 icf=1。Tizen 侧仍用私有根中的 lld。
 
-当前可用 277,679,759,360 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
-内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 18,507,841,536 B，可用 Ninja 并行数为 6。
+当前可用 277,679,677,440 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
+内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 18,535,522,304 B，可用 Ninja 并行数为 6。
 当前配对使用 -j6。所有正式对比仅采用当前并行数的同组结果。
 Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。
 已从本地对象库恢复两个 235 原始提交。旧浅克隆只带入当前 HEAD 可达的对象，导致切换到计时提交失败。两份历史 diff 和 27 项 spec 展开均与留档一致。 [源码恢复记录](../../tools/bolt/results/task245/chromium-source-recovery.json)
