@@ -131,7 +131,8 @@ def ablation():
                    +(f" PT_GNU_STACK {'通过' if all(x['pass'] for x in load(stack).values()) else '失败'}。" if stack.exists() else "")
                    +(f" 对象比较{load(objects)['status']}。" if objects.exists() else "")]
     for name,reason in gate_failures(("bolt-","object-","ablation-","primary-B","safe-E","all-icf-address-")):
-        text+=["",f"{name} 停在门禁。{reason}"]
+        label="正确性门禁失败，队列停止" if state[name].get("correctness_gate") else "阶段执行失败"
+        text+=["",f"{name} {label}。{reason}"]
     text += ["","## B 与 E 的候选判定","",
              "先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。"
              "E/B 的体积比和两个 CPU 比均须落在 0.99–1.01 内，才能自动推荐 E。其他情况交由维护者决定。"
@@ -230,7 +231,7 @@ def summary():
     if failures:
         text += ["","| 阶段 | 状态 | 原因 |","| --- | --- | --- |"]
         for name,row in failures:
-            reason=row["reason"].replace("|","\|").replace("\n"," ")
+            reason=row["reason"].replace("|",r"\|").replace("\n"," ")
             text += [f"| {name} | {row['status']} | {reason} |"]
         text += [""]
     candidates=[*summary_variants,primary]
