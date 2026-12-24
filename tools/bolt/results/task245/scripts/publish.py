@@ -63,6 +63,11 @@ def steel():
         for old_pair in pair["history"]:
             text += [f"此前第 {old_pair['generation']} 组使用 -j{old_pair['jobs']}，已换组。{old_pair['reason']}。"]
     text += ["Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。"]
+    recovery=phases[245]/"chromium-source-recovery.json"
+    if recovery.is_file():
+        text += ["已从本地对象库恢复两个 235 原始提交。旧浅克隆只带入当前 HEAD 可达的对象，"
+                 "导致切换到计时提交失败。两份历史 diff 和 27 项 spec 展开均与留档一致。"
+                 " [源码恢复记录](../../tools/bolt/results/task245/chromium-source-recovery.json)"]
     if any(name.endswith("-python-import") for name in state):
         text += ["一次校准因调度器文件名遮蔽 Python 标准库 queue 而退出。"
                  "已更名为 dispatch245.py 并保留原日志。该次校准未运行 Ninja。"]
@@ -211,10 +216,23 @@ def summary():
                if choice["label"]=="E" else " B/E 至少一项超出 1%，E6 等待维护者决定。")
     else:
         note+=" 正在比较 B 与 E，E6 将采用比较后推荐的配置。"
+    note+=" 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。"
+    recovery=phases[245]/"reboot-recovery.json"
+    if recovery.is_file():
+        row=load(recovery)
+        note+=f" 重启后 CPU 1–7 均为 performance，Linger={row['linger']}，启动前可用磁盘为 {row['host']['free']:,} B。"
     note+="源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。"
     text=["# 245 Chromium Clang 对标收尾","",msg+note+
           (" Chromium 主目标 B/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
+    failures=[(name,row) for name,row in state.items()
+              if row.get("status") in ("FAIL","BLOCKED","STOPPED","INCOMPLETE") and row.get("reason")]
+    if failures:
+        text += ["","| 阶段 | 状态 | 原因 |","| --- | --- | --- |"]
+        for name,row in failures:
+            reason=row["reason"].replace("|","\|").replace("\n"," ")
+            text += [f"| {name} | {row['status']} | {reason} |"]
+        text += [""]
     candidates=[*summary_variants,primary]
     if (phases[243]/"E-compiler.json").is_file():
         candidates.append("E")

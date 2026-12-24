@@ -4,10 +4,12 @@ import subprocess as sp
 import sys
 import time
 
-from shared import chromium_jobs, free, host, load, phases, root, run, save, sha, t240, work
+from shared import chromium_jobs, free, host, load, phases, root, run, save, sha, work
 from timing import bench, fixed, install, setup
 from chromium_pair import link_memory_failure, primary
-from full_plan import builddir, out, parse_timing, revisions, disk_gate
+from full_plan import builddir, out, parse_timing, disk_gate
+from chromium_source import checkout, revisions
+from gate_status import CorrectnessGate, worker
 
 evidence=phases[245]
 profile=root/"archive/task237/local"
@@ -52,16 +54,14 @@ def build(variant,serial,jobs_arg):
         run_dir=work/f"full-{serial}-{variant}-{time.time_ns()}"
     run_dir.mkdir()
     tree=run_dir/"chromium"
-    run("git","-c","gc.auto=0","-c","maintenance.auto=false","clone","--shared","--no-checkout",
-        "--no-tags",t240/"chromium",tree)
-    run("git","-C",tree,"checkout","--detach",revisions[variant])
+    checkout(tree,revisions[variant])
     gn=load(profile/"gn-argv.json")
     argv=[arg for arg in gn["argv"] if not arg.startswith("symbol_level=")]+["symbol_level=0"]
     if variant=="G":
         argv=[arg for arg in argv if not arg.startswith(("use_gbs_clang=","lld_path="))]
         google=tree/"third_party/llvm-build/Release+Asserts/bin/clang"
         if sha(google)!=compiler_hash:
-            raise ValueError("The bundled Chromium compiler differs from the pinned G")
+            raise CorrectnessGate("The bundled Chromium compiler differs from the pinned G")
     launcher=["taskset","-c",f"1-{jobs}","bwrap","--unshare-net","--die-with-parent",
               "--ro-bind",profile/"sysroot","/","--bind",tree,builddir,"--proc","/proc",
               "--dev","/dev","--tmpfs","/tmp","--chdir",builddir,"--setenv","PATH",
@@ -136,4 +136,4 @@ def tail_lines(path):
 
 
 if __name__=="__main__":
-    sys.exit(build(*sys.argv[1:]))
+    sys.exit(worker(build,*sys.argv[1:]))

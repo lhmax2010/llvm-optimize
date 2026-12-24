@@ -8,6 +8,7 @@ import subprocess as sp
 import sys
 import time
 
+from gate_status import CorrectnessGate, gate_message
 from shared import gib, host, load, now, phases, save, watchdog, work
 
 state_path=phases[245]/"state.json"
@@ -29,11 +30,22 @@ def own_builds_active():
           "llvm-opt-task240-*","llvm-opt-task241-*","llvm-opt-task242-*","llvm-opt-task245-run-*"]
     return sorted(row.split()[0] for row in sp.check_output(args,text=True).splitlines() if row.strip())
 
+def mark(name,status,reason):
+    old=state.get(name,{})
+    if old.get("status") not in ("PASS","FAIL") and (old.get("status"),old.get("reason"))!=(status,reason):
+        update(name,status=status,reason=reason)
+        publish()
+
+
 def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, preptime=None,
          ceiling=None, wait=True, defer_code=None, failure_receipt=None, probe_only=False):
     previous=state.get(name,{})
     if previous.get("status")=="PASS":
         return True
+    if previous.get("status")=="FAIL":
+        if previous.get("correctness_gate"):
+            raise CorrectnessGate(previous["reason"])
+        return False
     if previous.get("status")=="WAIT" and previous.get("retry_at",0)>time.time():
         return None
     threshold=watchdog+space*gib if heavy else 0
@@ -84,9 +96,12 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
                     sp.run(["systemctl","--user","stop",unit],timeout=40,check=False)
                     status=job.wait(timeout=45) or 1
                     break
+    lines=log.read_text(errors="replace").splitlines() if status else []
+    gate=gate_message(status,lines) if not reason else None
     if status and not reason:
-        log_tail=log.read_text(errors="replace").splitlines()
-        reason=next((line for line in reversed(log_tail) if re.search(r"(?:Error|FAILED|GATE_FAILED):",line)),f"退出码 {status}")
+        reason=gate or next((line for line in lines if line.startswith("fatal:")),None) or next(
+            (line for line in reversed(lines) if re.search(r"(?:Error|FAILED|GATE_FAILED):",line)),
+            f"退出码 {status}")
     archive=phases[phase]/f"{log.name}.gz"
     try:
         with log.open("rb") as incoming,archive.open("wb") as compressed:
@@ -100,7 +115,6 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
         from full import tail_lines
         failure=load(failure_receipt) if failure_receipt.is_file() else {}
         link_oom=bool(failure.get("link_memory_failure"))
-        lines=log.read_text(errors="replace").splitlines()
         launch_file=failure_receipt.with_name(failure_receipt.name.replace("-failure.json","-launch.json"))
         if not link_oom and any("oom-kill" in line.lower() for line in lines):
             tail=failure.get("tail") or (tail_lines(Path(load(launch_file)["log"])) if launch_file.is_file() else [])
@@ -111,8 +125,10 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
     update(name,status="WAIT" if deferred else "FAIL" if status else "PASS",
            unit=unit,seconds=time.monotonic()-start,reason=reason,
            receipt=archive.name if archive.is_file() else str(log),sample=host(),allocated_memory_max=cap,
-           link_memory_failure=link_oom,**({"retry_at":time.time()+900} if deferred else {}))
+           correctness_gate=bool(gate),link_memory_failure=link_oom,**({"retry_at":time.time()+900} if deferred else {}))
     publish()
+    if gate:
+        raise CorrectnessGate(f"{name}: {gate}")
     return None if deferred else not status
 
 def main():
@@ -132,10 +148,24 @@ def main():
                     update(f"previous-{name}-python-import",status="SUPERSEDED",
                            previous={**row,"receipt":saved.name})
                     del state[name]
-            update("queue",status="RUNNING",policy="reserve-four-gib-and-safe-icf",sample=host())
+            recovery=phases[245]/"chromium-source-recovery.json"
+            for name,row in list(state.items()):
+                if (recovery.is_file() and load(recovery)["status"]=="PASS" and name.startswith("chromium-")
+                        and row.get("status")=="FAIL" and "checkout" in row.get("reason","")
+                        and "128" in row.get("reason","")):
+                    original=phases[245]/row["receipt"]
+                    saved=original.with_name(original.name.replace(".log.gz","-shallow-checkout-failure.log.gz"))
+                    if original.is_file():
+                        shutil.copyfile(original,saved)
+                    update(f"previous-{name}-checkout",status="SUPERSEDED",
+                           previous={**row,"receipt":saved.name})
+                    del state[name]
+            update("queue",status="RUNNING",policy="resume-correctness-only-stop",sample=host())
             publish()
-            ok=run(step,publish,state)
-            update("queue",status="FINISHED" if ok else "STOPPED")
+            ok=run(step,publish,state,mark)
+            update("queue",status="FINISHED" if ok else "INCOMPLETE")
+        except CorrectnessGate as error:
+            update("queue",status="STOPPED",reason=str(error),correctness_gate=True)
         except Exception as error:
             update("queue",status="FAIL",reason=str(error))
             raise

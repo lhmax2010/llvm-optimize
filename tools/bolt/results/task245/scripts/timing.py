@@ -1,6 +1,7 @@
 """Task 229 admission and paired TU timing using task 241's frozen runner."""
 import sys
 
+from gate_status import CorrectnessGate, worker
 from shared import load, old, phases, prior, root, save, sha, work
 sys.path.insert(0,str(old))
 from measure import bench
@@ -56,7 +57,7 @@ def measured(phase,suite,variants):
         install(label,work/record["path"],record["sha256"])
     rows=rows_for(suite)
     if any(sha(row["path"])!=row["sha256"] for row in rows):
-        raise ValueError(f"{suite} held-out input identity changed")
+        raise CorrectnessGate(f"{suite} held-out input identity changed")
     paths=f"{suite}-{'-'.join(variants)}"
     cpus=list(range(1,8)) if suite=="tizen177" else [1]
     rounds=10 if suite=="tizen177" else 5
@@ -69,7 +70,7 @@ def measured(phase,suite,variants):
         batches,calibration=bench.run_controlled_round(rows,cpus,rnd,order,variants,hashes,paths,calibration)
         for batch in batches:
             if batch["identities"]!=hashes or batch["affinity"]!=cpus:
-                raise ValueError(f"{paths} resumed with differing inputs")
+                raise CorrectnessGate(f"{paths} resumed with differing inputs")
             values[rnd,batch["variant"]]=batch
         print(paths,"round",rnd,"passed",flush=True)
     stats,pairs=bench.summarize(values,variants,rows,rounds)
@@ -82,6 +83,6 @@ if __name__=="__main__":
         args=args[1:]
         bench.noise_wait=defer_calibration
     try:
-        measured(int(args[0]),args[1],args[2:])
+        sys.exit(worker(measured,int(args[0]),args[1],args[2:]))
     except CalibrationDeferred:
         sys.exit(75)

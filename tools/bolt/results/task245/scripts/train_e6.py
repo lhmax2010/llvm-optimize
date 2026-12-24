@@ -5,6 +5,7 @@ import shutil
 import subprocess as sp
 import sys
 
+from gate_status import CorrectnessGate, product_gate_line, worker
 from shared import load, old, phases, prior, run, save, sha, t240, work
 
 evidence=phases[244]
@@ -67,6 +68,21 @@ def load_driver():
     prepare.receipt=receipt
     import llvm_stage
     import e6_training_runtime as flow
+    base_command=llvm_stage.command
+
+    def checked_command(build,label,*args,**kwargs):
+        try:
+            return base_command(build,label,*args,**kwargs)
+        except sp.CalledProcessError:
+            log=work/f"{build.name}-{label}.log"
+            if log.is_file():
+                denial=next((line for line in log.read_text(errors="replace").splitlines()
+                             if product_gate_line(label,line)),None)
+                if denial:
+                    raise CorrectnessGate(denial) from None
+            raise
+
+    llvm_stage.command=flow.command=checked_command
     flow.dw=training
     flow.pgo=source/"build-l6"
     return flow
@@ -83,30 +99,30 @@ def handoff(rows,flow):
     data=training/"E3-clang.profdata"
     info={"bytes":data.stat().st_size,"sha256":sha(data)}
     if rec["smoke_in_merge"] or rec["profdata"]!=info or any(r["returncode"] or not r["profiles"] for r in rec["training"]):
-        raise ValueError("G3 merged input set is invalid")
+        raise CorrectnessGate("G3 merged input set is invalid")
     return {"g1_compiler_sha256":g1["compiler_sha256"],"training_count":len(rows),"profdata":info}
 
 def qualify(flow,label):
     # The paired manifest has already been validated by G6's pgo-prepare.
-    from ablation import accelerator_checks, options
+    from ablation import accelerator_checks, guarded_rewrite, options
     import e5
     fdata=training/"E3-clang.fdata"
     proof=load(evidence/"G6.json")
     if sha(fdata)!=proof["fdata"]["sha256"]:
-        raise ValueError("G6 fdata changed before BOLT")
+        raise CorrectnessGate("G6 fdata changed before BOLT")
     e5.exp=work/"L6"
     e5.exp.mkdir(exist_ok=True)
     e5.evidence=evidence
     e5.save=receipt
     opts=options(label)
-    binary,row=e5.rewrite(opts,"L6",flow.pgo/"experiment-clang-relocs",fdata)
+    binary,row=guarded_rewrite(opts,"L6",flow.pgo/"experiment-clang-relocs",fdata)
     accelerator_checks(binary,"L6",evidence)
     baseline=old/"preserved/L3-clang"
     import re
     needed=lambda path: set(re.findall(r"\(NEEDED\).*?\[([^\]]+)\]",
                                        run("readelf","-dW",path,text=True,capture_output=True).stdout))
     if needed(binary)!=needed(baseline):
-        raise ValueError("L6 introduced or removed a Clang runtime library dependency")
+        raise CorrectnessGate("L6 introduced or removed a Clang runtime library dependency")
     receipt("L6-compiler.json",{"path":str(binary.relative_to(work)),"bytes":row["bytes"],
           "sha256":row["elf_sha256"],"options":opts,"bolt_policy":label,"stale":row["counts"],
           "needed":sorted(needed(binary))})
@@ -145,4 +161,4 @@ def main():
         raise
 
 if __name__=="__main__":
-    main()
+    sys.exit(worker(main))

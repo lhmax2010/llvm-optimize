@@ -12,6 +12,7 @@ import subprocess as sp
 import sys
 import xml.etree.ElementTree as ET
 
+from gate_status import CorrectnessGate
 from llvm_stage import command, configure, pgo_args, qualify, relink
 from prepare import evidence, helper, inside, receipt, root, run, sandbox, sha, source, work, workspace
 
@@ -42,7 +43,7 @@ def flags_gate():
         target, f"{inside}/{ir.name}", Path(f"{inside}/{ir.name}")))
     receipt("G1-G4-flags.json", check)
     if check["status"] != "PASS":
-        raise RuntimeError("G1/G4 code-generation flags differ. Correct the instrumented build before training.")
+        raise CorrectnessGate("G1/G4 code-generation flags differ. Correct the instrumented build before training.")
 
 
 def build_ir(jobs):
@@ -155,7 +156,7 @@ def train_one(mode, index, row, smoke=False):
     if mode == "ir" and original_warnings:
         record["static_counter_warnings"] = original_warnings
         receipt("G2-first-failure.json", record)
-        raise RuntimeError("Training ran out of static counters. Increase -vp-counters-per-site in the instrumented build and retrain.")
+        raise CorrectnessGate("Training ran out of static counters. Increase -vp-counters-per-site in the instrumented build and retrain.")
     if result.returncode or not samples or not product:
         receipt(f"{mode}-first-failure.json", record)
         raise RuntimeError(f"{mode} failed at {label}: {log}")
