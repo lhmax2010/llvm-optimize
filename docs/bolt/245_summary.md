@@ -2,6 +2,11 @@
 
 当前阶段为E6-corpus、bolt-E、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
 
+
+| 阶段 | 状态 | 原因 |
+| --- | --- | --- |
+| E6-corpus | FAIL | subprocess.CalledProcessError: Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128. |
+
 | 变体 | Chromium 对 G | Tizen 177 对 L0 | Tizen 30 对 L0 | Clang B |
 | --- | --- | --- | --- | --- |
 | L0 | 1.0841 | 1.0000 | 1.0000 | 221382048 |
