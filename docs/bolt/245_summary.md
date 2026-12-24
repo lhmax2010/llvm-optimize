@@ -5,6 +5,7 @@
 
 | 阶段 | 状态 | 原因 |
 | --- | --- | --- |
+| E6 | BLOCKED | Workload or corpus preparation failed |
 | E6-corpus | FAIL | subprocess.CalledProcessError: Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128. |
 
 | 变体 | Chromium 对 G | Tizen 177 对 L0 | Tizen 30 对 L0 | Clang B |
