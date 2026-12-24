@@ -325,11 +325,6 @@ def publish_locked():
                 if not previous or previous[-1].split("\t")[-1]!=revision:
                     with journal.open("a") as stream:
                         stream.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\t{revision}\n")
-                    if shutil.which("notify-send"):
-                        try:
-                            sp.run(["notify-send","任务 245 检查点",f"bolt-v4 {revision}"],check=True,timeout=10)
-                        except (OSError,sp.SubprocessError) as error:
-                            print(f"Desktop notification unavailable: {error}",flush=True)
                 print(revision,flush=True)
                 return
         except sp.SubprocessError as error:
