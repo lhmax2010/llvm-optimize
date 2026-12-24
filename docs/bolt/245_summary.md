@@ -1,6 +1,6 @@
 # 245 Chromium Clang 对标收尾
 
-当前阶段为E6-corpus、bolt-C、bolt-D、bolt-E、chromium-p01j6-03-B、object-A、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标 B/G 为整体墙钟 1.0885、对象累计 0.3413、对象覆盖 0.3066、主程序链接 0.4733。
+当前阶段为E6-corpus、bolt-C、bolt-D、bolt-E、chromium-p01j6-03-B、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标 B/G 为整体墙钟 1.0885、对象累计 0.3413、对象覆盖 0.3066、主程序链接 0.4733。
 
 
 | 阶段 | 状态 | 原因 |
