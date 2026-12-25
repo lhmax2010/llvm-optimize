@@ -66,7 +66,7 @@ def run_pair(step,publish,state):
             return None
         state.pop("chromium-memory",None)
         if pair is None:
-            pair={"jobs":jobs,"generation":1,"link_memory_retry_used":False,"history":[]}
+            pair={"protocol":2,"jobs":jobs,"generation":1,"link_memory_retry_used":False,"history":[]}
             save(pair_path,pair)
         elif jobs<pair["jobs"]:
             pair=resized(pair,jobs,"Available memory fell below the selected parallelism")

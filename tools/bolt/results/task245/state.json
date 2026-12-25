@@ -1,26 +1,4 @@
 {
-  "E6": {
-    "at": "2026-12-23T22:18:12-08:00",
-    "reason": "Workload or corpus preparation failed",
-    "status": "BLOCKED"
-  },
-  "E6-corpus": {
-    "allocated_memory_max": 6442450944,
-    "at": "2026-12-23T22:18:08-08:00",
-    "correctness_gate": false,
-    "link_memory_failure": false,
-    "reason": "subprocess.CalledProcessError: Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128.",
-    "receipt": "E6-corpus.service.log.gz",
-    "sample": {
-      "at": "2026-12-23T22:18:08-08:00",
-      "free": 278291156992,
-      "mem_available": 20432338944,
-      "memory_max": 16137371648
-    },
-    "seconds": 1.5210570380004356,
-    "status": "FAIL",
-    "unit": "llvm-opt-task245-run-e6-corpus-1798093081"
-  },
   "bolt-A": {
     "allocated_memory_max": 18538983424,
     "at": "2026-12-23T22:48:22-08:00",
@@ -57,7 +35,8 @@
   "bolt-C": {
     "allocated_memory_max": 18443063296,
     "at": "2026-12-23T22:54:29-08:00",
-    "correctness_gate": true,
+    "correctness_gate": false,
+    "diagnostic_gate": true,
     "link_memory_failure": false,
     "reason": "C PT_GNU_STACK gate requires one non-executable RW stack: clang",
     "receipt": "bolt-C.service.log.gz",
@@ -68,7 +47,7 @@
       "memory_max": 18329567232
     },
     "seconds": 41.006928572000106,
-    "status": "FAIL",
+    "status": "EXPECTED_FAIL",
     "unit": "llvm-opt-task245-run-bolt-c-1798095223"
   },
   "bolt-D": {
@@ -102,7 +81,7 @@
     "at": "2026-12-23T22:25:16-08:00",
     "correctness_gate": false,
     "link_memory_failure": false,
-    "reason": null,
+    "reason": "Old main-target run compiled four objects and omitted libchromium-impl.so",
     "receipt": "chromium-p01j6-01-G.service.log.gz",
     "sample": {
       "at": "2026-12-23T22:25:16-08:00",
@@ -111,7 +90,7 @@
       "memory_max": 16458788864
     },
     "seconds": 414.65560204400026,
-    "status": "PASS",
+    "status": "INVALID",
     "unit": "llvm-opt-task245-run-chromium-p01j6-01-g-1798093096"
   },
   "chromium-p01j6-02-B": {
@@ -119,7 +98,7 @@
     "at": "2026-12-23T22:47:02-08:00",
     "correctness_gate": false,
     "link_memory_failure": false,
-    "reason": null,
+    "reason": "Old main-target run compiled four objects and omitted libchromium-impl.so",
     "receipt": "chromium-p01j6-02-B.service.log.gz",
     "sample": {
       "at": "2026-12-23T22:47:02-08:00",
@@ -128,7 +107,7 @@
       "memory_max": 18442166272
     },
     "seconds": 383.9066311339993,
-    "status": "PASS",
+    "status": "INVALID",
     "unit": "llvm-opt-task245-run-chromium-p01j6-02-b-1798094434"
   },
   "chromium-p01j6-03-B": {
@@ -136,7 +115,7 @@
     "at": "2026-12-23T22:47:16-08:00",
     "correctness_gate": false,
     "link_memory_failure": false,
-    "reason": "\u9000\u51fa\u7801 75",
+    "reason": "Old main-target run compiled four objects and omitted libchromium-impl.so",
     "receipt": "chromium-p01j6-03-B.service.log.gz",
     "retry_at": 1798095736.478021,
     "sample": {
@@ -146,7 +125,7 @@
       "memory_max": 18518859776
     },
     "seconds": 4.263032030999966,
-    "status": "WAIT",
+    "status": "SUPERSEDED",
     "unit": "llvm-opt-task245-run-chromium-p01j6-03-b-1798094827"
   },
   "object-A": {
@@ -181,6 +160,27 @@
     "seconds": 316.07545656198636,
     "status": "PASS",
     "unit": "llvm-opt-task245-run-object-b-1798041226"
+  },
+  "previous-E6-corpus-https": {
+    "at": "2026-12-25T02:46:15-08:00",
+    "previous": {
+      "allocated_memory_max": 6442450944,
+      "at": "2026-12-23T22:18:08-08:00",
+      "correctness_gate": false,
+      "link_memory_failure": false,
+      "reason": "subprocess.CalledProcessError: Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128.",
+      "receipt": "E6-corpus-anonymous-fetch-failure.log.gz",
+      "sample": {
+        "at": "2026-12-23T22:18:08-08:00",
+        "free": 278291156992,
+        "mem_available": 20432338944,
+        "memory_max": 16137371648
+      },
+      "seconds": 1.5210570380004356,
+      "status": "FAIL",
+      "unit": "llvm-opt-task245-run-e6-corpus-1798093081"
+    },
+    "status": "SUPERSEDED"
   },
   "previous-chromium-admission": {
     "at": "2026-12-23T07:52:38-08:00",
@@ -291,9 +291,14 @@
     "unit": "llvm-opt-task245-run-qb-workload-1798092822"
   },
   "queue": {
-    "at": "2026-12-23T22:54:34-08:00",
-    "correctness_gate": true,
-    "reason": "bolt-C: C PT_GNU_STACK gate requires one non-executable RW stack: clang",
-    "status": "STOPPED"
+    "at": "2026-12-25T02:46:15-08:00",
+    "policy": "candidate-gates-and-validated-chromium",
+    "sample": {
+      "at": "2026-12-25T02:46:15-08:00",
+      "free": 310258278400,
+      "mem_available": 13715247104,
+      "memory_max": 9420279808
+    },
+    "status": "RUNNING"
   }
 }

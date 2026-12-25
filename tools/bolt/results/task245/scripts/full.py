@@ -7,7 +7,8 @@ import time
 from shared import chromium_jobs, free, host, load, phases, root, run, save, sha, work
 from timing import bench, fixed, install, setup
 from chromium_pair import link_memory_failure, primary
-from full_plan import builddir, out, parse_timing, disk_gate
+from full_plan import builddir, out, disk_gate
+from chromium_validity import QB_STEPS, TARGETS, dry_steps, validate_result, validate_steps
 from chromium_source import checkout, revisions
 from gate_status import CorrectnessGate, worker
 
@@ -23,7 +24,7 @@ def defer_calibration(_):
     raise CalibrationDeferred
 
 
-def build(variant,serial,jobs_arg):
+def build(variant,serial,jobs_arg,preflight=False):
     setup(245)
     jobs=int(jobs_arg)
     if not 2<=jobs<=6 or variant not in ("G",primary):
@@ -36,17 +37,19 @@ def build(variant,serial,jobs_arg):
     else:
         compiler_hash=bench.verified("G",fixed["G"])
     stamp=f"full-{serial}"
-    if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
+    if not preflight and (free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs):
         print("Chromium resources changed before calibration; returning to queue.",flush=True)
         return 75
-    bench.noise_wait=defer_calibration
-    try:
-        calibration=bench.admit_benchmark(cpus,stamp)
-    except CalibrationDeferred:
-        return 75
-    if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
-        print("Chromium resources changed after calibration; returning to queue.",flush=True)
-        return 75
+    calibration=None
+    if not preflight:
+        bench.noise_wait=defer_calibration
+        try:
+            calibration=bench.admit_benchmark(cpus,stamp)
+        except CalibrationDeferred:
+            return 75
+        if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
+            print("Chromium resources changed after calibration; returning to queue.",flush=True)
+            return 75
     selector=variant
     variant="G" if variant=="G" else "T"
     run_dir=work/f"full-{serial}-{variant}"
@@ -71,7 +74,13 @@ def build(variant,serial,jobs_arg):
               "--setenv","LC_ALL","C"]
     if variant=="T":
         launcher+=["--ro-bind",compiler_path,"/usr/bin/clang-22"]
-    ninja=["/usr/bin/ninja",f"-j{jobs}","-C",out,"chrome_tizen"]
+    generated=tree/out
+    if generated.is_symlink() or generated.resolve().parent!=tree:
+        raise ValueError("Unsafe Chromium output path")
+    if generated.exists():
+        shutil.rmtree(generated)
+    generated.mkdir()
+    ninja=["/usr/bin/ninja",f"-j{jobs}","-C",out,*TARGETS]
     receipt=evidence/f"{stamp}.json"
     log=run_dir/"build.log"
     save(evidence/f"{stamp}-launch.json",{"jobs":jobs,"variant":selector,"log":str(log)})
@@ -84,6 +93,16 @@ def build(variant,serial,jobs_arg):
             subprocess_args=[*launcher,"--","/usr/bin/env",
                *(f"{key}={val}" for key,val in gn["exported"].items()),*argv]
             run(*subprocess_args,stdout=stream,stderr=sp.STDOUT)
+            if not (generated/"build.ninja").is_file() or (generated/".ninja_log").exists():
+                raise ValueError("GN did not produce a fresh Ninja graph")
+            dry=run(*launcher,"--",*ninja,"-n",stdout=sp.PIPE,stderr=stream,text=True).stdout
+            planned=dry_steps(dry)
+            save(evidence/f"{stamp}-graph.json",{"planned_object_steps":planned,"qb_steps":QB_STEPS,
+                 "ninja":ninja,"gn":argv,"log":str(log)})
+            validate_steps(planned)
+            if preflight:
+                print(f"{selector} fresh GN graph: {planned} object edges; {len(TARGETS)} explicit targets")
+                return 0
             ninja_start=time.monotonic()
             stage="ninja"
             run(*launcher,"--",*ninja,stdout=stream,stderr=sp.STDOUT)
@@ -96,15 +115,18 @@ def build(variant,serial,jobs_arg):
                 "gn_seconds":ninja_start-started,"ninja_seconds":done-ninja_start,
                 "before":before,"after":after,"governors":governor,"glibc_during":detection,
                 "controlled":not detection and all(value==["performance","performance"] for value in governor.values()),
-                "raw_log":str(log),"log_sha256":sha(log)}
+                "raw_log":str(log),"log_sha256":sha(log),
+                "planned_object_steps":planned,"qb_steps":QB_STEPS}
         try:
             timing=run(sys.executable,"-B",tree/"packaging/ninja-timing.py",tree/out/".ninja_log",
                        "--build-exit","0",capture_output=True,text=True).stdout
             (evidence/f"{stamp}-ninja-timing.txt").write_text(timing)
-            record["totals"]=parse_timing(timing)
+            record["totals"]=validate_result(timing,generated)
+            record["validity"]="PASS"
         except (OSError,ValueError,StopIteration,sp.SubprocessError) as error:
-            record["timing_warning"]=str(error)
-            print(f"Timing collection warning: {error}",flush=True)
+            record.update(status="INVALID",validity="FAIL",reason=str(error))
+            save(receipt,record)
+            raise RuntimeError(f"Invalid Chromium full build: {error}") from error
         save(receipt,record)
     except sp.CalledProcessError as error:
         tail=tail_lines(log)
@@ -136,4 +158,7 @@ def tail_lines(path):
 
 
 if __name__=="__main__":
-    sys.exit(worker(build,*sys.argv[1:]))
+    args=sys.argv[1:]
+    if args[0]=="--preflight":
+        sys.exit(worker(lambda *values:build(*values,preflight=True),*args[1:]))
+    sys.exit(worker(build,*args))

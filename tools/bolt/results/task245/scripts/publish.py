@@ -23,7 +23,7 @@ if pair:
         path=phases[245]/f"full-{stamp(pair,index,variant)}.json"
         if path.is_file():
             row=load(path)
-            if row["jobs"]==pair["jobs"] and row["variant"]==variant:
+            if row["jobs"]==pair["jobs"] and row["variant"]==variant and row.get("validity")=="PASS":
                 full_receipts.append(row)
 summary_variants=("L0","L3","L3b","L6")
 
@@ -42,15 +42,21 @@ def suite_pair(phase,suite,pair):
 
 def gate_failures(stage_prefixes):
     return [(name,row.get("reason")) for name,row in state.items()
-            if row.get("status")=="FAIL" and name.startswith(stage_prefixes)]
+            if row.get("status") in ("FAIL","EXPECTED_FAIL","INVALID") and name.startswith(stage_prefixes)]
 
 def steel():
     records=[row for row in full_receipts if row.get("controlled") and "totals" in row]
     values={variant:[item for item in records if item["variant"]==variant] for variant in ("G",primary)}
     text=["## Chromium 完整编译","",
           "G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。"
-          "两组都使用 `symbol_level=0`，只构建 `chrome_tizen` 及其依赖，省去 RPM 和 debuginfo。"
+          "两组都从空输出目录重新运行 GN，构建 QB 的完整目标集合并明确请求三个链接产物。使用 `symbol_level=0`，省去 RPM 和 debuginfo。"
           "B 使用发布参数加 icf=1。Tizen 侧仍用私有根中的 lld。",""]
+    text += ["此前 **B/G 1.0885 无效**。G 与 B 都只完成四个对象，且缺少 libchromium-impl.so。"
+             "该轮不参与完整构建的比较。新一轮要求 COMPILE_O 与 QB 1260642 的 40,977 相差不超过 2%，"
+             "并由 Ninja 实际生成 libchromium-impl.so、libchromium-ewk.so 和 chrome_tizen。"]
+    for path in sorted(phases[245].glob("full-clean-graph-*-graph.json")):
+        row=load(path)
+        text += [f"干净图预检 {path.name}：预计 {row['planned_object_steps']:,} 个对象。"]
     observed=host()
     gate=137438953472
     text += [f"当前可用 {observed['free']:,} B。准入需要 {gate:,} B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。"]
@@ -74,17 +80,17 @@ def steel():
     for name,reason in gate_failures(("chromium-",)):
         text += [f"{name} 构建失败。{reason}"]
     if full_receipts:
-        text += ["","| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | 主程序链接 ms | 准入复核 |",
-                 "| --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+        text += ["","| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | EWK 链接 ms | 主程序链接 ms | 准入复核 |",
+                 "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
         for row in full_receipts:
             tally=row.get("totals",{})
             text.append(f"| {row['variant']} | {row['seconds']:.2f} | {tally.get('total_ms','缺失')} | "
-                         f"{tally.get('coverage_ms','缺失')} | {tally.get('main_library_ms','缺失')} | "
+                         f"{tally.get('coverage_ms','缺失')} | {tally.get('main_library_ms','缺失')} | {tally.get('ewk_link_ms','缺失')} | "
                          f"{tally.get('browser_link_ms','缺失')} | {'通过' if row['controlled'] else '有干扰'} |")
     metrics=[]
     if all(values.values()):
         for label,key in (("整体墙钟","seconds"),("对象累计","total_ms"),("对象覆盖","coverage_ms"),
-                          ("主库链接","main_library_ms"),("主程序链接","browser_link_ms")):
+                          ("主库链接","main_library_ms"),("EWK 链接","ewk_link_ms"),("主程序链接","browser_link_ms")):
             left=[item.get(key,item["totals"].get(key)) for item in values["G"]]
             right=[item.get(key,item["totals"].get(key)) for item in values[primary]]
             if all(left+right):
@@ -131,7 +137,8 @@ def ablation():
                    +(f" PT_GNU_STACK {'通过' if all(x['pass'] for x in load(stack).values()) else '失败'}。" if stack.exists() else "")
                    +(f" 对象比较{load(objects)['status']}。" if objects.exists() else "")]
     for name,reason in gate_failures(("bolt-","object-","ablation-","primary-B","safe-E","all-icf-address-")):
-        label="正确性门禁失败，队列停止" if state[name].get("correctness_gate") else "阶段执行失败"
+        label=("正确性门禁失败，队列停止" if state[name].get("correctness_gate")
+               else "诊断门禁失败，队列继续" if state[name].get("diagnostic_gate") else "阶段执行失败")
         text+=["",f"{name} {label}。{reason}"]
     text += ["","## B 与 E 的候选判定","",
              "先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。"
@@ -155,6 +162,45 @@ def ablation():
             text += ["","| 在 All 中合并的两个符号 | 取地址证据 |","| --- | --- |"]
             for row in data["examples"][:8]:
                 text += [f"| `{row['address_taken']}` 与 `{row['folded_with']}` | {row['relocation']['section']} `{row['relocation']['offset']}` |"]
+    text += ["","## B 与 L3b 的布局、启动与同轮对比","",
+             "正式轮测量 Chromium 40 TU 单核和 Tizen 177 TU，直接报告 L3b/B。"
+             "每个编译器执行 1,000 次空 C 编译和 1,000 次小文件语法检查，记录 CPU、墙钟和缺页。"
+             "硬件计数器由 perf 探测后按可用性记录。"]
+    for suite in ("chromium","tizen177"):
+        result=suite_pair(243,suite,"L3b/B")
+        if result:
+            text += [f"{suite} L3b/B 为 {interval(result)}。"]
+    layout=p/"245-B-L3b-layout.json"
+    if layout.is_file():
+        data=load(layout)
+        for item in ("B","L3b"):
+            row=data[item]
+            segments=", ".join(f"vaddr={row['headers'][i]['vaddr']:#x}, "
+                      f"align={row['headers'][i]['align']:#x}, "
+                      f"filesz={row['headers'][i]['filesz']:#x}" for i in row["new_loads"]) or "无"
+            text += [f"{item} 的 e_phoff={row['e_phoff']:#x}、e_phnum={row['e_phnum']}，"
+                     f".text vaddr={row['sections']['.text']['vaddr']:#x}。新增 LOAD 为 {segments}。"]
+        text += [" [程序头与节的完整记录](../../tools/bolt/results/task243/245-B-L3b-layout.json)"]
+    startup=p/"245-startup.json"
+    if startup.is_file():
+        data=load(startup)
+        text += ["","| 变体 | 模式 | 调用数 | CPU s | 墙钟 s | 次缺页 | 主缺页 | iTLB misses | I-cache misses |",
+                 "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        for variant,modes in data["stats"].items():
+            for mode,row in modes.items():
+                text += [f"| {variant} | {mode} | {row['invocations']} | {row['cpu_s']:.4f} | "
+                         f"{row['seconds']:.4f} | {row['minflt']} | {row['majflt']} | "
+                         f"{row['perf'].get('iTLB-load-misses','—')} | {row['perf'].get('L1-icache-load-misses','—')} |"]
+        ratios={mode:data["stats"]["L3b"][mode]["cpu_s"]/row["cpu_s"]
+                for mode,row in data["stats"]["B"].items()}
+        text += ["","启动 CPU 的 L3b/B 为 "+"、".join(f"{key} {value:.4f}" for key,value in ratios.items())+"。"
+                 "微基准只覆盖启动与极小输入的固定开销；结合代表性 TU 和布局证据可判断方向，"
+                 "布局的因果归因还需要保持 ICF 和代码地址策略一致的对照。"]
+    text += ["",
+             "保留 RW PT_GNU_STACK 的方案是链接时显式预留一个 PT_NULL 槽位，并让 BOLT 仅消耗该槽位。"
+             "另一方案保留完整 GNU_STACK，继续用 BOLT 的扩展程序头表，并固定新可执行 LOAD 的地址、大小和对齐。"
+             "需分别核对 PT_PHDR 到 LOAD 的映射、两版 patchelf、strip、70 个对象和受控 TU；"
+             "可避免随意复用 GNU_RELRO、GNU_PROPERTY 等带装载语义的条目。这里只提出方案。"]
     text += ["","## ICF 与函数地址","",
              "固定的 LLVM 源码将数字 1 解析为 All，按函数指令、控制流和引用等条件检查等价后折叠。"
              "取地址排除只在 Safe 模式启用。代码会追踪数据重定位和非调用、非分支指令中的函数引用。"
@@ -217,7 +263,7 @@ def summary():
                if choice["label"]=="E" else " B/E 至少一项超出 1%，E6 等待维护者决定。")
     else:
         note+=" 正在比较 B 与 E，E6 将采用比较后推荐的配置。"
-    note+=" 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。"
+    note+=" 当前顺序为 E 门禁与基准、D、B/L3b 诊断、E6、Chromium 完整编译。A、C、D 的门禁失败作为诊断记录。"
     recovery=phases[245]/"reboot-recovery.json"
     if recovery.is_file():
         row=load(recovery)
@@ -227,7 +273,7 @@ def summary():
           (" Chromium 主目标 B/G 为"+"、".join(metrics)+"。" if metrics else " Chromium 主目标结果待测。"),""]
     selected=phases[243]/"recommendation.json"
     failures=[(name,row) for name,row in state.items()
-              if row.get("status") in ("FAIL","BLOCKED","STOPPED","INCOMPLETE") and row.get("reason")]
+              if row.get("status") in ("FAIL","BLOCKED","STOPPED","INCOMPLETE","EXPECTED_FAIL","INVALID") and row.get("reason")]
     if failures:
         text += ["","| 阶段 | 状态 | 原因 |","| --- | --- | --- |"]
         for name,row in failures:

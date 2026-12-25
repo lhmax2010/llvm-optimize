@@ -146,20 +146,17 @@ L3b 与 L3 的对象文件核对为 PASS，检查了 70 个 TU。 [逐项摘要]
 
 ## Chromium 完整编译
 
-G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。两组都使用 `symbol_level=0`，只构建 `chrome_tizen` 及其依赖，省去 RPM 和 debuginfo。B 使用发布参数加 icf=1。Tizen 侧仍用私有根中的 lld。
+G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。两组都从空输出目录重新运行 GN，构建 QB 的完整目标集合并明确请求三个链接产物。使用 `symbol_level=0`，省去 RPM 和 debuginfo。B 使用发布参数加 icf=1。Tizen 侧仍用私有根中的 lld。
 
-当前可用 276,983,013,376 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
-内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 18,384,781,312 B，可用 Ninja 并行数为 6。
+此前 **B/G 1.0885 无效**。G 与 B 都只完成四个对象，且缺少 libchromium-impl.so。该轮不参与完整构建的比较。新一轮要求 COMPILE_O 与 QB 1260642 的 40,977 相差不超过 2%，并由 Ninja 实际生成 libchromium-impl.so、libchromium-ewk.so 和 chrome_tizen。
+当前可用 310,221,848,576 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
+内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 9,435,394,048 B，可用 Ninja 并行数为 5。
 当前配对使用 -j6。所有正式对比仅采用当前并行数的同组结果。
+此前第 1 组使用 -j6，已换组。Old main-target run compiled four objects and omitted libchromium-impl.so。
 Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。
 已从本地对象库恢复两个 235 原始提交。旧浅克隆只带入当前 HEAD 可达的对象，导致切换到计时提交失败。两份历史 diff 和 27 项 spec 展开均与留档一致。 [源码恢复记录](../../tools/bolt/results/task245/chromium-source-recovery.json)
 一次校准因调度器文件名遮蔽 Python 标准库 queue 而退出。已更名为 dispatch245.py 并保留原日志。该次校准未运行 Ninja。
-
-| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | 主程序链接 ms | 准入复核 |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| G | 56.94 | 12346 | 5819 | 缺失 | 374 | 通过 |
-| B | 61.98 | 4214 | 1784 | 缺失 | 177 | 通过 |
-
-B/G 为整体墙钟 1.0885、对象累计 0.3413、对象覆盖 0.3066、主程序链接 0.4733。
+chromium-p01j6-01-G 构建失败。Old main-target run compiled four objects and omitted libchromium-impl.so
+chromium-p01j6-02-B 构建失败。Old main-target run compiled four objects and omitted libchromium-impl.so
 
 [计时原文与准入记录](../../tools/bolt/results/task245/)

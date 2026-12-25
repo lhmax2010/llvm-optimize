@@ -24,6 +24,4 @@
 
 覆盖 80% 的完整包清单位于机器可读结果。缺日志时采用记录中的估计方法，速度和覆盖率保留其估计属性。
 
-语料准备停在 fluoride。Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128.
-
 [负载、语料、门禁及性能数据](../../tools/bolt/results/task244/)

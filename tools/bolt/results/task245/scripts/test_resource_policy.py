@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 import chromium_pair as pair
 import plan
 from ablation import options, stack_headers
-from gate_status import CorrectnessGate, gate_message, product_gate_line
+from gate_status import CorrectnessGate, diagnostic_gate, gate_message, product_gate_line
+from chromium_validity import LINKS, QB_STEPS, TARGETS, dry_steps, validate_result, validate_steps
 from icf_choice import decide
 from icf_addresses import fold_pairs, relocation_targets, symbol_addresses
 from shared import chromium_job_memory, chromium_jobs, gib, load
@@ -113,6 +114,48 @@ class ResourcePolicy(unittest.TestCase):
         self.assertEqual(gate_message(78,[message]),"strip mismatch")
         self.assertFalse(product_gate_line("ninja-gate","BOLT_GATE_FAILED: [Errno 2] ninja"))
         self.assertTrue(product_gate_line("ninja-gate","BOLT_GATE_FAILED: PGO Ninja check found 1 violation(s)"))
+
+    def test_diagnostic_failure_keeps_e6_and_chromium_runnable(self):
+        calls=[]
+        notices=[]
+        with patch.object(plan,"decision_path",Mock(**{"is_file.return_value":True})), patch.object(
+            plan,"load",side_effect=[{"status":"RECOMMEND_E","label":"E"},{}]
+        ), patch.object(plan,"run_pair",return_value=True) as chromium:
+            def step(name,*_,**_kwargs):
+                calls.append(name)
+                if name=="bolt-C":
+                    raise CorrectnessGate("C PT_GNU_STACK missing")
+                if name=="bolt-D":
+                    raise CorrectnessGate("D strip check failed")
+                return True
+            self.assertTrue(plan.run(step,lambda:None,{},lambda *args:notices.append(args)))
+        self.assertIn(("bolt-C","EXPECTED_FAIL","C PT_GNU_STACK missing"),notices)
+        self.assertIn(("bolt-D","FAIL","D strip check failed"),notices)
+        self.assertLess(calls.index("safe-E-tizen177"),calls.index("bolt-D"))
+        self.assertLess(calls.index("bolt-D"),calls.index("diag-startup"))
+        self.assertLess(calls.index("diag-startup"),calls.index("E6-corpus"))
+        chromium.assert_called_once()
+        self.assertIsNone(diagnostic_gate("bolt-E","E PT_GNU_STACK missing"))
+
+    def test_chromium_full_workload_and_required_links(self):
+        self.assertTrue(set(LINKS).issubset(TARGETS))
+        self.assertEqual(dry_steps("[1/3] CC obj/x.o\n[2/3] CXX obj/y.o\n[3/3] LINK a"),2)
+        validate_steps(40158)
+        validate_steps(41796)
+        for count in (4,40157,41797):
+            with self.assertRaises(ValueError):
+                validate_steps(count)
+        with TemporaryDirectory(dir=Path(__file__).resolve().parent) as temp:
+            root=Path(temp)
+            lines=[f"0\t100\t0\t{name}\t123\n" for name in LINKS]
+            (root/".ninja_log").write_text("# ninja log v7\n"+"".join(lines))
+            for name in LINKS:
+                (root/name).write_bytes(b"elf")
+            text=f"TYPE COMPILE_O steps={QB_STEPS} total_ms=99 coverage_ms=6"
+            self.assertEqual(validate_result(text,root)["ewk_link_ms"],100)
+            (root/LINKS[0]).unlink()
+            with self.assertRaisesRegex(ValueError,"REQUIRED_LINK_MISSING"):
+                validate_result(text,root)
 
     def test_safe_mode_and_selection_band(self):
         self.assertEqual(options("E")[:-1],options("B")[:-1])

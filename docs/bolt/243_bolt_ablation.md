@@ -19,11 +19,17 @@ B 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x
 
 C 的旧文本区结果为 `BOLT-WARNING: --use-old-text failed. The original .text too small to fit the new code using 0x200000 alignment. 83438222 bytes needed, have 81011006 bytes available. Rebuilding without --use-old-text may produce a smaller binary`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 PT_GNU_STACK 失败。
 
-bolt-C 正确性门禁失败，队列停止。C PT_GNU_STACK gate requires one non-executable RW stack: clang
+bolt-C 诊断门禁失败，队列继续。C PT_GNU_STACK gate requires one non-executable RW stack: clang
 
 ## B 与 E 的候选判定
 
 先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。E/B 的体积比和两个 CPU 比均须落在 0.99–1.01 内，才能自动推荐 E。其他情况交由维护者决定。E6 等待该决定。
+
+## B 与 L3b 的布局、启动与同轮对比
+
+正式轮测量 Chromium 40 TU 单核和 Tizen 177 TU，直接报告 L3b/B。每个编译器执行 1,000 次空 C 编译和 1,000 次小文件语法检查，记录 CPU、墙钟和缺页。硬件计数器由 perf 探测后按可用性记录。
+
+保留 RW PT_GNU_STACK 的方案是链接时显式预留一个 PT_NULL 槽位，并让 BOLT 仅消耗该槽位。另一方案保留完整 GNU_STACK，继续用 BOLT 的扩展程序头表，并固定新可执行 LOAD 的地址、大小和对齐。需分别核对 PT_PHDR 到 LOAD 的映射、两版 patchelf、strip、70 个对象和受控 TU；可避免随意复用 GNU_RELRO、GNU_PROPERTY 等带装载语义的条目。这里只提出方案。
 
 ## ICF 与函数地址
 

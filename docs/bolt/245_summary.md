@@ -1,14 +1,13 @@
 # 245 Chromium Clang 对标收尾
 
-当前阶段为E6-corpus、bolt-C、bolt-D、bolt-E、chromium-p01j6-03-B。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 B 基准、E 门禁与基准、E6、Chromium 完整编译。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标 B/G 为整体墙钟 1.0885、对象累计 0.3413、对象覆盖 0.3066、主程序链接 0.4733。
+当前阶段为bolt-D、bolt-E、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 E 门禁与基准、D、B/L3b 诊断、E6、Chromium 完整编译。A、C、D 的门禁失败作为诊断记录。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
 
 
 | 阶段 | 状态 | 原因 |
 | --- | --- | --- |
-| E6 | BLOCKED | Workload or corpus preparation failed |
-| E6-corpus | FAIL | subprocess.CalledProcessError: Command '('env', 'GIT_TERMINAL_PROMPT=0', 'git', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-C', PosixPath('/home/linhao/Toolchain/development/llvm-optimize/archive/task245/local/e6-preparation/fluoride/source'), 'fetch', '--no-tags', '--depth=1', 'https://review.tizen.org/git/platform/upstream/fluoride', '81446d749965f8778bad4470e7dea9cd98484a18')' returned non-zero exit status 128. |
-| bolt-C | FAIL | C PT_GNU_STACK gate requires one non-executable RW stack: clang |
-| queue | STOPPED | bolt-C: C PT_GNU_STACK gate requires one non-executable RW stack: clang |
+| bolt-C | EXPECTED_FAIL | C PT_GNU_STACK gate requires one non-executable RW stack: clang |
+| chromium-p01j6-01-G | INVALID | Old main-target run compiled four objects and omitted libchromium-impl.so |
+| chromium-p01j6-02-B | INVALID | Old main-target run compiled four objects and omitted libchromium-impl.so |
 
 | 变体 | Chromium 对 G | Tizen 177 对 L0 | Tizen 30 对 L0 | Clang B |
 | --- | --- | --- | --- | --- |

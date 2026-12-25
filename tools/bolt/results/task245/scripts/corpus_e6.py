@@ -175,14 +175,50 @@ def source_checkout(run_dir,project,revision):
     if not (tree/".git").is_dir():
         tree.mkdir(exist_ok=True)
         guarded("git","-C",tree,"init","-q")
-    head=sp.run(["git","-C",tree,"rev-parse","HEAD"],text=True,capture_output=True)
-    if head.returncode or head.stdout.strip()!=revision:
-        url="https://review.tizen.org/git/"+project
-        captured(["env","GIT_TERMINAL_PROMPT=0","git","-c","gc.auto=0","-c","maintenance.auto=false","-C",tree,
-                  "fetch","--no-tags","--depth=1",url,revision],run_dir/"git-fetch.log")
-        guarded("git","-C",tree,"checkout","--detach","FETCH_HEAD")
-    if run("git","-C",tree,"rev-parse","HEAD",capture_output=True,text=True).stdout.strip()!=revision:
+    url="ssh://lhmax2025@review.tizen.org:29418/"+project
+    command=["env","GIT_TERMINAL_PROMPT=0","GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=15",
+             "git","-c","gc.auto=0","-c","maintenance.auto=false","-C",tree]
+    def have_commit():
+        return sp.run([*command,"cat-file","-e",revision+"^{commit}"],
+                      stdout=sp.DEVNULL,stderr=sp.DEVNULL).returncode==0
+
+    origin="local-object"
+    if not have_commit():
+        listed=captured([*command,"ls-remote",url,"refs/heads/*","refs/tags/*"],
+                        run_dir/"git-refs.log")
+        refs=[row.split() for row in listed.splitlines() if len(row.split())==2]
+        exact=next((name.removesuffix("^{}") for commit,name in refs if commit==revision),None)
+        source_ref=exact or revision
+        try:
+            captured([*command,"fetch","--no-tags","--depth=1",url,source_ref],run_dir/"git-fetch.log")
+            origin=source_ref
+        except sp.CalledProcessError:
+            if exact:
+                raise
+        pinned={name for _,name in refs}
+        if not have_commit():
+            branches=[name for name in ("refs/heads/tizen","refs/heads/tizen_base",
+                                        "refs/heads/tizen_unified","refs/heads/main",
+                                        "refs/heads/master") if name in pinned]
+            for i,ref in enumerate(branches):
+                for depth in (64,256,1024):
+                    try:
+                        captured([*command,"fetch","--no-tags",f"--depth={depth}",url,ref],
+                                 run_dir/f"git-branch-{i}-{depth}.log")
+                    except sp.CalledProcessError:
+                        break
+                    if have_commit():
+                        origin=ref
+                        break
+                if have_commit():
+                    break
+        if not have_commit():
+            raise ValueError(f"Authenticated Gerrit fetch did not supply {project}@{revision}")
+    guarded(*command,"checkout","--detach",revision)
+    if run(*command,"rev-parse","HEAD",capture_output=True,text=True).stdout.strip()!=revision:
         raise ValueError(f"Source identity mismatch for {project}")
+    save(evidence/f"{run_dir.name}-source.json",
+         {"project":project,"revision":revision,"transport":"Gerrit SSH","fetched":origin})
     return tree
 
 def location(text,package):

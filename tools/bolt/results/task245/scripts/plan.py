@@ -2,21 +2,25 @@
 import time
 
 from chromium_pair import primary, run_pair
-from gate_status import CorrectnessGate
+from gate_status import CorrectnessGate, diagnostic_gate
 from icf_choice import comparative_variants, compare, decision_path, suites
 from shared import phases, load
 
 
 def combined(results):
-    return False if False in results else None if None in results else True
+    return None if None in results else False if False in results else True
 
 
 def run(step,publish,state,mark):
     def chain(name,phase,script,args=(),**resources):
         try:
             return step(name,phase,script,args,wait=False,**resources)
-        except CorrectnessGate:
-            raise
+        except CorrectnessGate as error:
+            status=diagnostic_gate(name,str(error))
+            if not status:
+                raise
+            mark(name,status,str(error))
+            return False
         except Exception as error:
             mark(name,"FAIL",f"{type(error).__name__}: {error}")
             return False
@@ -59,6 +63,21 @@ def run(step,publish,state,mark):
             results.append(chain(f"E6-{suite}",244,"timing.py",("244",suite,*variants)))
         return combined(results)
 
+    def diagnostics(b,e):
+        results=[chain("diag-layout",243,"diagnostics245.py",("layout",),heavy=False,min_gib=2)]
+        if b is True:
+            results.append(benches("diag-B-L3b",{suite:("B","L3b") for suite in suites}))
+        else:
+            mark("diag-B-L3b","BLOCKED","Validated B is unavailable")
+            results.append(False)
+        if b is True and e is True:
+            results.append(chain("diag-startup",243,"diagnostics245.py",("startup",),
+                                 min_gib=4,ceiling=6,defer_code=75))
+        else:
+            mark("diag-startup","BLOCKED","Validated B or E is unavailable")
+            results.append(False)
+        return combined(results)
+
     while True:
         b=bolt(primary)
         b_timing=b
@@ -95,27 +114,45 @@ def run(step,publish,state,mark):
         elif comparison is False:
             mark("B-E-comparison","BLOCKED","B/E measurements are incomplete")
 
-        # A resource wait or failed benchmark does not prevent preparation using the
-        # separately frozen workload. Generating L6 still requires the B/E decision.
-        corpus=prepare_e6()
-        e6=None
-        if corpus is False:
-            e6=False
-            mark("E6","BLOCKED","Workload or corpus preparation failed")
-        elif corpus is True and best:
-            e6=generate_e6(best)
-            if e6 is True:
-                mark("E6","PASS",f"Completed with BOLT variant {best}")
-        elif comparison is False:
-            e6=False
-            mark("E6","BLOCKED","B/E decision unavailable")
-        elif waiting_for_owner:
-            mark("E6","WAIT","Owner selection of B or E is pending")
+        # Completed or failed diagnostic variants do not decide candidate validity.
+        diag=None
+        if comparison is not None and samples is not None:
+            d=bolt("D")
+            if d is not None:
+                a=bolt("A")
+                c=bolt("C")
+                if a is not None and c is not None:
+                    controls=[label for label,result in (("A",a),("C",c),("D",d)) if result is True]
+                    control_timing=benches("diag-ablation",
+                        {suite:("L3",*controls) for suite in suites}) if controls else True
+                    if control_timing is not None:
+                        diag=diagnostics(b,e)
 
-        # Queue Chromium last. An E6 failure or owner decision may leave its own
-        # branch blocked while Chromium can still use the already approved B.
+        corpus=None
+        e6=None
+        if diag is not None:
+            corpus=prepare_e6()
+            if corpus is False:
+                e6=False
+                mark("E6","BLOCKED","Workload or corpus preparation failed")
+            elif corpus is True and best:
+                try:
+                    e6=generate_e6(best)
+                except CorrectnessGate:
+                    raise
+                except Exception as error:
+                    mark("E6","FAIL",f"{type(error).__name__}: {error}")
+                    e6=False
+                if e6 is True:
+                    mark("E6","PASS",f"Completed with BOLT variant {best}")
+            elif comparison is False:
+                e6=False
+                mark("E6","BLOCKED","B/E decision unavailable")
+            elif corpus is True and waiting_for_owner:
+                mark("E6","WAIT","Owner selection of B or E is pending")
+
         chromium=None
-        if e6 is not None or (waiting_for_owner and samples is not None):
+        if e6 is not None or (waiting_for_owner and corpus is True):
             if b is False:
                 chromium=False
                 mark("chromium-full","BLOCKED","Validated B compiler is unavailable")
@@ -130,16 +167,7 @@ def run(step,publish,state,mark):
                 if chromium is False:
                     mark("chromium-full","BLOCKED","A Chromium build failed; see its receipt")
 
-        others=None
-        if e6 is not None or (waiting_for_owner and samples is not None):
-            others=combined([bolt(label) for label in "ACD"])
-            if others is True and b is True and e is True:
-                others=benches("ablation",{suite:(variants[0],"L3","L3b",*"ABCDE")
-                              for suite,variants in comparative_variants.items()})
-            elif others is False:
-                mark("ablation","BLOCKED","An individual ablation was unable to complete")
-
-        results=(b_timing,comparison,corpus,e6,chromium,others,samples)
+        results=(b_timing,comparison,diag,corpus,e6,chromium,samples)
         if all(result is not None for result in results):
             return all(results)
 

@@ -37,3 +37,11 @@ def product_gate_line(label,message):
         return any(term in failure.lower() for term in
                    ("sha256 mismatch","sha mismatch","digest mismatch","size mismatch","identity mismatch"))
     return False
+
+
+def diagnostic_gate(stage,reason):
+    if stage=="bolt-C" and "PT_GNU_STACK" in reason:
+        return "EXPECTED_FAIL"
+    if stage in {f"{kind}-{label}" for label in "ACD" for kind in ("bolt","object")} or stage.startswith("diag-"):
+        return "FAIL"
+    return None

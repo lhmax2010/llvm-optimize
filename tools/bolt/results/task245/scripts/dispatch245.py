@@ -8,7 +8,7 @@ import subprocess as sp
 import sys
 import time
 
-from gate_status import CorrectnessGate, gate_message
+from gate_status import CorrectnessGate, diagnostic_gate, gate_message
 from shared import gib, host, load, now, phases, save, watchdog, work
 
 state_path=phases[245]/"state.json"
@@ -32,7 +32,7 @@ def own_builds_active():
 
 def mark(name,status,reason):
     old=state.get(name,{})
-    if old.get("status") not in ("PASS","FAIL") and (old.get("status"),old.get("reason"))!=(status,reason):
+    if old.get("status") not in ("PASS","FAIL","EXPECTED_FAIL","INVALID") and (old.get("status"),old.get("reason"))!=(status,reason):
         update(name,status=status,reason=reason)
         publish()
 
@@ -42,8 +42,8 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
     previous=state.get(name,{})
     if previous.get("status")=="PASS":
         return True
-    if previous.get("status")=="FAIL":
-        if previous.get("correctness_gate"):
+    if previous.get("status") in ("FAIL","EXPECTED_FAIL","INVALID"):
+        if previous.get("correctness_gate") and not diagnostic_gate(name,previous.get("reason","")):
             raise CorrectnessGate(previous["reason"])
         return False
     if previous.get("status")=="WAIT" and previous.get("retry_at",0)>time.time():
@@ -122,14 +122,50 @@ def step(name, phase, script, args=(), *, space=1, min_gib=8, heavy=True, prepti
             if tail:
                 save(failure_receipt,{**failure,"tail":tail,"link_memory_failure":link_oom})
     deferred=defer_code is not None and status==defer_code
-    update(name,status="WAIT" if deferred else "FAIL" if status else "PASS",
+    diagnostic=diagnostic_gate(name,gate) if gate else None
+    update(name,status="WAIT" if deferred else diagnostic or ("FAIL" if status else "PASS"),
            unit=unit,seconds=time.monotonic()-start,reason=reason,
            receipt=archive.name if archive.is_file() else str(log),sample=host(),allocated_memory_max=cap,
-           correctness_gate=bool(gate),link_memory_failure=link_oom,**({"retry_at":time.time()+900} if deferred else {}))
+           correctness_gate=bool(gate) and not diagnostic,diagnostic_gate=bool(diagnostic),link_memory_failure=link_oom,**({"retry_at":time.time()+900} if deferred else {}))
     publish()
-    if gate:
+    if gate and not diagnostic:
         raise CorrectnessGate(f"{name}: {gate}")
     return None if deferred else not status
+
+def migrate():
+    from chromium_pair import pair_path, resized
+    if state.get("bolt-C",{}).get("status")=="FAIL":
+        row=state["bolt-C"]
+        status=diagnostic_gate("bolt-C",row.get("reason",""))
+        if status:
+            update("bolt-C",**{**row,"status":status,"correctness_gate":False,"diagnostic_gate":True})
+    if pair_path.is_file():
+        pair=load(pair_path)
+        if pair.get("protocol")!=2:
+            reason="Old main-target run compiled four objects and omitted libchromium-impl.so"
+            for name,row in list(state.items()):
+                if name.startswith(f"chromium-p{pair['generation']:02d}j") and row["status"]=="PASS":
+                    update(name,**{**row,"status":"INVALID","reason":reason})
+                    path=phases[245]/(name.replace("chromium-","full-",1)+".json")
+                    if path.is_file():
+                        save(path,{**load(path),"status":"INVALID","validity":"FAIL","reason":reason})
+                elif name.startswith(f"chromium-p{pair['generation']:02d}j") and row["status"]=="WAIT":
+                    update(name,**{**row,"status":"SUPERSEDED","reason":reason})
+            save(pair_path,{**resized(pair,pair["jobs"],reason),"protocol":2})
+    row=state.get("E6-corpus",{})
+    if row.get("status")=="FAIL" and "https://review.tizen.org/git/" in row.get("reason",""):
+        log=phases[244]/row["receipt"]
+        saved=log.with_name("E6-corpus-anonymous-fetch-failure.log.gz")
+        if log.is_file():
+            shutil.copyfile(log,saved)
+        failure=phases[244]/"corpus-first-failure.json"
+        if failure.is_file():
+            failure.replace(failure.with_name("corpus-anonymous-fetch-failure.json"))
+        update("previous-E6-corpus-https",status="SUPERSEDED",previous={**row,"receipt":saved.name})
+        del state["E6-corpus"]
+        if state.get("E6",{}).get("status")=="BLOCKED":
+            del state["E6"]
+
 
 def main():
     from plan import run
@@ -160,7 +196,8 @@ def main():
                     update(f"previous-{name}-checkout",status="SUPERSEDED",
                            previous={**row,"receipt":saved.name})
                     del state[name]
-            update("queue",status="RUNNING",policy="resume-correctness-only-stop",sample=host())
+            migrate()
+            update("queue",status="RUNNING",policy="candidate-gates-and-validated-chromium",sample=host())
             publish()
             ok=run(step,publish,state,mark)
             update("queue",status="FINISHED" if ok else "INCOMPLETE")
