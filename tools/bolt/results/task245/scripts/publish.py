@@ -68,7 +68,7 @@ def steel():
         text += [f"当前配对使用 -j{pair['jobs']}。所有正式对比仅采用当前并行数的同组结果。"]
         for old_pair in pair["history"]:
             text += [f"此前第 {old_pair['generation']} 组使用 -j{old_pair['jobs']}，已换组。{old_pair['reason']}。"]
-    text += ["Chromium 等候资源或受控校准时，队列执行其他已就绪阶段。校准未通过后 15 分钟复测。"]
+    text += ["Chromium 排在 E6 之后。校准未通过后 15 分钟复测。"]
     recovery=phases[245]/"chromium-source-recovery.json"
     if recovery.is_file():
         text += ["已从本地对象库恢复两个 235 原始提交。旧浅克隆只带入当前 HEAD 可达的对象，"
@@ -78,7 +78,8 @@ def steel():
         text += ["一次校准因调度器文件名遮蔽 Python 标准库 queue 而退出。"
                  "已更名为 dispatch245.py 并保留原日志。该次校准未运行 Ninja。"]
     for name,reason in gate_failures(("chromium-",)):
-        text += [f"{name} 构建失败。{reason}"]
+        label="旧结果无效" if state[name]["status"]=="INVALID" else "构建失败"
+        text += [f"{name} {label}。{reason}"]
     if full_receipts:
         text += ["","| 变体 | 墙钟 s | .o 累计 ms | .o 覆盖 ms | 主库链接 ms | EWK 链接 ms | 主程序链接 ms | 准入复核 |",
                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
@@ -251,7 +252,8 @@ def e6():
     if source.is_file():
         record=load(source)
         text += ["",f"已通过 Gerrit SSH 取得 fluoride 的精确源码 `{record['revision']}`。"
-                 "其余包也先查认证后的 refs，再按精确提交检出。"]
+                 "其余包也先查认证后的 refs，再按精确提交检出。"
+                 " [四个源码引用](../../tools/bolt/results/task244/gerrit-source-preflight.json)"]
     if failure.exists():
         record=load(failure)
         text+=["",f"语料准备停在 {record['package']}。{record['reason']}"]
