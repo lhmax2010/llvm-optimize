@@ -10,7 +10,7 @@ from chromium_pair import link_memory_failure, primary
 from full_plan import builddir, out, disk_gate
 from chromium_validity import QB_STEPS, TARGETS, dry_steps, validate_result, validate_steps
 from chromium_source import checkout, revisions
-from gate_status import CorrectnessGate, worker
+from gate_status import worker
 
 evidence=phases[245]
 profile=root/"archive/task237/local"
@@ -47,6 +47,8 @@ def build(variant,serial,jobs_arg,preflight=False):
             calibration=bench.admit_benchmark(cpus,stamp)
         except CalibrationDeferred:
             return 75
+        except RuntimeError as error:
+            raise ValueError(f"Chromium build calibration failed: {error}") from error
         if free()<disk_gate or chromium_jobs(host()["memory_max"])<jobs:
             print("Chromium resources changed after calibration; returning to queue.",flush=True)
             return 75
@@ -64,7 +66,7 @@ def build(variant,serial,jobs_arg,preflight=False):
         argv=[arg for arg in argv if not arg.startswith(("use_gbs_clang=","lld_path="))]
         google=tree/"third_party/llvm-build/Release+Asserts/bin/clang"
         if sha(google)!=compiler_hash:
-            raise CorrectnessGate("The bundled Chromium compiler differs from the pinned G")
+            raise ValueError("The bundled Chromium compiler differs from the pinned G")
     launcher=["taskset","-c",f"1-{jobs}","bwrap","--unshare-net","--die-with-parent",
               "--ro-bind",profile/"sysroot","/","--bind",tree,builddir,"--proc","/proc",
               "--dev","/dev","--tmpfs","/tmp","--chdir",builddir,"--setenv","PATH",

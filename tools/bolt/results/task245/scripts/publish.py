@@ -196,6 +196,20 @@ def ablation():
         text += ["","启动 CPU 的 L3b/B 为 "+"、".join(f"{key} {value:.4f}" for key,value in ratios.items())+"。"
                  "微基准只覆盖启动与极小输入的固定开销；结合代表性 TU 和布局证据可判断方向，"
                  "布局的因果归因还需要保持 ICF 和代码地址策略一致的对照。"]
+        for suite,count in (("chromium",40),("tizen177",177)):
+            paired=p/f"{suite}-B-L3b"/"summary.json"
+            if paired.is_file():
+                stats=load(paired)["stats"]
+                observed=(stats["B"]["cpu_median_s"]-stats["L3b"]["cpu_median_s"])/count
+                startup_delta={mode:(data["stats"]["B"][mode]["cpu_s"]-
+                                      data["stats"]["L3b"][mode]["cpu_s"])/1000 for mode in ratios}
+                delta_text="、".join(f"{mode} {delta*1000:.3f} ms" for mode,delta in startup_delta.items())
+                text += [f"{suite} 的每 TU 平均 CPU 差从每轮总量中位数估算为 {observed*1000:.3f} ms，"
+                         f"两个启动探针的每次 CPU 差为 {delta_text}。"
+                         +("启动的量级不足以解释大部分 TU 优势。"
+                           if observed>0 and max(startup_delta.values())<observed/2
+                           else "固定启动成本与编译主体的贡献需要进一步分离。")]
+
     text += ["",
              "保留 RW PT_GNU_STACK 的方案是链接时显式预留一个 PT_NULL 槽位，并让 BOLT 仅消耗该槽位。"
              "另一方案保留完整 GNU_STACK，继续用 BOLT 的扩展程序头表，并固定新可执行 LOAD 的地址、大小和对齐。"
@@ -233,6 +247,11 @@ def e6():
         text+=["","覆盖 80% 的完整包清单位于机器可读结果。"
                "缺日志时采用记录中的估计方法，速度和覆盖率保留其估计属性。"]
     failure=p/"corpus-first-failure.json"
+    source=p/"fluoride-source.json"
+    if source.is_file():
+        record=load(source)
+        text += ["",f"已通过 Gerrit SSH 取得 fluoride 的精确源码 `{record['revision']}`。"
+                 "其余包也先查认证后的 refs，再按精确提交检出。"]
     if failure.exists():
         record=load(failure)
         text+=["",f"语料准备停在 {record['package']}。{record['reason']}"]
