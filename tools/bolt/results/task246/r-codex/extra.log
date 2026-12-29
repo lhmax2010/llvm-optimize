@@ -1,0 +1,419 @@
+== CTAD 17 base
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, const long int>]
+const char* name() [with T = std::pair<int, long int&>]
+const char* name() [with T = std::pair<int&, long int&>]
+const char* name() [with T = std::pair<const int&, const long int&>]
+const char* name() [with T = std::pair<int&&, long int&&>]
+const char* name() [with T = std::pair<volatile int, volatile long int>]
+no deduction
+== base 17 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+rc=0
+== base 17 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+In file included from r-codex-work/base/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/base/bits/stl_map.h: In instantiation of 'class std::map<int&, long int&, std::less<int&>, std::allocator<std::pair<int&, long int&> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:25:18:   required from here
+   25 |  std::map m(a,a+1);y=6;return m.at(1)!=5;
+      |                  ^
+r-codex-work/base/bits/stl_map.h:547:7: error: 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](key_type&&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]' cannot be overloaded with 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](const key_type&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]'
+  547 |       operator[](key_type&& __k)
+      |       ^~~~~~~~
+r-codex-work/base/bits/stl_map.h:527:7: note: previous declaration 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](const key_type&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]'
+  527 |       operator[](const key_type& __k)
+      |       ^~~~~~~~
+r-codex-work/base/bits/stl_map.h:762:9: error: 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(key_type&&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]' cannot be overloaded with 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(const key_type&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]'
+  762 |         try_emplace(key_type&& __k, _Args&&... __args)
+      |         ^~~~~~~~~~~
+r-codex-work/base/bits/stl_map.h:745:9: note: previous declaration 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(const key_type&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]'
+  745 |         try_emplace(const key_type& __k, _Args&&... __args)
+      |         ^~~~~~~~~~~
+compilation terminated due to -fmax-errors=2.
+rc=1
+== CTAD 17 s0
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+no deduction
+== s0 17 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+In file included from r-codex-work/s0/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/s0/bits/stl_map.h: In instantiation of 'class std::map<int, long int, std::less<int>, std::allocator<std::pair<const int, const long int> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:21:68:   required from here
+   21 |  std::map m(a,a+1,std::allocator<std::pair<const int,const long>>{});
+      |                                                                    ^
+r-codex-work/s0/bits/stl_map.h:128:71: error: static assertion failed: std::map must have the same value_type as its allocator
+  128 |       static_assert(is_same<typename _Alloc::value_type, value_type>::value,
+      |                                                                       ^~~~~
+r-codex-work/s0/bits/stl_map.h:128:71: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s0 17 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+rc=0
+== CTAD 17 s1
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+no deduction
+== s1 17 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+In file included from r-codex-work/s1/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/s1/bits/stl_map.h: In instantiation of 'class std::map<int, long int, std::less<int>, std::allocator<std::pair<const int, const long int> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:21:68:   required from here
+   21 |  std::map m(a,a+1,std::allocator<std::pair<const int,const long>>{});
+      |                                                                    ^
+r-codex-work/s1/bits/stl_map.h:128:71: error: static assertion failed: std::map must have the same value_type as its allocator
+  128 |       static_assert(is_same<typename _Alloc::value_type, value_type>::value,
+      |                                                                       ^~~~~
+r-codex-work/s1/bits/stl_map.h:128:71: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s1 17 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+rc=0
+== CTAD 20 base
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, const long int>]
+const char* name() [with T = std::pair<int, long int&>]
+const char* name() [with T = std::pair<int&, long int&>]
+const char* name() [with T = std::pair<const int&, const long int&>]
+const char* name() [with T = std::pair<int&&, long int&&>]
+const char* name() [with T = std::pair<volatile int, volatile long int>]
+no deduction
+== base 20 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+rc=0
+== base 20 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+In file included from r-codex-work/base/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/base/bits/stl_map.h: In instantiation of 'class std::map<int&, long int&, std::less<int&>, std::allocator<std::pair<int&, long int&> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:25:18:   required from here
+   25 |  std::map m(a,a+1);y=6;return m.at(1)!=5;
+      |                  ^
+r-codex-work/base/bits/stl_map.h:547:7: error: 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](key_type&&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]' cannot be overloaded with 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](const key_type&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]'
+  547 |       operator[](key_type&& __k)
+      |       ^~~~~~~~
+r-codex-work/base/bits/stl_map.h:527:7: note: previous declaration 'std::map<_Key, _Tp, _Compare, _Alloc>::mapped_type& std::map<_Key, _Tp, _Compare, _Alloc>::operator[](const key_type&) [with _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >; mapped_type = long int&; key_type = int&]'
+  527 |       operator[](const key_type& __k)
+      |       ^~~~~~~~
+r-codex-work/base/bits/stl_map.h:762:9: error: 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(key_type&&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]' cannot be overloaded with 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(const key_type&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]'
+  762 |         try_emplace(key_type&& __k, _Args&&... __args)
+      |         ^~~~~~~~~~~
+r-codex-work/base/bits/stl_map.h:745:9: note: previous declaration 'template<class ... _Args> std::pair<typename std::_Rb_tree<_Key, std::pair<const _Key, _Tp>, std::_Select1st<std::pair<const _Key, _Tp> >, _Compare, typename __gnu_cxx::__alloc_traits<_Alloc>::rebind<std::pair<const _Key, _Tp> >::other>::iterator, bool> std::map<_Key, _Tp, _Compare, _Alloc>::try_emplace(const key_type&, _Args&& ...) [with _Args = {_Args ...}; _Key = int&; _Tp = long int&; _Compare = std::less<int&>; _Alloc = std::allocator<std::pair<int&, long int&> >]'
+  745 |         try_emplace(const key_type& __k, _Args&&... __args)
+      |         ^~~~~~~~~~~
+compilation terminated due to -fmax-errors=2.
+rc=1
+== CTAD 20 s0
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+no deduction
+== s0 20 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+In file included from r-codex-work/s0/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/s0/bits/stl_map.h: In instantiation of 'class std::map<int, long int, std::less<int>, std::allocator<std::pair<const int, const long int> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:21:68:   required from here
+   21 |  std::map m(a,a+1,std::allocator<std::pair<const int,const long>>{});
+      |                                                                    ^
+r-codex-work/s0/bits/stl_map.h:128:71: error: static assertion failed: std::map must have the same value_type as its allocator
+  128 |       static_assert(is_same<typename _Alloc::value_type, value_type>::value,
+      |                                                                       ^~~~~
+r-codex-work/s0/bits/stl_map.h:128:71: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s0 20 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+rc=0
+== CTAD 20 s1
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+const char* name() [with T = std::pair<int, long int>]
+no deduction
+== s1 20 report/tools/bolt/results/task246/r-codex/map.cc -DOLDALLOC
+In file included from r-codex-work/s1/map:63,
+                 from report/tools/bolt/results/task246/r-codex/map.cc:1:
+r-codex-work/s1/bits/stl_map.h: In instantiation of 'class std::map<int, long int, std::less<int>, std::allocator<std::pair<const int, const long int> > >':
+report/tools/bolt/results/task246/r-codex/map.cc:21:68:   required from here
+   21 |  std::map m(a,a+1,std::allocator<std::pair<const int,const long>>{});
+      |                                                                    ^
+r-codex-work/s1/bits/stl_map.h:128:71: error: static assertion failed: std::map must have the same value_type as its allocator
+  128 |       static_assert(is_same<typename _Alloc::value_type, value_type>::value,
+      |                                                                       ^~~~~
+r-codex-work/s1/bits/stl_map.h:128:71: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s1 20 report/tools/bolt/results/task246/r-codex/map.cc -DREAL
+rc=0
+== base 17 report/tools/bolt/results/task246/r-codex/diag.cc
+rc=0
+== s0 17 report/tools/bolt/results/task246/r-codex/diag.cc
+rc=0
+== s1 17 report/tools/bolt/results/task246/r-codex/diag.cc
+rc=0
+== stagepre5 20 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/stagepre5/initializer_list:39,
+                 from r-codex-work/stagepre5/bits/ranges_base.h:36,
+                 from <stdin>:1:
+r-codex-work/stagepre5/x86_64-tizen-linux-gnu/bits/c++config.h:827:3: warning: 'bf16' or 'BF16' suffix on floating constant only available with '-std=c++2b' or '-std=gnu++2b' [-Wpedantic]
+  827 |   typedef __decltype(0.0bf16) __bfloat16_t;
+      |   ^~~~~~~
+In file included from r-codex-work/stagepre5/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/stagepre5/bits/stl_iterator.h:64,
+                 from r-codex-work/stagepre5/bits/ranges_base.h:37:
+r-codex-work/stagepre5/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/stagepre5/bits/stl_iterator.h:74:
+r-codex-work/stagepre5/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/stagepre5/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+rc=0
+== s1 20 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/s1/initializer_list:39,
+                 from r-codex-work/s1/bits/ranges_base.h:36,
+                 from <stdin>:1:
+r-codex-work/s1/x86_64-tizen-linux-gnu/bits/c++config.h:827:3: warning: 'bf16' or 'BF16' suffix on floating constant only available with '-std=c++2b' or '-std=gnu++2b' [-Wpedantic]
+  827 |   typedef __decltype(0.0bf16) __bfloat16_t;
+      |   ^~~~~~~
+In file included from r-codex-work/s1/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/s1/bits/stl_iterator.h:64,
+                 from r-codex-work/s1/bits/ranges_base.h:37:
+r-codex-work/s1/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/s1/bits/stl_iterator.h:74:
+r-codex-work/s1/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/s1/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: At global scope:
+r-codex-work/s1/bits/ranges_base.h:75:24: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   75 |     __to_unsigned_like(__int128 __t) noexcept
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:74:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   74 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:79:33: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   79 |     __to_unsigned_like(unsigned __int128 __t) noexcept
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:78:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   78 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: In member function 'constexpr auto std::ranges::__access::_SSize::operator()(_Tp&&) const':
+r-codex-work/s1/bits/ranges_base.h:393:32: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  393 |             return static_cast<__int128>(__size);
+      |                                ^~~~~~~~
+<stdin>: At global scope:
+<stdin>:2:1: warning: ISO C++ does not support '__int128' for 'user_code' [-Wpedantic]
+rc=0
+== stagepre5 23 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/stagepre5/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/stagepre5/bits/stl_iterator.h:64,
+                 from r-codex-work/stagepre5/bits/ranges_base.h:37,
+                 from <stdin>:1:
+r-codex-work/stagepre5/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/stagepre5/bits/stl_iterator.h:74:
+r-codex-work/stagepre5/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/stagepre5/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+rc=0
+== s1 23 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/s1/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/s1/bits/stl_iterator.h:64,
+                 from r-codex-work/s1/bits/ranges_base.h:37,
+                 from <stdin>:1:
+r-codex-work/s1/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/s1/bits/stl_iterator.h:74:
+r-codex-work/s1/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/s1/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: At global scope:
+r-codex-work/s1/bits/ranges_base.h:75:24: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   75 |     __to_unsigned_like(__int128 __t) noexcept
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:74:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   74 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:79:33: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   79 |     __to_unsigned_like(unsigned __int128 __t) noexcept
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:78:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   78 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: In member function 'constexpr auto std::ranges::__access::_SSize::operator()(_Tp&&) const':
+r-codex-work/s1/bits/ranges_base.h:393:32: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  393 |             return static_cast<__int128>(__size);
+      |                                ^~~~~~~~
+<stdin>: At global scope:
+<stdin>:2:1: warning: ISO C++ does not support '__int128' for 'user_code' [-Wpedantic]
+rc=0
+== stagepre5 26 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/stagepre5/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/stagepre5/bits/stl_iterator.h:64,
+                 from r-codex-work/stagepre5/bits/ranges_base.h:37,
+                 from <stdin>:1:
+r-codex-work/stagepre5/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/stagepre5/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/stagepre5/bits/stl_iterator.h:74:
+r-codex-work/stagepre5/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/stagepre5/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+rc=0
+== s1 26 -Wall -Wextra -Wpedantic -Wsystem-headers -x c++ -
+In file included from r-codex-work/s1/bits/stl_iterator_base_types.h:71,
+                 from r-codex-work/s1/bits/stl_iterator.h:64,
+                 from r-codex-work/s1/bits/ranges_base.h:37,
+                 from <stdin>:1:
+r-codex-work/s1/bits/iterator_concepts.h:196:33: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  196 |     struct incrementable_traits<__int128>
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:197:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  197 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:200:42: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  200 |     struct incrementable_traits<unsigned __int128>
+      |                                          ^~~~~~~~
+r-codex-work/s1/bits/iterator_concepts.h:201:31: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  201 |     { using difference_type = __int128; };
+      |                               ^~~~~~~~
+In file included from r-codex-work/s1/bits/stl_iterator.h:74:
+r-codex-work/s1/compare: In static member function 'static constexpr auto std::__compare::_Strong_order::_S_fp_bits(_Tp)':
+r-codex-work/s1/compare:857:45: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  857 |                   return __builtin_bit_cast(__int128, __val);
+      |                                             ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: At global scope:
+r-codex-work/s1/bits/ranges_base.h:75:24: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   75 |     __to_unsigned_like(__int128 __t) noexcept
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:74:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   74 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:79:33: warning: ISO C++ does not support '__int128' for '__t' [-Wpedantic]
+   79 |     __to_unsigned_like(unsigned __int128 __t) noexcept
+      |                                 ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h:78:24: warning: ISO C++ does not support '__int128' for '__to_unsigned_like' [-Wpedantic]
+   78 |     constexpr unsigned __int128
+      |                        ^~~~~~~~
+r-codex-work/s1/bits/ranges_base.h: In member function 'constexpr auto std::ranges::__access::_SSize::operator()(_Tp&&) const':
+r-codex-work/s1/bits/ranges_base.h:393:32: warning: ISO C++ does not support '__int128' for 'type name' [-Wpedantic]
+  393 |             return static_cast<__int128>(__size);
+      |                                ^~~~~~~~
+<stdin>: At global scope:
+<stdin>:2:1: warning: ISO C++ does not support '__int128' for 'user_code' [-Wpedantic]
+rc=0
+== s1 23 report/tools/bolt/results/task246/r-codex/stride.cc -DSTRIDE=int
+rc=0
+== s1 23 report/tools/bolt/results/task246/r-codex/stride.cc -DSTRIDE=char16_t
+In file included from r-codex-work/s1/mdspan:40,
+                 from report/tools/bolt/results/task246/r-codex/stride.cc:1:
+r-codex-work/s1/utility: In instantiation of 'constexpr bool std::cmp_less(_Tp, _Up) [with _Tp = unsigned char; _Up = char16_t]':
+r-codex-work/s1/utility:168:28:   required from here
+  168 |     { return !std::cmp_less(__u, __t); }
+      |               ~~~~~~~~~~~~~^~~~~~~~~~
+report/tools/bolt/results/task246/r-codex/stride.cc:11:49:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)(& m))->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<char16_t>(std::extents<unsigned char, 2, 3>(), s)'
+r-codex-work/s1/mdspan:938:61:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)this)->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<const char16_t>((* & __exts), std::span<const char16_t, 2>((* & __strides)))'
+r-codex-work/s1/mdspan:926:47:   in 'constexpr' expansion of 'std::__mdspan::__index_type_cast<unsigned char, const char16_t&>((* & std::as_const<const char16_t>((* & __strides.std::span<const char16_t, 2>::operator[](__i)))))'
+r-codex-work/s1/mdspan:68:8:   in 'constexpr' expansion of 'std::cmp_less_equal<char16_t, unsigned char>(((int)((char16_t)__other)), ((int)((unsigned char)__index_type_max)))'
+r-codex-work/s1/utility:150:49: error: static assertion failed
+  150 |       static_assert(__is_standard_integer<_Up>::value);
+      |                                                 ^~~~~
+r-codex-work/s1/utility:150:49: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s1 23 report/tools/bolt/results/task246/r-codex/stride.cc -DSTRIDE=wchar_t
+In file included from r-codex-work/s1/mdspan:40,
+                 from report/tools/bolt/results/task246/r-codex/stride.cc:1:
+r-codex-work/s1/utility: In instantiation of 'constexpr bool std::cmp_less(_Tp, _Up) [with _Tp = unsigned char; _Up = wchar_t]':
+r-codex-work/s1/utility:168:28:   required from here
+  168 |     { return !std::cmp_less(__u, __t); }
+      |               ~~~~~~~~~~~~~^~~~~~~~~~
+report/tools/bolt/results/task246/r-codex/stride.cc:11:49:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)(& m))->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<wchar_t>(std::extents<unsigned char, 2, 3>(), s)'
+r-codex-work/s1/mdspan:938:61:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)this)->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<const wchar_t>((* & __exts), std::span<const wchar_t, 2>((* & __strides)))'
+r-codex-work/s1/mdspan:926:47:   in 'constexpr' expansion of 'std::__mdspan::__index_type_cast<unsigned char, const wchar_t&>((* & std::as_const<const wchar_t>((* & __strides.std::span<const wchar_t, 2>::operator[](__i)))))'
+r-codex-work/s1/mdspan:68:8:   in 'constexpr' expansion of 'std::cmp_less_equal<wchar_t, unsigned char>(((wchar_t)__other), ((int)((unsigned char)__index_type_max)))'
+r-codex-work/s1/utility:150:49: error: static assertion failed
+  150 |       static_assert(__is_standard_integer<_Up>::value);
+      |                                                 ^~~~~
+r-codex-work/s1/utility:150:49: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1
+== s1 23 report/tools/bolt/results/task246/r-codex/stride.cc -DSTRIDE=char16_t -DINDEX=int
+rc=0
+== s1 23 report/tools/bolt/results/task246/r-codex/stride.cc -DSTRIDE=char16_t -D_GLIBCXX_DEBUG
+In file included from r-codex-work/s1/mdspan:40,
+                 from report/tools/bolt/results/task246/r-codex/stride.cc:1:
+r-codex-work/s1/utility: In instantiation of 'constexpr bool std::cmp_less(_Tp, _Up) [with _Tp = unsigned char; _Up = char16_t]':
+r-codex-work/s1/utility:168:28:   required from here
+  168 |     { return !std::cmp_less(__u, __t); }
+      |               ~~~~~~~~~~~~~^~~~~~~~~~
+report/tools/bolt/results/task246/r-codex/stride.cc:11:49:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)(& m))->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<char16_t>(std::extents<unsigned char, 2, 3>(), s)'
+r-codex-work/s1/mdspan:938:61:   in 'constexpr' expansion of '((std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >*)this)->std::layout_stride::mapping<std::extents<unsigned char, 2, 3> >::mapping<const char16_t>((* & __exts), std::span<const char16_t, 2>((* & __strides)))'
+r-codex-work/s1/mdspan:926:47:   in 'constexpr' expansion of 'std::__mdspan::__index_type_cast<unsigned char, const char16_t&>((* & std::as_const<const char16_t>((* & __strides.std::span<const char16_t, 2>::operator[](__i)))))'
+r-codex-work/s1/mdspan:68:8:   in 'constexpr' expansion of 'std::cmp_less_equal<char16_t, unsigned char>(((int)((char16_t)__other)), ((int)((unsigned char)__index_type_max)))'
+r-codex-work/s1/utility:150:49: error: static assertion failed
+  150 |       static_assert(__is_standard_integer<_Up>::value);
+      |                                                 ^~~~~
+r-codex-work/s1/utility:150:49: note: 'std::integral_constant<bool, false>::value' evaluates to false
+rc=1

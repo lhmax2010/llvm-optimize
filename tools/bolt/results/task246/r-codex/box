@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+w="$PWD/r-codex-work"
+args=()
+for x in "$PWD"/data/S0/root/*; do args+=(--ro-bind "$x" "/${x##*/}"); done
+exec bwrap --unshare-net --die-with-parent "${args[@]}" --dev /dev --proc /proc --bind "$w" /test --ro-bind "$PWD/report/tools/bolt/results/task246/r-codex" /src --bind "$w/tmp" /tmp --ro-bind "$PWD/data/e/fix-s1/libstdc++-v3/testsuite" /suite --chdir /test --setenv TMPDIR /tmp --setenv PATH /usr/bin --setenv LC_ALL C --setenv ASAN_OPTIONS detect_leaks=1:halt_on_error=1 "$@"

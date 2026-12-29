@@ -1,0 +1,88 @@
+17_intro/names.cc	23	compile	0
+20_util/specialized_algorithms/uninitialized_fill/120931.cc	98	compile	0
+23_containers/deque/modifiers/emplace/118087.cc	11	run	0
+23_containers/deque/modifiers/emplace/90389.cc	11	run	0
+23_containers/deque/modifiers/insert/insert_range_overloads.cc	23	run	0
+23_containers/flat_map/1.cc	23	run	0
+23_containers/flat_multimap/1.cc	23	run	0
+23_containers/flat_multiset/1.cc	23	run	0
+23_containers/flat_set/1.cc	23	run	0
+23_containers/map/cons/deduction.cc	17	compile	0
+23_containers/map/cons/from_range.cc	23	run	0
+23_containers/map/cons/from_range_cvref.cc	23	compile	0
+23_containers/mdspan/accessors/default.cc	23	run	0
+23_containers/mdspan/extents/ctor_copy.cc	23	run	0
+23_containers/mdspan/extents/ctor_default.cc	23	run	0
+23_containers/mdspan/extents/ctor_ints.cc	23	run	0
+23_containers/mdspan/extents/ctor_shape.cc	23	run	0
+23_containers/mdspan/extents/custom_integer.cc	23	run	0
+23_containers/mdspan/extents/misc.cc	23	run	0
+23_containers/mdspan/layouts/ctors.cc	23	run	0
+23_containers/mdspan/layouts/empty.cc	23	run	0
+23_containers/mdspan/layouts/mapping.cc	23	run	0
+23_containers/mdspan/layouts/stride.cc	23	run	0
+23_containers/mdspan/mdspan.cc	23	run	0
+23_containers/mdspan/version.cc	23	compile	0
+23_containers/multimap/cons/deduction.cc	17	compile	0
+23_containers/multimap/cons/from_range.cc	23	run	0
+23_containers/unordered_map/cons/deduction.cc	17	compile	1
+/suite/23_containers/unordered_map/cons/deduction.cc: In instantiation of 'constexpr bool test_lwg4223() [with K = const int; V = const float]':
+/suite/23_containers/unordered_map/cons/deduction.cc:230:51:   required from here
+  230 | static_assert(test_lwg4223<const int, const float>());
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/suite/23_containers/unordered_map/cons/deduction.cc:212:19: error: no matching function for call to 'std::unordered_map<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_map(std::initializer_list<std::pair<const int, const float> >::const_iterator, std::initializer_list<std::pair<const int, const float> >::const_iterator, Alloc&)'
+  212 |     decltype(std::unordered_map(il.begin(), il.end(), a)),
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from s1/unordered_map:41,
+                 from /suite/23_containers/unordered_map/cons/deduction.cc:3:
+s1/bits/unordered_map.h:249:7: note: candidate: 'std::unordered_map<_Key, _Tp, _Hash, _Pred, _Alloc>::unordered_map(size_type, const hasher&, const allocator_type&) [with _Key = int; _Tp = float; _Hash = std::hash<int>; _Pred = std::equal_to<int>; _Alloc = __gnu_test::SimpleAllocator<std::pair<const int, float> >; size_type = long unsigned int; hasher = std::hash<int>; allocator_type = __gnu_test::SimpleAllocator<std::pair<const int, float> >]'
+  249 |       unordered_map(size_type __n, c
+/suite/23_containers/unordered_map/cons/deduction.cc:212:19: error: no matching function for call to 'std::unordered_map<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_map(std::initializer_list<std::pair<const int, const float> >::const_iterator, std::initializer_list<std::pair
+/suite/23_containers/unordered_map/cons/deduction.cc:212:19: error: no matching function for call to 'std::unordered_map<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_map(std::initializer_list<std::pair<int&, float&> >::const_iterator, std::initializer_list<std::pair<int&, flo
+/suite/23_containers/unordered_map/cons/deduction.cc:212:19: error: no matching function for call to 'std::unordered_map<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_map(std::initializer_list<std::pair<int&&, float&&> >::const_iterator, std::initializer_list<std::pair<int&&, 
+23_containers/unordered_map/cons/from_range.cc	23	run	0
+23_containers/unordered_multimap/cons/deduction.cc	17	compile	1
+/suite/23_containers/unordered_multimap/cons/deduction.cc: In instantiation of 'constexpr bool test_lwg4223() [with K = const int; V = const float]':
+/suite/23_containers/unordered_multimap/cons/deduction.cc:239:51:   required from here
+  239 | static_assert(test_lwg4223<const int, const float>());
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/suite/23_containers/unordered_multimap/cons/deduction.cc:221:19: error: no matching function for call to 'std::unordered_multimap<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_multimap(std::initializer_list<std::pair<const int, const float> >::const_iterator, std::initializer_list<std::pair<const int, const float> >::const_iterator, Alloc&)'
+  221 |     decltype(std::unordered_multimap(il.begin(), il.end(), a)),
+      |                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from s1/unordered_map:41,
+                 from /suite/23_containers/unordered_multimap/cons/deduction.cc:3:
+s1/bits/unordered_map.h:1495:7: note: candidate: 'std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>::unordered_multimap(size_type, const hasher&, const allocator_type&) [with _Key = int; _Tp = float; _Hash = std::hash<int>; _Pred = std::equal_to<int>; _Alloc = __gnu_test::SimpleAllocator<std::pair<const int, float> >; size_type = long unsigned int; hasher = std::hash<int>; allocator_type = __gnu_test::SimpleAllocator<std::pair<const int, floa
+/suite/23_containers/unordered_multimap/cons/deduction.cc:221:19: error: no matching function for call to 'std::unordered_multimap<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_multimap(std::initializer_list<std::pair<const int, const float> >::const_iterator, std::initializer
+/suite/23_containers/unordered_multimap/cons/deduction.cc:221:19: error: no matching function for call to 'std::unordered_multimap<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_multimap(std::initializer_list<std::pair<int&, float&> >::const_iterator, std::initializer_list<std:
+/suite/23_containers/unordered_multimap/cons/deduction.cc:221:19: error: no matching function for call to 'std::unordered_multimap<int, float, std::hash<int>, std::equal_to<int>, __gnu_test::SimpleAllocator<std::pair<const int, float> > >::unordered_multimap(std::initializer_list<std::pair<int&&, float&&> >::const_iterator, std::initializer_list<st
+23_containers/unordered_multimap/cons/from_range.cc	23	run	0
+23_containers/unordered_multimap/modifiers/initializer-list-key-groups.cc	11	run	0
+23_containers/vector/bool/emplace_rvalue.cc	11	compile	0
+23_containers/vector/bool/modifiers/insert/insert_range.cc	23	run	134
+/suite/23_containers/vector/bool/modifiers/insert/insert_range.cc:33: constexpr void do_test() [with Range = __gnu_test::test_range<bool, __gnu_test::forward_iterator_wrapper>; Alloc = std::allocator<bool>]: Assertion 'eq(v, {a+4, a+9})' failed.
+
+
+23_containers/vector/modifiers/insert/insert_range.cc	23	run	134
+/suite/23_containers/vector/modifiers/insert/insert_range.cc:37: constexpr void do_test() [with Range = __gnu_test::test_range<int, __gnu_test::forward_iterator_wrapper>; Alloc = std::allocator<int>]: Assertion 'eq(v, {a+4, a+9})' failed.
+
+
+25_algorithms/heap/constrained.cc	20	run	0
+25_algorithms/inplace_merge/constrained.cc	20	run	0
+25_algorithms/nth_element/constrained.cc	20	run	0
+25_algorithms/sample/constrained.cc	20	run	0
+25_algorithms/shuffle/constrained.cc	20	run	0
+25_algorithms/sort/118209.cc	23	compile	1
+In file included from s1/bits/ranges_algo.h:39,
+                 from s1/algorithm:63,
+                 from /suite/25_algorithms/sort/118209.cc:4:
+s1/bits/ranges_algobase.h: In instantiation of 'constexpr std::__conditional_t<_IsMove, std::ranges::in_out_result<_Iter, _Out>, std::ranges::in_out_result<_Iter, _Out> > std::ranges::__copy_or_move_backward(_Iter, _Sent, _Out) [with bool _IsMove = true; _Iter = zip_view<ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; _Sent = zip_view<ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; _Out = zip_view<ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; std::__conditional_t<_IsMove, in_out_result<_Iter, _Out>, in_out_result<_Iter, _Out> > = in_out_result<zip_view<ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>, zip_view<ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true> >]':
+s1/bits/ranges_algobase.h:469:46:   required from 'constexpr std::ranges::move_backward_result<_Iter1, _Iter2> std::ranges::__move_backward_fn::operator()(_Iter1, _Sent1, _Iter2) const [with _Iter1 = std::ranges::zip_view<std::ranges::ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; _Sent1 = std::ranges::zip_view<std::ranges::ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; _Iter2 = std::ranges::zip_view<std::ranges::ref_view<std::vector<F, std::allocator<F> > > >::_Iterator<true>; std::ranges::move_backward_result<_Iter1, _Iter2> = std::ranges::in_out
+s1/bits/ranges_algobase.h:412:27: error: use of deleted function 'std::tuple< <template-parameter-1-1> >& std::tuple< <template-parameter-1-1> >::operator=(const std::tuple< <template-parameter-1-1> >&) [with _Elements = {F&}]'
+25_algorithms/sort/constrained.cc	20	run	0
+25_algorithms/stable_partition/constrained.cc	20	run	0
+25_algorithms/stable_sort/constrained.cc	20	run	0
+std/ranges/diagnostic-scope.cc	20	compile	0
+/suite/std/ranges/diagnostic-scope.cc:5:1: warning: ISO C++ does not support '__int128' for 'value' [-Wpedantic]
+    5 | __int128 value; // { dg-warning "ISO C\\+\\+ does not support .__int128." }
+      | ^~~~~~~~
+std/ranges/iota/max_size_type.cc	20	run	0

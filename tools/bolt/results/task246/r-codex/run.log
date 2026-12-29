@@ -1,0 +1,361 @@
+=== base hash:17 normal
+probe: /src/hash.cc:34: void check(T&, bool) [with T = std::unordered_multimap<int, int, Hash, Eq, Alloc<std::pair<const int, int>, false, false> >]: Assertion `std::distance(z.first,z.second)==count&&t.count(k)==size_t(count)' failed.
+rc=134
+=== base fill:98 normal
+In file included from base/memory:69,
+                 from /src/fill.cc:1:
+base/bits/stl_uninitialized.h: In instantiation of 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = It; _Tp = char]':
+base/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = It; _Tp = char]'
+  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);
+      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+/src/fill.cc:15:25:   required from here
+   15 |  std::uninitialized_fill(It(p),It(p+10),'a');
+      |  ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(It&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+In file included from base/bits/stl_uninitialized.h:68:
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   'It' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h:350:44: error: no matching function for call to '__niter_base(It&)'
+  350 |             __uninit_fill(std::__niter_base(__first),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:350:44: note:   'It' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  350 |             __uninit_fill(std::__niter_base(__first),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_uninitialized.h:351:44: error: no matching function for call to '__niter_base(It&)'
+  351 |                           std::__niter_base(__last),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:351:44: note:   'It' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  351 |                           std::__niter_base(__last),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of 'static _ForwardIterator std::__uninitialized_fill_n<true>::__uninit_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = It; _Size = int; _Tp = char]':
+base/bits/stl_uninitialized.h:560:17:   required from '_ForwardIterator std::uninitialized_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = It; _Size = int; _Tp = char]'
+  559 |       return __uninitialized_fill_n<__can_memset>::
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  560 |         __uninit_fill_n(__first, __n, __x);
+      |         ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+/src/fill.cc:16:2:   required from here
+   16 |  assert(std::uninitialized_fill_n(It(p+10),10,'a')==It(p+20));
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(It&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   'It' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of 'static _ForwardIterator std::__uninitialized_fill_n<true>::__uninit_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = char*; _Size = int; _Tp = char]':
+base/bits/stl_uninitialized.h:560:17:   required from '_ForwardIterator std::uninitialized_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = char*; _Size = int; _Tp = char]'
+  559 |       return __uninitialized_fill_n<__can_memset>::
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  560 |         __uninit_fill_n(__first, __n, __x);
+      |         ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+/src/fill.cc:18:2:   required from here
+   18 |  assert(std::uninitialized_fill_n(p+30,10,'a')==p+40);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(char*&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   mismatched types '__gnu_cxx::__normal_iterator<_Iterator, _Container>' and 'char*'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = __gnu_cxx::__normal_iterator<char*, vector<char> >; _Sentinel = __gnu_cxx::__normal_iterator<char*, vector<char> >; _ForwardIterator = char]':
+base/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = __gnu_cxx::__normal_iterator<char*, std::vector<char> >; _Tp = char]'
+  354 |             std::__do_uninit_copy(__first, __last, __x);
+      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = __gnu_cxx::__normal_iterator<char*, vector<char> >; _Tp = char]'
+  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);
+      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+/src/fill.cc:20:25:   required from here
+   20 |  std::uninitialized_fill(N(p+40),N(p+50),'a');
+      |  ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:145:42: error: invalid type argument of unary '*' (have 'char')
+  145 |         std::_Construct(std::__addressof(*__result), *__first);
+      |                                          ^~~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of 'static _ForwardIterator std::__uninitialized_fill_n<true>::__uninit_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = char*; _Size = long unsigned int; _Tp = char]':
+base/bits/stl_uninitialized.h:560:17:   required from '_ForwardIterator std::uninitialized_fill_n(_ForwardIterator, _Size, const _Tp&) [with _ForwardIterator = char*; _Size = long unsigned int; _Tp = char]'
+  559 |       return __uninitialized_fill_n<__can_memset>::
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  560 |         __uninit_fill_n(__first, __n, __x);
+      |         ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:709:39:   required from '_ForwardIterator std::__uninitialized_fill_n_a(_ForwardIterator, _Size, const _Tp&, allocator<_Tp>&) [with _ForwardIterator = char*; _Size = long unsigned int; _Tp = char; _Tp2 = char]'
+  709 |       return std::uninitialized_fill_n(__first, __n, __x);
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+base/ext/ropeimpl.h:1557:28:   required from '__gnu_cxx::rope<_CharT, _Alloc>::rope(std::size_t, _CharT, const allocator_type&) [with _CharT = char; _Alloc = std::allocator<char>; std::size_t = long unsigned int; allocator_type = std::allocator<char>]'
+ 1557 |           __uninitialized_fill_n_a(__rest_buffer, __rest, __c,
+      |           ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1558 |                                    _M_get_allocator());
+      |                                    ~~~~~~~~~~~~~~~~~~~
+/src/fill.cc:32:30:   required from here
+   32 |  __gnu_cxx::crope str(600,'a');assert(str.size()==600&&str[599]=='a');
+      |                              ^
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(char*&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   mismatched types '__gnu_cxx::__normal_iterator<_Iterator, _Container>' and 'char*'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+In file included from base/bits/stl_construct.h:61,
+                 from base/bits/stl_tempbuf.h:61,
+                 from base/memory:66:
+base/bits/stl_iterator_base_types.h: In instantiation of 'struct std::iterator_traits<char>':
+base/bits/stl_construct.h:185:24:   required from 'void std::_Destroy(_ForwardIterator, _ForwardIterator) [with _ForwardIterator = char]'
+  185 |                        _Value_type;
+      |                        ^~~~~~~~~~~
+base/bits/stl_uninitialized.h:121:17:   required from 'std::_UninitDestroyGuard<_ForwardIterator, void>::~_UninitDestroyGuard() [with _ForwardIterator = char]'
+  121 |           std::_Destroy(_M_first, *_M_cur);
+      |           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:143:45:   required from '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = __gnu_cxx::__normal_iterator<char*, vector<char> >; _Sentinel = __gnu_cxx::__normal_iterator<char*, vector<char> >; _ForwardIterator = char]'
+  143 |       _UninitDestroyGuard<_ForwardIterator> __guard(__result);
+      |                                             ^~~~~~~
+base/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = __gnu_cxx::__normal_iterator<char*, std::vector<char> >; _Tp = char]'
+  354 |             std::__do_uninit_copy(__first, __last, __x);
+      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = __gnu_cxx::__normal_iterator<char*, vector<char> >; _Tp = char]'
+  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);
+      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+/src/fill.cc:20:25:   required from here
+   20 |  std::uninitialized_fill(N(p+40),N(p+50),'a');
+      |  ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_iterator_base_types.h:184:53: error: 'char' is not a class, struct, or union type
+  184 |       typedef typename _Iterator::iterator_category iterator_category;
+      |                                                     ^~~~~~~~~~~~~~~~~
+base/bits/stl_iterator_base_types.h:185:53: error: 'char' is not a class, struct, or union type
+  185 |       typedef typename _Iterator::value_type        value_type;
+      |                                                     ^~~~~~~~~~
+base/bits/stl_iterator_base_types.h:186:53: error: 'char' is not a class, struct, or union type
+  186 |       typedef typename _Iterator::difference_type   difference_type;
+      |                                                     ^~~~~~~~~~~~~~~
+base/bits/stl_iterator_base_types.h:187:53: error: 'char' is not a class, struct, or union type
+  187 |       typedef typename _Iterator::pointer           pointer;
+      |                                                     ^~~~~~~
+base/bits/stl_iterator_base_types.h:188:53: error: 'char' is not a class, struct, or union type
+  188 |       typedef typename _Iterator::reference         reference;
+      |                                                     ^~~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = std::_Deque_iterator<char, char&, char*>; _Tp = char]':
+base/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = _Deque_iterator<char, char&, char*>; _Tp = char]'
+  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);
+      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:677:30:   required from 'void std::__uninitialized_fill_a(_ForwardIterator, _ForwardIterator, const _Tp&, allocator<_Tp2>&) [with _ForwardIterator = _Deque_iterator<char, char&, char*>; _Tp = char; _Tp2 = char]'
+  677 |       std::uninitialized_fill(__first, __last, __x);
+      |       ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~
+base/bits/deque.tcc:315:35:   required from 'void std::deque<_Tp, _Alloc>::_M_fill_insert(iterator, size_type, const value_type&) [with _Tp = char; _Alloc = std::allocator<char>; iterator = std::_Deque_base<char, std::allocator<char> >::iterator; size_type = long unsigned int; value_type = char]'
+  315 |               std::__uninitialized_fill_a(__new_start, this->_M_impl._M_start,
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  316 |                                           __x, _M_get_Tp_allocator());
+      |                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_deque.h:1391:4:   required from 'void std::deque<_Tp, _Alloc>::resize(size_type, value_type) [with _Tp = char; _Alloc = std::allocator<char>; size_type = long unsigned int; value_type = char]'
+ 1391 |           _M_fill_insert(this->_M_impl._M_finish, __new_size - __len, __x);
+      |           ^~~~~~~~~~~~~~
+/src/fill.cc:24:10:   required from here
+   24 |  d.resize(2050,'a');verify(d,2050);
+      |  ~~~~~~~~^~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h:350:44: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  350 |             __uninit_fill(std::__niter_base(__first),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:350:44: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  350 |             __uninit_fill(std::__niter_base(__first),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_uninitialized.h:351:44: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  351 |                           std::__niter_base(__last),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:351:44: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  351 |                           std::__niter_base(__last),
+      |                           ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_uninitialized.h: In instantiation of 'static _ForwardIterator std::__uninitialized_copy<true>::__uninit_copy(_InputIterator, _InputIterator, _ForwardIterator) [with _InputIterator = std::_Deque_iterator<char, char&, char*>; _ForwardIterator = std::_Deque_iterator<char, char&, char*>]':
+base/bits/stl_uninitialized.h:309:22:   required from '_ForwardIterator std::uninitialized_copy(_InputIterator, _InputIterator, _ForwardIterator) [with _InputIterator = _Deque_iterator<char, char&, char*>; _ForwardIterator = _Deque_iterator<char, char&, char*>]'
+  308 |       return __uninitialized_copy<__can_memcpy>::
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  309 |                __uninit_copy(__first, __last, __result);
+      |                ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:619:37:   required from '_ForwardIterator std::__uninitialized_copy_a(_InputIterator, _Sentinel, _ForwardIterator, allocator<_Tp>&) [with _InputIterator = _Deque_iterator<char, char&, char*>; _Sentinel = _Deque_iterator<char, char&, char*>; _ForwardIterator = _Deque_iterator<char, char&, char*>; _Tp = char]'
+  619 |       return std::uninitialized_copy(__first, __last, __result);
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+base/bits/stl_uninitialized.h:631:41:   required from '_ForwardIterator std::__uninitialized_move_a(_InputIterator, _InputIterator, _ForwardIterator, _Allocator&) [with _InputIterator = _Deque_iterator<char, char&, char*>; _ForwardIterator = _Deque_iterator<char, char&, char*>; _Allocator = allocator<char>]'
+  631 |       return std::__uninitialized_copy_a(_GLIBCXX_MAKE_MOVE_ITERATOR(__first),
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  632 |                                          _GLIBCXX_MAKE_MOVE_ITERATOR(__last),
+      |                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  633 |                                          __result, __alloc);
+      |                                          ~~~~~~~~~~~~~~~~~~
+base/bits/deque.tcc:718:32:   required from 'void std::deque<_Tp, _Alloc>::_M_insert_aux(iterator, size_type, const value_type&) [with _Tp = char; _Alloc = std::allocator<char>; iterator = std::_Deque_base<char, std::allocator<char> >::iterator; size_type = long unsigned int; value_type = char]'
+  718 |                   std::__uninitialized_move_a(this->_M_impl._M_start,
+      |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+  719 |                                               __start_n, __new_start,
+      |                                               ~~~~~~~~~~~~~~~~~~~~~~~
+  720 |                                               _M_get_Tp_allocator());
+      |                                               ~~~~~~~~~~~~~~~~~~~~~~
+base/bits/deque.tcc:344:15:   required from 'void std::deque<_Tp, _Alloc>::_M_fill_insert(iterator, size_type, const value_type&) [with _Tp = char; _Alloc = std::allocator<char>; iterator = std::_Deque_base<char, std::allocator<char> >::iterator; size_type = long unsigned int; value_type = char]'
+  344 |         _M_insert_aux(__pos, __n, __x);
+      |         ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+base/bits/stl_deque.h:1391:4:   required from 'void std::deque<_Tp, _Alloc>::resize(size_type, value_type) [with _Tp = char; _Alloc = std::allocator<char>; size_type = long unsigned int; value_type = char]'
+ 1391 |           _M_fill_insert(this->_M_impl._M_finish, __new_size - __len, __x);
+      |           ^~~~~~~~~~~~~~
+/src/fill.cc:24:10:   required from here
+   24 |  d.resize(2050,'a');verify(d,2050);
+      |  ~~~~~~~~^~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h:154:57: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:154:57: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  154 |            typename _Base = __decltype(std::__niter_base(*(_Iter*)0))>
+      |                                        ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+base/bits/stl_uninitialized.h:185:46: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  185 |               __uninit_copy(std::__niter_base(__first),
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:185:46: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  185 |               __uninit_copy(std::__niter_base(__first),
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~~
+base/bits/stl_uninitialized.h:186:46: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  186 |                             std::__niter_base(__last),
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:186:46: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  186 |                             std::__niter_base(__last),
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~
+base/bits/stl_uninitialized.h:187:46: error: no matching function for call to '__niter_base(std::_Deque_iterator<char, char&, char*>&)'
+  187 |                             std::__niter_base(__result));
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note: candidate: 'template<class _Iterator, class _Container> _Iterator std::__niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container>)'
+ 1348 |     __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+      |     ^~~~~~~~~~~~
+base/bits/stl_iterator.h:1348:5: note:   template argument deduction/substitution failed:
+base/bits/stl_uninitialized.h:187:46: note:   'std::_Deque_iterator<char, char&, char*>' is not derived from '__gnu_cxx::__normal_iterator<_Iterator, _Container>'
+  187 |                             std::__niter_base(__result));
+      |                             ~~~~~~~~~~~~~~~~~^~~~~~~~~~
+rc=1
+=== base deque:11 normal
+rvalue+emplace copies=0 moves=7
+rc=0
+=== base deque:23 normal
+In file included from base/deque:69,
+                 from /src/deque.cc:1:
+base/bits/deque.tcc: In instantiation of 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::insert_range(const_iterator, _Rg&&) [with _Rg = std::ranges::basic_istream_view<int, char, std::char_traits<char> >; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator; const_iterator = std::_Deque_base<int, std::allocator<int> >::const_iterator]':
+/src/deque.cc:34:16:   required from here
+   34 |  d.insert_range(d.begin()+2,std::views::istream<int>(in));
+      |  ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+base/bits/deque.tcc:940:36: error: '_M_emplace_aux' was not declared in this scope; did you mean '_M_pop_back_aux'?
+  940 |               __it = _M_emplace_aux(__it, *__first);
+      |                      ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+      |                      _M_pop_back_aux
+base/bits/deque.tcc: In instantiation of 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::_M_insert_aux(iterator, _Args&& ...) [with _Args = {int*, int*&, long int&}; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator]':
+base/bits/deque.tcc:930:21:   required from 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::insert_range(const_iterator, _Rg&&) [with _Rg = int (&)[2]; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator; const_iterator = std::_Deque_base<int, std::allocator<int> >::const_iterator]'
+  930 |               _M_insert_aux(__pos._M_const_cast(),
+      |               ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+  931 |                             ranges::begin(__rg), __last,
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  932 |                             __n);
+      |                             ~~~~
+/src/deque.cc:32:16:   required from here
+   32 |  d.insert_range(d.begin()+1,b);
+      |  ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~
+base/bits/deque.tcc:664:20: error: expression list treated as compound expression in initializer [-fpermissive]
+  664 |         value_type __x_copy(std::forward<_Args>(__args)...); // XXX copy
+      |                    ^~~~~~~~
+rc=1
+=== s0 hash:17 normal
+assignments=792 caught=336 live_allocations=0
+rc=0
+=== s0 hash:17 debug
+assignments=792 caught=336 live_allocations=0
+rc=0
+=== s0 fill:98 normal
+rc=0
+=== s0 fill:98 debug
+rc=0
+=== s0 deque:11 normal
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s0 deque:11 debug
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s0 deque:23 normal
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s0 deque:23 debug
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s1 hash:17 normal
+assignments=792 caught=336 live_allocations=0
+rc=0
+=== s1 hash:17 debug
+assignments=792 caught=336 live_allocations=0
+rc=0
+=== s1 fill:98 normal
+rc=0
+=== s1 fill:98 debug
+rc=0
+=== s1 deque:11 normal
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s1 deque:11 debug
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s1 deque:23 normal
+rvalue+emplace copies=0 moves=7
+rc=0
+=== s1 deque:23 debug
+rvalue+emplace copies=0 moves=7
+rc=0

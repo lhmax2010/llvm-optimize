@@ -1,0 +1,108 @@
+== base MULTI
+allocate n=1
+allocate n=13
+outstanding=1
+
+=================================================================
+==162297==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 16 byte(s) in 1 object(s) allocated from:
+    #0 0x7ef92dae9618 in operator new(unsigned long) (/usr/lib64/libasan.so.8+0xe9618) (BuildId: b7cf79f5413d883340f2b6305ce3ca861ba9a6ee)
+    #1 0x000000405833 in std::__new_allocator<std::__detail::_Hash_node<int, false> >::allocate(unsigned long, void const*) base/bits/new_allocator.h:151
+    #2 0x000000405598 in A<std::__detail::_Hash_node<int, false> >::allocate(unsigned long) /src/rehash.cc:11
+    #3 0x0000004050e1 in std::allocator_traits<A<std::__detail::_Hash_node<int, false> > >::allocate(A<std::__detail::_Hash_node<int, false> >&, unsigned long) base/bits/alloc_traits.h:334
+    #4 0x000000404c2d in std::__detail::_Hash_node<int, false>* std::__detail::_Hashtable_alloc<A<std::__detail::_Hash_node<int, false> > >::_M_allocate_node<int const&>(int const&) base/bits/hashtable_policy.h:1749
+    #5 0x000000403a87 in std::__detail::_Hash_node<int, false>* std::__detail::_ReuseOrAllocNode<A<std::__detail::_Hash_node<int, false> > >::operator()<int const&>(int const&) const base/bits/hashtable_policy.h:218
+    #6 0x000000402ff2 in std::_Hashtable<int, int, A<int>, std::__detail::_Identity, std::equal_to<int>, std::hash<int>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, true, false> >::operator=(std::initializer_list<int>) base/bits/hashtable.h:631
+    #7 0x000000402bc3 in std::unordered_multiset<int, std::hash<int>, std::equal_to<int>, A<int> >::operator=(std::initializer_list<int>) base/bits/unordered_set.h:1304
+    #8 0x000000402402 in main /src/rehash.cc:25
+    #9 0x7ef92d47a916  (/lib64/libc.so.6+0x28916) (BuildId: 9a6c48b073ad185d57a709892d9ecb58aff13429)
+
+SUMMARY: AddressSanitizer: 16 byte(s) leaked in 1 allocation(s).
+rc=1
+== base UNIQUE
+allocate n=1
+allocate n=13
+outstanding=1
+
+=================================================================
+==162334==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 16 byte(s) in 1 object(s) allocated from:
+    #0 0x7126912e9618 in operator new(unsigned long) (/usr/lib64/libasan.so.8+0xe9618) (BuildId: b7cf79f5413d883340f2b6305ce3ca861ba9a6ee)
+    #1 0x00000040587b in std::__new_allocator<std::__detail::_Hash_node<int, false> >::allocate(unsigned long, void const*) base/bits/new_allocator.h:151
+    #2 0x0000004055d2 in A<std::__detail::_Hash_node<int, false> >::allocate(unsigned long) /src/rehash.cc:11
+    #3 0x0000004050ed in std::allocator_traits<A<std::__detail::_Hash_node<int, false> > >::allocate(A<std::__detail::_Hash_node<int, false> >&, unsigned long) base/bits/alloc_traits.h:334
+    #4 0x000000404bd3 in std::__detail::_Hash_node<int, false>* std::__detail::_Hashtable_alloc<A<std::__detail::_Hash_node<int, false> > >::_M_allocate_node<int const&>(int const&) base/bits/hashtable_policy.h:1749
+    #5 0x000000403d5b in std::__detail::_Hash_node<int, false>* std::__detail::_ReuseOrAllocNode<A<std::__detail::_Hash_node<int, false> > >::operator()<int const&>(int const&) const base/bits/hashtable_policy.h:218
+    #6 0x0000004030b2 in std::_Hashtable<int, int, A<int>, std::__detail::_Identity, std::equal_to<int>, std::hash<int>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, true, true> >::operator=(std::initializer_list<int>) base/bits/hashtable.h:631
+    #7 0x000000402bc3 in std::unordered_set<int, std::hash<int>, std::equal_to<int>, A<int> >::operator=(std::initializer_list<int>) base/bits/unordered_set.h:339
+    #8 0x000000402402 in main /src/rehash.cc:25
+    #9 0x712690c7a916  (/lib64/libc.so.6+0x28916) (BuildId: 9a6c48b073ad185d57a709892d9ecb58aff13429)
+
+SUMMARY: AddressSanitizer: 16 byte(s) leaked in 1 allocation(s).
+rc=1
+== s0 MULTI
+allocate n=1
+allocate n=13
+outstanding=0
+rc=0
+== s0 UNIQUE
+allocate n=1
+allocate n=13
+outstanding=1
+
+=================================================================
+==162410==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 16 byte(s) in 1 object(s) allocated from:
+    #0 0x7d46cb0e9618 in operator new(unsigned long) (/usr/lib64/libasan.so.8+0xe9618) (BuildId: b7cf79f5413d883340f2b6305ce3ca861ba9a6ee)
+    #1 0x00000040587b in std::__new_allocator<std::__detail::_Hash_node<int, false> >::allocate(unsigned long, void const*) s0/bits/new_allocator.h:151
+    #2 0x0000004055d2 in A<std::__detail::_Hash_node<int, false> >::allocate(unsigned long) /src/rehash.cc:11
+    #3 0x0000004050ed in std::allocator_traits<A<std::__detail::_Hash_node<int, false> > >::allocate(A<std::__detail::_Hash_node<int, false> >&, unsigned long) s0/bits/alloc_traits.h:334
+    #4 0x000000404bd3 in std::__detail::_Hash_node<int, false>* std::__detail::_Hashtable_alloc<A<std::__detail::_Hash_node<int, false> > >::_M_allocate_node<int const&>(int const&) s0/bits/hashtable_policy.h:1749
+    #5 0x000000403d5b in std::__detail::_Hash_node<int, false>* std::__detail::_ReuseOrAllocNode<A<std::__detail::_Hash_node<int, false> > >::operator()<int const&>(int const&) const s0/bits/hashtable_policy.h:218
+    #6 0x0000004030b2 in std::_Hashtable<int, int, A<int>, std::__detail::_Identity, std::equal_to<int>, std::hash<int>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, true, true> >::operator=(std::initializer_list<int>) s0/bits/hashtable.h:630
+    #7 0x000000402bc3 in std::unordered_set<int, std::hash<int>, std::equal_to<int>, A<int> >::operator=(std::initializer_list<int>) s0/bits/unordered_set.h:339
+    #8 0x000000402402 in main /src/rehash.cc:25
+    #9 0x7d46caa7a916  (/lib64/libc.so.6+0x28916) (BuildId: 9a6c48b073ad185d57a709892d9ecb58aff13429)
+
+SUMMARY: AddressSanitizer: 16 byte(s) leaked in 1 allocation(s).
+rc=1
+== s1 MULTI
+allocate n=1
+allocate n=13
+outstanding=0
+rc=0
+== s1 UNIQUE
+allocate n=1
+allocate n=13
+outstanding=1
+
+=================================================================
+==162471==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 16 byte(s) in 1 object(s) allocated from:
+    #0 0x71c31eee9618 in operator new(unsigned long) (/usr/lib64/libasan.so.8+0xe9618) (BuildId: b7cf79f5413d883340f2b6305ce3ca861ba9a6ee)
+    #1 0x00000040587b in std::__new_allocator<std::__detail::_Hash_node<int, false> >::allocate(unsigned long, void const*) s1/bits/new_allocator.h:151
+    #2 0x0000004055d2 in A<std::__detail::_Hash_node<int, false> >::allocate(unsigned long) /src/rehash.cc:11
+    #3 0x0000004050ed in std::allocator_traits<A<std::__detail::_Hash_node<int, false> > >::allocate(A<std::__detail::_Hash_node<int, false> >&, unsigned long) s1/bits/alloc_traits.h:334
+    #4 0x000000404bd3 in std::__detail::_Hash_node<int, false>* std::__detail::_Hashtable_alloc<A<std::__detail::_Hash_node<int, false> > >::_M_allocate_node<int const&>(int const&) s1/bits/hashtable_policy.h:1749
+    #5 0x000000403d5b in std::__detail::_Hash_node<int, false>* std::__detail::_ReuseOrAllocNode<A<std::__detail::_Hash_node<int, false> > >::operator()<int const&>(int const&) const s1/bits/hashtable_policy.h:218
+    #6 0x0000004030b2 in std::_Hashtable<int, int, A<int>, std::__detail::_Identity, std::equal_to<int>, std::hash<int>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, true, true> >::operator=(std::initializer_list<int>) s1/bits/hashtable.h:630
+    #7 0x000000402bc3 in std::unordered_set<int, std::hash<int>, std::equal_to<int>, A<int> >::operator=(std::initializer_list<int>) s1/bits/unordered_set.h:339
+    #8 0x000000402402 in main /src/rehash.cc:25
+    #9 0x71c31e87a916  (/lib64/libc.so.6+0x28916) (BuildId: 9a6c48b073ad185d57a709892d9ecb58aff13429)
+
+SUMMARY: AddressSanitizer: 16 byte(s) leaked in 1 allocation(s).
+rc=1
+== cand MULTI
+allocate n=1
+allocate n=13
+outstanding=0
+rc=0
+== cand UNIQUE
+allocate n=1
+allocate n=13
+outstanding=0
+rc=0
