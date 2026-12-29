@@ -8,6 +8,7 @@
 | bolt-C | EXPECTED_FAIL | C PT_GNU_STACK gate requires one non-executable RW stack: clang |
 | chromium-p01j6-01-G | INVALID | Old main-target run compiled four objects and omitted libchromium-impl.so |
 | chromium-p01j6-02-B | INVALID | Old main-target run compiled four objects and omitted libchromium-impl.so |
+| object-C | BLOCKED | bolt-C failed |
 
 | 变体 | Chromium 对 G | Tizen 177 对 L0 | Tizen 30 对 L0 | Clang B |
 | --- | --- | --- | --- | --- |
