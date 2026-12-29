@@ -1,0 +1,16 @@
+{
+  "source": "extern \"C\" void versioned_string_export();\nasm(\".symver versioned_string_export,_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE14_M_create_plusEmm@GLIBCXX_3.4.34\");\nvoid (*volatile address)() = &versioned_string_export;\nint main() { return address == nullptr; }\n",
+  "runs": {
+    "S2": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "R": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "/test/version-ref.elf: /usr/lib64/libstdc++.so.6: version `GLIBCXX_3.4.34' not found (required by /test/version-ref.elf)\n"
+    }
+  },
+  "interpretation": "Explicit reference to a new exported versioned symbol; no function is called."
+}
