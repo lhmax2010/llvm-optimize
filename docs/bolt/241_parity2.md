@@ -151,8 +151,8 @@ G 与主候选 B 使用同一 Base-Dev 私有根以及同一组 QB GN 参数。�
 此前 **B/G 1.0885 无效**。G 与 B 都只完成四个对象，且缺少 libchromium-impl.so。该轮不参与完整构建的比较。新一轮要求 COMPILE_O 与 QB 1260642 的 40,977 相差不超过 2%，并由 Ninja 实际生成 libchromium-impl.so、libchromium-ewk.so 和 chrome_tizen。
 干净图预检 full-clean-graph-B-graph.json：预计 40,775 个对象。
 干净图预检 full-clean-graph-G-graph.json：预计 40,775 个对象。
-当前可用 293,218,893,824 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
-内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 18,972,794,880 B，可用 Ninja 并行数为 6。
+当前可用 293,218,689,024 B。准入需要 137,438,953,472 B，含 88 GiB 峰值估计和 40 GiB 看门狗余量。
+内存上限采用 min(MemAvailable − 4 GiB, 20 GiB)，禁止交换。本次采样为 18,949,545,984 B，可用 Ninja 并行数为 6。
 当前配对使用 -j6。所有正式对比仅采用当前并行数的同组结果。
 此前第 1 组使用 -j6，已换组。Old main-target run compiled four objects and omitted libchromium-impl.so。
 Chromium 排在 E6 之后。校准未通过后 15 分钟复测。
