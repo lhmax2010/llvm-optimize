@@ -56,7 +56,7 @@ R 的 0 stale 证明参考环境中的 BOLT profile 匹配良好。R 的 PGO 仍
 
 ### 60 TU 对照与归因范围
 
-从归档 G4 IR 的函数名、实际 argv 和 D fdata 的 LBR 源端计数做唯一源文件归属，含 ASTContext、SemaTemplateDeduction、SelectionDAGBuilder、SelectionDAGISel。覆盖全 D **分支记录权重 63.9482%**。函数名做编号与 ThinLTO 数字别名归一化，只计唯一 TU 归属；该计数与 BOLT 的样本权重不同。真正 stale 列表缺失，无法证实总部所指前五个或计算召回率。S2 与 R 的安装头变化中 63/64 项字节与 S2 源码直接相符；缺精确 S0 RPM，双端覆盖验证未成立，S1 与两个 minus 集保持 MISSING。
+从归档 G4 IR 的函数名、实际 argv 和 D fdata 的 LBR 源端计数做唯一源文件归属，含 ASTContext、SemaTemplateDeduction、SelectionDAGBuilder、SelectionDAGISel。覆盖全 D **分支记录权重 63.9482%**。函数名做编号与 ThinLTO 数字别名归一化，只计唯一 TU 归属；该计数与 BOLT 的样本权重不同。真正 stale 列表缺失，无法证实总部所指前五个或计算召回率。246b 补查后，S2 与 R 的全部 64 项安装头变化均与 S2 源码逐字节相符。精确 S0 RPM 仍缺失，双端覆盖验证未成立，S1 与三个 minus 集保持 MISSING。
 
 对照固定归档 G4 的 Clang 22.1.8-3.1 及 D profdata，重放原命令和同 LLVM 源码发行的生成头；用已发布的 TableGen 只重建两个 TU 缺失的 ARM/OpenCL 私有生成头。原 ThinLTO 路径保留，加入 -ffat-lto-objects 取得链接前原生 ELF；本地结果屏蔽重定位字段后对比，共 60 对可比较。该口径不会执行 ThinLTO 链接导入，也不执行 BOLT，出现或消失的函数单列。测试与重放已结束。
 
@@ -68,6 +68,7 @@ R 的 0 stale 证明参考环境中的 BOLT profile 匹配良好。R 的 PGO 仍
 | S2 | 60 / 60 | 70 | 0 | 687 | 31.2316%（可比较覆盖）/19.9721%（全 D 记录） |
 | S2-minus-6eda59a2e16 | MISSING | MISSING | MISSING | MISSING | MISSING |
 | S2-minus-P0401 | MISSING | MISSING | MISSING | MISSING | MISSING |
+| S2-minus-P2363/P2077 | MISSING | MISSING | MISSING | MISSING | MISSING |
 
 C5 校准 **UNVERIFIED**，因为 S0 的真实 stale 数与 S2 的逐函数真值都未得到。C6 的 stage1、6eda59a2e16、P0401 全组与 P2363/P2077 的独立贡献 **UNVERIFIED**。对照可观察头文件引起的局部机器码变化，不能把完整 BOLT 失败归因到其中一个提交。
 
@@ -84,3 +85,69 @@ C5 校准 **UNVERIFIED**，因为 S0 的真实 stale 数与 S2 的逐函数真�
 | 1,040 与 1,038 | 参考 S=0 | 差别来源 UNVERIFIED，需要完整 rewrite/bolt.log 和参数 |
 
 三个 QB 的私有日志直链均返回 401。证据采用已核对的公开镜像和 RPM。临时文件只在 task246/ 内，未运行完整 LLVM 构建或 BOLT 重写，未修改产品、Gerrit、QB 或 245。 [状态](../../tools/bolt/results/task246/state.json)
+
+## 246b 补充
+
+**S2 的安装头已完整复现。精确 S0 的 RPM 和 LLVM worker 日志仍缺失，因此五个补充对照组没有重放，不能给各提交组分配错配权重。** 同时确认 S2 占用了上游已有的 `GLIBCXX_3.4.34` 节点名，其六个符号的版本绑定与上游不同。
+
+### 1. S0 与混合镜像的身份
+
+| 入口 | GCC 身份及结果 |
+| --- | --- |
+| QB 1261223 对应的 `20261217.062312` | 总部提供 `036bf44b878`。RBS 和 snapshots 的目录、标准 manifest 和 RPM repodata 均返回 HTTP 404。 |
+| QB 1262237 对应的 `20261218.084210` | 预期 `0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4`。两个公开入口的同类请求均返回 HTTP 404。GCC 远端通告该提交是 `sandbox/dkson95/cxx23-from_range` 的分支头。 |
+| 12 月 16–26 日的 RBS 与 snapshots 公开索引 | 两个索引各只有 `20261223.122354`。两个 manifest 都只有 GCC `49c5060508ce8a6ed6beca375233688a6bdd9140`。 |
+| RBS `20261227.083443` | manifest 同时列出 `0d24f8c06f5` 和 `7cc762cb0279`。该镜像的 x86_64 GCC 和 libstdc++ RPM 均指向 `7cc762cb0279e1325c8cc56ea15809301ae1eef3`。 |
+
+两个 QB 的页面请求重定向到登录页，下载入口返回 HTTP 401。S0 的包 VCS、N/M/S/U/Q、R、S/N、选中的 profile 对与摘要、PGO hash-mismatch 总行数及去重函数数、bootstrap clang NVR 和距 5% 的余量均为 **MISSING**。拿到该次 worker 日志后，分别以 `5% − R` 和 `5% − S/N` 计算百分点余量。现有混合镜像在 Clang 构建时先遇到 `stl_tree.h:1478:14: error: unknown type name '_Node_ptr'; did you mean '_Base_ptr'?`，无法从该镜像取得 S0 stale 数据。 [公开入口探测](../../tools/bolt/results/task246/b-snapshot-http.tsv) · [manifest、RPM VCS 与指标缺口](../../tools/bolt/results/task246/b-s0-evidence.json) · [RBS 索引](https://download.tizen.org/RBS/TIZEN/Tizen/Tizen-Base-Dev/)
+
+`7cc762cb0279` 的分支和它与 `090cb030967` 的 Git 祖先关系为 **UNVERIFIED**。远端通告无匹配 ref，按完整 SHA 读取被拒，只读变更查询无记录。产物层面可确定，7cc 和 S2 的 828 个安装头有 827 个逐字节相同，唯一差异是 `bits/stl_tree.h`；7cc 缺少 S2 的 `_Node_ptr` 等适配，且 `_M_equal_range_tr` 实现不同。7cc 的该文件摘要也不匹配 S1→S2 已核对的任何提交。同样的六个 `basic_string` 符号在两份 RPM 中均导出为 `GLIBCXX_3.4.34`。 [头文件来源遍历](../../tools/bolt/results/task246/b-mirror-header-lineage.tsv) · [镜像头文件 diff](../../tools/bolt/results/task246/b-mirror-stl-tree.diff) · [RPM 动态导出](../../tools/bolt/results/task246/symbol-versions.json)
+
+### 2. 安装头覆盖
+
+以 R 的 825 个安装头为底，覆盖 S2 源码对应的 64 个变动路径，其中 3 个是新增项。覆盖后的 828 个文件与 S2 RPM 全量 SHA256 逐路径相同，无 configure 生成文件例外。上一轮唯一未匹配项 `x86_64-tizen-linux-gnu/bits/stdc++.h` 是 PCH 的安装锚点，`libstdc++-v3/include/Makefile.am:1083–1086` 把它指向 `include/precompiled/stdc++.h`。之前的映射遗漏了 `precompiled/`。补上规则后，R 和 S2 的锚点均与各自 Git 源文件逐字节相同。精确 S0 RPM 尚未取得，双端验证仍为 **MISSING**。 [全量覆盖校验与源路径映射](../../tools/bolt/results/task246/b-header-overlay.json)
+
+### 3. 60 TU 重放与校准
+
+S0、S1、S2-minus-6eda59a2e16、S2-minus-P0401（`e14352eff18` 至 `5c88bbf9097` 共九个提交）及 S2-minus-P2363/P2077（`684d4ab8c57` 至 `090cb030967`）均为 **MISSING**。按双端覆盖门禁，未创建 revert 集合或启动这些组的重放。既有两组各编译 60/60 个 TU，R 和 S2 的 PGO hash mismatches 去重后分别为 58 和 70。S2 对 R 的 687 个变化函数占已评分分支记录权重 31.2316%，占全 D fdata 分支记录权重 19.9721%。总部的 32.7% 是完整 BOLT stale sample 比例，分母与这两项不同。S0 和 S2 的校准均 **UNVERIFIED**，三段改动的独立贡献率也 **UNVERIFIED**。 [分组重放 CSV](../../tools/bolt/results/task246/replay-groups.csv) · [统计口径与重放范围](../../tools/bolt/results/task246/replay-summary.json)
+
+### 4. ABI 版本节点
+
+`6eda59a2e16` 指向上游 `acfdad706d8acca6c4ed6ef3b63c2e02f1c47881`。两处补丁添加相同导出模式，上游原提交在 `gnu.ver:2632–2633` 将模式放在 `GLIBCXX_3.4.36`，Tizen S2 在 `gnu.ver:2531–2538` 为它们新建 `GLIBCXX_3.4.34`。上游当前 master 固定为 `47ed7821b813d0b1e0bf876bcc62d607c5519bf2`，模式归在 `GLIBCXX_3.4.37`。 [Tizen diff](../../tools/bolt/results/task246/b-abi-tizen.patch) · [上游原始 diff](../../tools/bolt/results/task246/b-abi-upstream.patch) · [逐 ref 导出规则和版本节点](../../tools/bolt/results/task246/b-abi-gnu-ver.txt)
+
+| GCC Git ref | `_M_create_plus` | `_M_create_and_place` | `_S_allocate_at_least` |
+| --- | --- | --- | --- |
+| 15.1.0、16.1.0、16.2.0 | 无定义和导出 | 无定义和导出 | 无定义和导出 |
+| 上游原提交 `acfdad706d8` | `GLIBCXX_3.4.36` | `GLIBCXX_3.4.36` | `GLIBCXX_3.4.36` |
+| 上游 master `47ed7821b81` | `GLIBCXX_3.4.37` | `GLIBCXX_3.4.37` | `GLIBCXX_3.4.37` |
+| Tizen S2 x86_64 RPM | `GLIBCXX_3.4.34` | `GLIBCXX_3.4.34` | `GLIBCXX_3.4.34` |
+
+旧版 `GLIBCXX_3.4.21` 的广义模式也能匹配 `_M_create_and_place` 的拼写。三个上游发布 tag 的 `basic_string` 源码没有它的定义，因此不会由该模式导出它。S2 的 x86_64 ELF 已确认 char 和 wchar_t 两组共六个实际绑定都在 `.34`。 [上游定义核对](../../tools/bolt/results/task246/b-abi-definitions.txt) · [六个名字的模式匹配明细](../../tools/bolt/results/task246/b-abi-symbols.tsv)
+
+- **版本节点内容冲突：成立。** GCC 15.1 的同名节点包含 `__format` 转码、`__sso_string` 和 `basic_string::_M_construct<bool>`。S2 将另三类函数放入该节点。两个发行系复用了同一个节点标签，契约不同。
+- **依赖这六个 `@GLIBCXX_3.4.34` 导出的二进制能迁移到原样上游 GCC 15/16：不成立。** 三个发布 tag 缺少所需符号本身。即使未来上游提供的是同名的 `.37` 符号，现有二进制仍要求 `.34`。原来的实际 S2 ELF 引用夹具在 S2 加载成功，在 R 因缺少节点失败。本轮补充夹具保留 `.34` 节点、仅把引用符号放到 `.37`，加载器仍明确拒绝该符号。升级需保留经验证的旧版本兼容实现，或重建依赖方。 [实际 S2/R 加载夹具](../../tools/bolt/results/task246/explicit-version-dependency.json) · [同名不同版本的加载夹具](../../tools/bolt/results/task246/b-abi-loader.json) · [GNU ld 符号版本规则](https://sourceware.org/binutils/docs/ld/VERSION.html)
+
+### 5. 4,096 B 的堆分配微测
+
+使用 R 和 S2 各自 RPM 的编译器、头文件和运行库，在隔离根中逐个 `push_back`，`vector<int>` 插入 1,024 项，另外两种插入 4,096 项。逐次记录 `operator new` 请求和 `malloc_usable_size`。glibc 2.40 的测试关闭 mmap 分配，x86_64 普通 chunk 大小为 usable + 8 B。下表最终值只计容器仍持有的堆 chunk，峰值只计容器同时持有的 usable 字节。 [glibc 2.40 的块大小公式](https://raw.githubusercontent.com/bminor/glibc/glibc-2.40/malloc/malloc.c#L1301-L1306)
+
+| C++23 容器 | R → S2 分配次数 | R → S2 请求总量（B） | R → S2 峰值 usable（B） | R → S2 最终 chunk（B） |
+| --- | ---: | ---: | ---: | ---: |
+| `vector<char>` | 13 → 9 | 8,191 → 8,176 | 6,160 → 6,160 | 4,112 → 4,112 |
+| `vector<int>` | 11 → 9 | 8,188 → 8,176 | 6,160 → 6,160 | 4,112 → 4,112 |
+| `string` | 9 → 9 | 15,339 → 16,352 | 11,536 → 12,304 | 7,696 → 8,208 |
+
+本测试的 C++23 `string` 最终多占 512 B（6.65%），峰值 usable 多 768 B。两种 vector 的最终堆占用不变，并减少分配次数。C++17 下三种容器的完整分配序列均与 R 相同。结果限于此工作负载和分配器。 [探针源码](../../tools/bolt/results/task246/b-memory.cpp) · [逐次分配事件](../../tools/bolt/results/task246/b-memory-events.csv) · [完整汇总](../../tools/bolt/results/task246/b-memory-summary.csv) · [运行与加载器收据](../../tools/bolt/results/task246/b-memory-run.json)
+
+### 6. 仅继续 G4–G8 的维护入口
+
+**支持同一次刷新断点续跑。** 保留同一项目、生成快照、配置和 G1–G3 收据及产物，且 G4 尚未完成时，`generate` 会跳过校验通过的 G1–G3。配置发生变化会拒绝续跑，收据里的每个产物均核对 SHA256 和大小。若已有完整 G4–G8 检查点，同一命令也会跳过已完成的阶段。
+
+```bash
+python3 tools/skills/tizen-llvm-offline-profile/scripts/refresh.py \
+  --config "$REFRESH_CONFIG" generate --project D --show-wait
+```
+
+底层 `pgo_pair.py --resume --stages pgo-build,bolt-tools-relink,bolt-instrument-train-merge,bolt-match,write-manifest` 同样要求前置收据与当前输入身份匹配。源码树、配方、快照、构建配置变化会使旧收据失效。目前没有从发布 manifest 安全导入独立旧 PGO 数据、跨构建环境直接起跑 G4 的入口。需增加绑定项目、LLVM 版本与 profdata 摘要的导入及交接收据，保留 G4–G8 的现有门禁，随后才能把这个路径纳入维护流程。 [refresh 编排脚本](../../tools/skills/tizen-llvm-offline-profile/scripts/refresh.py) · [底层阶段驱动及检查点](../../tools/skills/tizen-llvm-offline-profile/scripts/pgo_pair.py)
+
+[英文回复草稿](246_hq_reply_draft.md) 已按要求分为三部分，供审阅。

@@ -1,0 +1,69 @@
+--- mirror-7cc762c/bits/stl_tree.h
++++ S2-090cb030/bits/stl_tree.h
+@@ -428,0 +429,2 @@
++      // Adaptation (not a cherry-pick): upstream name used by _S_adapt.
++      typedef _Alloc_traits _Node_alloc_traits;
+@@ -434,0 +437,3 @@
++      // Adaptation (not a cherry-pick): upstream typedef used by _S_adapt;
++      // the fancy-pointer support that defines it upstream is not in this base.
++      typedef _Link_type _Node_ptr;
+@@ -1412,23 +1417,6 @@
+-	  auto __x = _M_begin();
+-	  auto __y = _M_end();
+-	  while (__x)
+-	    {
+-	      if (_M_key_compare(_S_key(__x), __k))
+-		__x = _S_right(__x);
+-	      else if (_M_key_compare(__k, _S_key(__x)))
+-		{
+-		  __y = __x;
+-		  __x = _S_left(__x);
+-		}
+-	      else
+-		{
+-		  auto __xu(__x);
+-		  auto __yu(__y);
+-		  __y = __x;
+-		  __x = _S_left(__x);
+-		  __xu = _S_right(__xu);
+-		  return { const_iterator(_M_lower_bound_tr(__x, __y, __k)),
+-			 const_iterator(_M_upper_bound_tr(__xu, __yu, __k)) };
+-		}
+-	    }
+-	  return { const_iterator(__y), const_iterator(__y) };
++	  auto __low = _M_lower_bound_tr(__k);
++	  auto __high = __low;
++	  auto& __cmp = _M_impl._M_key_compare;
++	  while (__high != end() && !__cmp(__k, _S_key(__high._M_node)))
++	    ++__high;
++	  return { __low, __high };
+@@ -2034 +2022 @@
+-	  if (!_M_key_compare(_S_key(__x), __k))
++	  if (!_M_impl._M_key_compare(_S_key(__x), __k))
+@@ -2097 +2085 @@
+-	  if (_M_key_compare(__k, _S_key(__x)))
++	  if (_M_impl._M_key_compare(__k, _S_key(__x)))
+@@ -2273 +2261 @@
+-	    __k_le_y = ! _M_key_compare(_S_key(__x), __k);
++	    __k_le_y = ! _M_impl._M_key_compare(_S_key(__x), __k);
+@@ -2291 +2279 @@
+-	if (_M_key_compare(__k, _S_key(__j._M_node)))
++	if (_M_impl._M_key_compare(__k, _S_key(__j._M_node)))
+@@ -2422 +2410 @@
+-	    if (size() > 0 && _M_key_compare(_S_key(_M_rightmost()), __k))
++	    if (size() > 0 && _M_impl._M_key_compare(_S_key(_M_rightmost()), __k))
+@@ -2426 +2414 @@
+-	if (_M_key_compare(__k, _S_key(__node)))
++	if (_M_impl._M_key_compare(__k, _S_key(__node)))
+@@ -2432 +2420 @@
+-	    if (_M_key_compare(_S_key(__before._M_node), __k))
++	    if (_M_impl._M_key_compare(_S_key(__before._M_node), __k))
+@@ -2440 +2428 @@
+-	if (_M_key_compare(_S_key(__node), __k))
++	if (_M_impl._M_key_compare(_S_key(__node), __k))
+@@ -2446 +2434 @@
+-	    if (_M_key_compare(__k, _S_key(__after._M_node)))
++	    if (_M_impl._M_key_compare(__k, _S_key(__after._M_node)))
+@@ -2457 +2445 @@
+-	      _M_key_compare(_S_key((--__before)._M_node), __k))
++	      _M_impl._M_key_compare(_S_key((--__before)._M_node), __k))

@@ -1,0 +1,67 @@
+{
+  "scope": "Isolated symbol version mechanism fixture, not an upstream libstdc++ binary test",
+  "sources": {
+    "lib.c": "int symbol(void) { return 1; }\nint other(void) { return 0; }\n",
+    "client.c": "extern int symbol(void);\nint main(void) { return symbol() != 1; }\n",
+    "required.ver": "GLIBCXX_3.4.34 { global: symbol; other; local: *; };\n",
+    "other-node.ver": "GLIBCXX_3.4.34 { global: other; };\nGLIBCXX_3.4.37 { global: symbol; local: *; } GLIBCXX_3.4.34;\n"
+  },
+  "build": [
+    {
+      "argv": [
+        "/usr/bin/gcc",
+        "-shared",
+        "-fPIC",
+        "lib.c",
+        "-Wl,-soname,libfixture.so",
+        "-Wl,--version-script=required.ver",
+        "-o",
+        "required/libfixture.so"
+      ],
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/gcc",
+        "-shared",
+        "-fPIC",
+        "lib.c",
+        "-Wl,-soname,libfixture.so",
+        "-Wl,--version-script=other-node.ver",
+        "-o",
+        "other-node/libfixture.so"
+      ],
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/gcc",
+        "client.c",
+        "-Lrequired",
+        "-lfixture",
+        "-Wl,-z,now",
+        "-o",
+        "client"
+      ],
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "probe": {
+    "required": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "other-node": {
+      "rc": 127,
+      "stdout": "",
+      "stderr": "/test/client: symbol lookup error: /test/client: undefined symbol: symbol, version GLIBCXX_3.4.34\n"
+    }
+  }
+}
