@@ -19,7 +19,7 @@ B 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x
 
 C 的旧文本区结果为 `BOLT-WARNING: --use-old-text failed. The original .text too small to fit the new code using 0x200000 alignment. 83438222 bytes needed, have 81011006 bytes available. Rebuilding without --use-old-text may produce a smaller binary`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 PT_GNU_STACK 失败。
 
-E 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x200000 alignment`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 两版 patchelf 的 PHDR 均通过。 PT_GNU_STACK 通过。
+E 的旧文本区结果为 `BOLT-INFO: using original .text for new code with 0x200000 alignment`。stale R 为 0.004608%，S/N 为 0.000000%。strip 通过。 两版 patchelf 的 PHDR 均通过。 PT_GNU_STACK 通过。 对象比较PASS。
 
 bolt-C 诊断门禁失败，队列继续。C PT_GNU_STACK gate requires one non-executable RW stack: clang
 
