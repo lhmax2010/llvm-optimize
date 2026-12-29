@@ -151,3 +151,45 @@ python3 tools/skills/tizen-llvm-offline-profile/scripts/refresh.py \
 底层 `pgo_pair.py --resume --stages pgo-build,bolt-tools-relink,bolt-instrument-train-merge,bolt-match,write-manifest` 同样要求前置收据与当前输入身份匹配。源码树、配方、快照、构建配置变化会使旧收据失效。目前没有从发布 manifest 安全导入独立旧 PGO 数据、跨构建环境直接起跑 G4 的入口。需增加绑定项目、LLVM 版本与 profdata 摘要的导入及交接收据，保留 G4–G8 的现有门禁，随后才能把这个路径纳入维护流程。 [refresh 编排脚本](../../tools/skills/tizen-llvm-offline-profile/scripts/refresh.py) · [底层阶段驱动及检查点](../../tools/skills/tizen-llvm-offline-profile/scripts/pgo_pair.py)
 
 [英文回复草稿](246_hq_reply_draft.md) 已按要求分为三部分，供审阅。
+
+## 246d：from_range 层独立验证
+
+**S0 在 x86_64 的导出符号未变，两个架构的样本布局一致，但当前提交不应合入。** 验证重现了多键哈希容器的已有 API 回归、C++98 填充算法编译回归、C++23 deque 范围插入和 map 类模板实参推导缺陷，以及公共头文件泄漏的诊断状态。246c 的 QB 日志确认 S0 在 x86_64 LLVM 构建通过 BOLT 门禁，R 为 2.6705%，S/N 为 2.5218%。本节的功能结论来自独立复验。
+
+### 1. 头文件和导出符号
+
+以 R 的 RPM 头文件为底，从 S0 的 `0d24f8c06f5` 覆盖 44 个已安装的变动头。覆盖前，44 个 R 文件逐字节匹配 base 的对应源码。覆盖后得到同样的 825 个安装路径，未安装的 `bits/version.def` 保留在 Git 源码侧。标记为 **SYNTHETIC**，精确 S0 RPM 的逐文件核对为 **UNVERIFIED**。 [路径映射、编译器和运行库摘要](../../tools/bolt/results/task246/d-synthetic-s0.json)
+
+使用 R 的 Tizen GCC 14.2.0 和同一份 S0 `src/`，分别配 R、S0、S2 头编译。`base..S2` 的 `src/` 文件一致。每组 52/52 个对象编译成功，包括 30 个 `*-inst.cc` 和 22 个直接包含变更头的编译单元。编译参数来自参考 GCC worker 的各 TU 命令，保留语言模式、模板实例化、PIC 与目标参数。将构建目录路径映射到隔离根，按打包规则重建未安装的 `largefile-config.h`、`compatibility.h` 和 `tzdata.zi.h`。 [逐 TU 参数和结果](../../tools/bolt/results/task246/d-symbol-compile.tsv) · [生成头依据](../../tools/bolt/results/task246/d-generated-headers.json)
+
+S0 较 R 的对象层全局可见定义增加 11 个、减少 4 个。用 R 的 GNU ld 和原版 `gnu.ver` 对对象符号清单实际求值，覆盖旧节点的宽泛匹配和 `extern "C++"`。S0 导出增加 **0**、删除 **0**。S2 校准精确复现 RPM 中的 **六个新增函数和一个 `GLIBCXX_3.4.34` 节点符号**，无删除。结论为 **from_range 层不改变导出符号：已验证**，范围限于这次 R 编译器和 SYNTHETIC S0 头文件对照。 [对象差分、实际导出清单及 RPM 校准](../../tools/bolt/results/task246/d-symbols.json)
+
+### 2. 功能及回归
+
+- **布局与混合链接通过。** x86_64 上，C++17 和 C++23 各 18 个被测类型的大小、对齐和 DWARF 成员布局均一致。R↔S0 两个方向分别编译调用方和被调用方，链接 R 运行库后，ASan 与 sized delete 夹具均通过。 [布局和混合链接收据](../../tools/bolt/results/task246/d-probes.json)
+- **语言模式与 debug 探针。** C++17/20 的普通与 debug 探针通过，未暴露 from_range 功能宏。C++23 和 `gnu++2c` 在普通与 debug 模式均复现 `deque::insert_range` 的重载错误。隔离该调用后，其余被测容器的范围构造、追加和插入均通过。11 个公共头的 132 项独立编译核对中，通过 126 项，其余 6 项是 R 和 S0 对相同的三个 C++11 才有的头拒绝 C++98。 [范围探针](../../tools/bolt/results/task246/d-from-range.cpp) · [头文件与模式矩阵](../../tools/bolt/results/task246/d-header-modes.tsv)
+- **同一 813 项 testsuite。** 782 项通过，其中 239 项按测试原意拒绝非法操作。26 项失败，21 项在 R 上同样失败，其中 fancy pointer 用例只移动了报错行。其余 5 项是 S0 新 API 的缺陷，分别为 deque 的范围插入与四种 map 的 from_range 推导。R 没有这些范围 API，独立小用例和 S2 的 GNU++23 复验确认了失败性质。5 项缺有效目标，分别为 4 个 ia32 项和 1 个 stacktrace 项。 [813 项逐个分类及对照诊断](../../tools/bolt/results/task246/d-testsuite.tsv)
+
+| 独立复现 | 结果与最小修复方向 |
+| --- | --- |
+| `unordered_multiset` 和 `unordered_multimap` 使用同一个哈希桶，以 `1,2,1` 赋值 | `036bf44b878` 因 `_M_insert_range` 缺失而无法编译。最终 S0 能编译，但 C++11/17/23 的 `count(1)` 和 `equal_range(1)` 都只看到 1 项，R 均看到 2 项。`0d24f8c06f5` 复制的上游赋值体也对多键容器调用了 `_M_insert_unique_node`。多键分支应使用保留等价键连续性的插入路径。 |
+| `deque<int>::insert_range` 接收数组或 `views::istream` | 数组路径的 `difference_type` 参数使变参单元素 `_M_insert_aux` 胜出。input-only 路径的 `_M_emplace_aux` 在 S0 无定义。补齐已在 S2 中出现的 `b2ca4405f`；S2 的两个 GNU++23 用例均通过。 |
+| map、multimap、unordered_map、unordered_multimap 从 `pair<const long, const float>` 推导 | `ranges_base.h:1097–1098` 保留 mapped type 的 `const`，预期是 `float`。S2 的 GNU++23 用例通过，S2 的 `gnu++2c` 仍受已记录的 S2 `_Node_traits` 错误影响。应一起核对 `d7840c8f7` 的 cv/ref 去除和 `f45f937bc` 的 tuple 支持。 |
+| C++98 下以自定义 forward iterator 调用 `std::uninitialized_fill` | R 通过，S0/S2 试图对 `char` 使用一元 `*`。`stl_uninitialized.h:354` 的 fallback 调用了 copy helper，应调用 fill helper。相同探针在 C++11/17 均通过。 |
+| `<ranges>` 后使用 `__int128` 并启用 `-Werror=pedantic` | R 在 C++20/23/26 拒绝，S0 全部接受。`ranges_base.h:46–47` 的诊断状态没有 `pop`，应删除这个额外 pragma 块或将其限制在库内。 |
+
+[哈希、deque 和 CTAD 小用例收据](../../tools/bolt/results/task246/d-focused-regressions.json) · [C++98 填充收据](../../tools/bolt/results/task246/d-uninitialized-fill.json) · [诊断状态复现](../../tools/bolt/results/task246/d-header-diagnostics.json)
+
+### 3. 23 个提交审查
+
+逐文件对比 Tizen 与上游的增删行，忽略 hunk 行号和未改上下文。**13 个 IDENTICAL、4 个 DIFFERENT-OK、6 个 ISSUE**。ISSUE 包括上游缺陷随回移进入 S0 的情况，以及 `5478a833f78` 的阶段性编译故障。`0d24f8c06f5` 修复了该编译故障，但引入了上述多键语义回归。 [每个提交的结论和影响](../../tools/bolt/results/task246/d-review-verdicts.tsv) · [全部有差异的文件与行级差分](../../tools/bolt/results/task246/d-review-hunk-deltas.txt)
+
+- `fa71963e034` 实际只加入 `__not_allocator_like`，与提交说明指定的 `92381894b36` 中 `alloc_traits.h` hunk 一致。条件仍是 GCC 14.2 的 `__cpp_concepts >= 201907L`。关联用法保留在 C++23 范围构造或推导重载中。
+- `036bf44b878` 的本体对应最后一个相关 trailer `ae54d8cb51eb5cc1f5a3d319cc1840d2e9bfcbfc`。`__glibcxx_ranges_to_container` 在 S0 中保留作 `from_range_t` 的定义条件，公共容器的范围操作使用 `__glibcxx_containers_ranges`。额外的请求宏和头文件列在逐行差分中。新增的 `_GLIBCXX26_RANGE_ALGO_DEF_VAL_T` 在 S0 没有使用点。 [上游 r15-9380](https://gcc.gnu.org/pipermail/libstdc%2B%2B-cvs/2025q2/042917.html)
+- `0d24f8c06f5` 只导入 `_Hashtable::operator=(initializer_list)` 的函数体，`_M_insert_range` 的被移除调用已清除。S0 中仍存在的 `_M_insert_range_multi` 有定义和调用，故障在新赋值循环错误选择 unique 插入路径，与 C++23 宏无关。
+
+### 4. armv7l 布局
+
+**通过。** 使用参考快照的 `gcc`、`gcc-c++` 和 `libstdc++-devel` 14.2.0-1.8 armv7l RPM，在现成的 `qemu-arm-static` 下用 RPM 自带编译器和汇编器生成对象。C++17 和 C++23 每种模式的 18 个布局在 R 与 SYNTHETIC S0 间一致。此项只编译及比较 DWARF，ARM 运行和链接为 **UNVERIFIED**。 [RPM 摘要、命令和 ARM 布局](../../tools/bolt/results/task246/d-armv7l.json)
+
+执行中有一次冒烟探针与两组编译任务重叠启动，随即中止该探针，待一组结束后在并行限额内重跑。上述结论使用重跑收据。

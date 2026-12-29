@@ -1,0 +1,261 @@
+[
+  {
+    "case": "unordered-multi",
+    "group": "R",
+    "flags": [
+      "-std=gnu++11"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "set size=3 count(1)=2 equal_range(1)=2\nmap size=3 count(1)=2 equal_range(1)=2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "unordered-multi",
+    "group": "R",
+    "flags": [
+      "-std=gnu++17"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "set size=3 count(1)=2 equal_range(1)=2\nmap size=3 count(1)=2 equal_range(1)=2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "unordered-multi",
+    "group": "R",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "set size=3 count(1)=2 equal_range(1)=2\nmap size=3 count(1)=2 equal_range(1)=2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0-before-final",
+    "flags": [
+      "-std=gnu++11"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:33,\n                 from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/unordered_map:41,\n                 from d-unordered-multi.cpp:3:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = int; _Alloc = std::allocator<int>; _ExtractKey = std::__detail::_Identity; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, true, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_set.h:1304:7:   required from 'std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>& std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type>) [with _Value = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<int>; typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type = int]'\n 1304 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:10:15:   required from here\n   10 |   s = {1, 2, 1};\n      |               ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, int, std::allocator<int>, std::__detail::_Identity, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, true, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = std::pair<const int, int>; _Alloc = std::allocator<std::pair<const int, int> >; _ExtractKey = std::__detail::_Select1st; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, false, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:1591:7:   required from 'std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>& std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type>) [with _Key = int; _Tp = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<std::pair<const int, int> >; typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type = std::pair<const int, int>]'\n 1591 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:12:33:   required from here\n   12 |   m = {{1, 10}, {2, 20}, {1, 11}};\n      |                                 ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, std::pair<const int, int>, std::allocator<std::pair<const int, int> >, std::__detail::_Select1st, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n"
+    },
+    "run": null
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0-before-final",
+    "flags": [
+      "-std=gnu++17"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:33,\n                 from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/unordered_map:41,\n                 from d-unordered-multi.cpp:3:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = int; _Alloc = std::allocator<int>; _ExtractKey = std::__detail::_Identity; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, true, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_set.h:1304:7:   required from 'std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>& std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type>) [with _Value = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<int>; typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type = int]'\n 1304 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:10:15:   required from here\n   10 |   s = {1, 2, 1};\n      |               ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, int, std::allocator<int>, std::__detail::_Identity, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, true, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = std::pair<const int, int>; _Alloc = std::allocator<std::pair<const int, int> >; _ExtractKey = std::__detail::_Select1st; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, false, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:1591:7:   required from 'std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>& std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type>) [with _Key = int; _Tp = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<std::pair<const int, int> >; typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type = std::pair<const int, int>]'\n 1591 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:12:33:   required from here\n   12 |   m = {{1, 10}, {2, 20}, {1, 11}};\n      |                                 ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, std::pair<const int, int>, std::allocator<std::pair<const int, int> >, std::__detail::_Select1st, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n"
+    },
+    "run": null
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0-before-final",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:33,\n                 from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/unordered_map:41,\n                 from d-unordered-multi.cpp:3:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = int; _Alloc = std::allocator<int>; _ExtractKey = std::__detail::_Identity; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, true, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_set.h:1304:7:   required from 'std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>& std::unordered_multiset<_Value, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type>) [with _Value = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<int>; typename std::_Hashtable<_Value, _Value, _Alloc, std::__detail::_Identity, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Tp&> > >::value, true, false> >::value_type = int]'\n 1304 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:10:15:   required from here\n   10 |   s = {1, 2, 1};\n      |               ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, int, std::allocator<int>, std::__detail::_Identity, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, true, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h: In instantiation of 'std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>& std::_Hashtable<_Key, _Value, _Alloc, _ExtractKey, _Equal, _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::operator=(std::initializer_list<_Value>) [with _Key = int; _Value = std::pair<const int, int>; _Alloc = std::allocator<std::pair<const int, int> >; _ExtractKey = std::__detail::_Select1st; _Equal = std::equal_to<int>; _Hash = Collide; _RangeHash = std::__detail::_Mod_range_hashing; _Unused = std::__detail::_Default_ranged_hash; _RehashPolicy = std::__detail::_Prime_rehash_policy; _Traits = std::__detail::_Hashtable_traits<true, false, false>]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/unordered_map.h:1591:7:   required from 'std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>& std::unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>::operator=(std::initializer_list<typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type>) [with _Key = int; _Tp = int; _Hash = Collide; _Pred = std::equal_to<int>; _Alloc = std::allocator<std::pair<const int, int> >; typename std::_Hashtable<_Key, std::pair<const _Key, _Val>, _Alloc, std::__detail::_Select1st, _Pred, _Hash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<std::__not_<std::__and_<std::__is_fast_hash<_Hash>, std::__is_nothrow_invocable<const _Hash&, const _Key&> > >::value, false, false> >::value_type = std::pair<const int, int>]'\n 1591 |         _M_h = __l;\n      |         ~~~~~^~~~~\nd-unordered-multi.cpp:12:33:   required from here\n   12 |   m = {{1, 10}, {2, 20}, {1, 11}};\n      |                                 ^\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/hashtable.h:604:15: error: 'class std::_Hashtable<int, std::pair<const int, int>, std::allocator<std::pair<const int, int> >, std::__detail::_Select1st, std::equal_to<int>, Collide, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, false> >' has no member named '_M_insert_range'; did you mean '_M_insert_range_multi'?\n  604 |         this->_M_insert_range(__l.begin(), __l.end(), __roan, __unique_keys{});\n      |         ~~~~~~^~~~~~~~~~~~~~~\n      |         _M_insert_range_multi\n"
+    },
+    "run": null
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++11"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 1,
+      "stdout": "set size=3 count(1)=1 equal_range(1)=1\nmap size=3 count(1)=1 equal_range(1)=1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++17"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 1,
+      "stdout": "set size=3 count(1)=1 equal_range(1)=1\nmap size=3 count(1)=1 equal_range(1)=1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "unordered-multi",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 1,
+      "stdout": "set size=3 count(1)=1 equal_range(1)=1\nmap size=3 count(1)=1 equal_range(1)=1\n",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "ctad",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "d-ctad.cpp: In function 'int main()':\nd-ctad.cpp:12:22: error: static assertion failed\n   12 |   static_assert(std::is_same_v<decltype(m), std::map<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:13:22: error: static assertion failed\n   13 |   static_assert(std::is_same_v<decltype(mm), std::multimap<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:14:22: error: static assertion failed\n   14 |   static_assert(std::is_same_v<decltype(um), std::unordered_map<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:15:22: error: static assertion failed\n   15 |   static_assert(std::is_same_v<decltype(umm), std::unordered_multimap<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "case": "ctad",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++2c"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "d-ctad.cpp: In function 'int main()':\nd-ctad.cpp:12:22: error: static assertion failed\n   12 |   static_assert(std::is_same_v<decltype(m), std::map<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:13:22: error: static assertion failed\n   13 |   static_assert(std::is_same_v<decltype(mm), std::multimap<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:14:22: error: static assertion failed\n   14 |   static_assert(std::is_same_v<decltype(um), std::unordered_map<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nd-ctad.cpp:15:22: error: static assertion failed\n   15 |   static_assert(std::is_same_v<decltype(umm), std::unordered_multimap<long, float>>);\n      |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "case": "ctad",
+    "group": "S2",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "ctad",
+    "group": "S2",
+    "flags": [
+      "-std=gnu++2c"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/map:62,\n                 from d-ctad.cpp:1:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_tree.h: In member function 'std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::iterator std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::_M_emplace_here(bool, _Base_ptr, _Args&& ...)':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_tree.h:2688:9: error: '_Node_traits' has not been declared\n 2688 |         _Node_traits::_S_insert_and_rebalance(\n      |         ^~~~~~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "case": "deque-insert",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/deque:69,\n                 from d-deque-insert.cpp:1:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/deque.tcc: In instantiation of 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::_M_insert_aux(iterator, _Args&& ...) [with _Args = {int*, int*&, long int&}; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/deque.tcc:930:21:   required from 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::insert_range(const_iterator, _Rg&&) [with _Rg = int (&)[2]; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator; const_iterator = std::_Deque_base<int, std::allocator<int> >::const_iterator]'\n  930 |               _M_insert_aux(__pos._M_const_cast(),\n      |               ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~\n  931 |                             ranges::begin(__rg), __last,\n      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n  932 |                             __n);\n      |                             ~~~~\nd-deque-insert.cpp:13:17:   required from here\n   13 |   a.insert_range(a.begin()+1, v);\n      |   ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/deque.tcc:664:20: error: expression list treated as compound expression in initializer [-fpermissive]\n  664 |         value_type __x_copy(std::forward<_Args>(__args)...); // XXX copy\n      |                    ^~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "case": "deque-insert",
+    "group": "S0",
+    "flags": [
+      "-std=gnu++23",
+      "-DINPUT_ONLY"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/deque:69,\n                 from d-deque-insert.cpp:1:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/deque.tcc: In instantiation of 'std::deque<_Tp, _Alloc>::iterator std::deque<_Tp, _Alloc>::insert_range(const_iterator, _Rg&&) [with _Rg = std::ranges::basic_istream_view<int, char, std::char_traits<char> >&; _Tp = int; _Alloc = std::allocator<int>; iterator = std::_Deque_base<int, std::allocator<int> >::iterator; const_iterator = std::_Deque_base<int, std::allocator<int> >::const_iterator]':\nd-deque-insert.cpp:11:17:   required from here\n   11 |   a.insert_range(a.begin()+1, input);\n      |   ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/deque.tcc:940:36: error: '_M_emplace_aux' was not declared in this scope; did you mean '_M_pop_back_aux'?\n  940 |               __it = _M_emplace_aux(__it, *__first);\n      |                      ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~\n      |                      _M_pop_back_aux\n"
+    },
+    "run": null
+  },
+  {
+    "case": "deque-insert",
+    "group": "S2",
+    "flags": [
+      "-std=gnu++23"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "case": "deque-insert",
+    "group": "S2",
+    "flags": [
+      "-std=gnu++23",
+      "-DINPUT_ONLY"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+]

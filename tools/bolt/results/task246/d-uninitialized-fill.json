@@ -1,0 +1,165 @@
+[
+  {
+    "group": "R",
+    "args": [
+      "-std=gnu++98",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "R",
+    "args": [
+      "-std=gnu++11",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "R",
+    "args": [
+      "-std=gnu++17",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "S0",
+    "args": [
+      "-std=gnu++98",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/memory:69,\n                 from d-uninitialized-fill.cpp:3:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h: In instantiation of '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = Forward; _Sentinel = Forward; _ForwardIterator = char]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  354 |             std::__do_uninit_copy(__first, __last, __x);\n      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);\n      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\nd-uninitialized-fill.cpp:23:26:   required from here\n   23 |   std::uninitialized_fill(first, last, 'x');\n      |   ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:145:42: error: invalid type argument of unary '*' (have 'char')\n  145 |         std::_Construct(std::__addressof(*__result), *__first);\n      |                                          ^~~~~~~~~\nIn file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/iterator:61,\n                 from d-uninitialized-fill.cpp:2:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h: In instantiation of 'struct std::iterator_traits<char>':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_construct.h:185:24:   required from 'void std::_Destroy(_ForwardIterator, _ForwardIterator) [with _ForwardIterator = char]'\n  185 |                        _Value_type;\n      |                        ^~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:121:17:   required from 'std::_UninitDestroyGuard<_ForwardIterator, void>::~_UninitDestroyGuard() [with _ForwardIterator = char]'\n  121 |           std::_Destroy(_M_first, *_M_cur);\n      |           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:143:45:   required from '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = Forward; _Sentinel = Forward; _ForwardIterator = char]'\n  143 |       _UninitDestroyGuard<_ForwardIterator> __guard(__result);\n      |                                             ^~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  354 |             std::__do_uninit_copy(__first, __last, __x);\n      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);\n      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\nd-uninitialized-fill.cpp:23:26:   required from here\n   23 |   std::uninitialized_fill(first, last, 'x');\n      |   ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:184:53: error: 'char' is not a class, struct, or union type\n  184 |       typedef typename _Iterator::iterator_category iterator_category;\n      |                                                     ^~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:185:53: error: 'char' is not a class, struct, or union type\n  185 |       typedef typename _Iterator::value_type        value_type;\n      |                                                     ^~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:186:53: error: 'char' is not a class, struct, or union type\n  186 |       typedef typename _Iterator::difference_type   difference_type;\n      |                                                     ^~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:187:53: error: 'char' is not a class, struct, or union type\n  187 |       typedef typename _Iterator::pointer           pointer;\n      |                                                     ^~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:188:53: error: 'char' is not a class, struct, or union type\n  188 |       typedef typename _Iterator::reference         reference;\n      |                                                     ^~~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "group": "S0",
+    "args": [
+      "-std=gnu++11",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "S0",
+    "args": [
+      "-std=gnu++17",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "S2",
+    "args": [
+      "-std=gnu++98",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 1,
+      "stdout": "",
+      "stderr": "In file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/memory:69,\n                 from d-uninitialized-fill.cpp:3:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h: In instantiation of '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = Forward; _Sentinel = Forward; _ForwardIterator = char]':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  354 |             std::__do_uninit_copy(__first, __last, __x);\n      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);\n      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\nd-uninitialized-fill.cpp:23:26:   required from here\n   23 |   std::uninitialized_fill(first, last, 'x');\n      |   ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:145:42: error: invalid type argument of unary '*' (have 'char')\n  145 |         std::_Construct(std::__addressof(*__result), *__first);\n      |                                          ^~~~~~~~~\nIn file included from /usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/iterator:61,\n                 from d-uninitialized-fill.cpp:2:\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h: In instantiation of 'struct std::iterator_traits<char>':\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_construct.h:185:24:   required from 'void std::_Destroy(_ForwardIterator, _ForwardIterator) [with _ForwardIterator = char]'\n  185 |                        _Value_type;\n      |                        ^~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:121:17:   required from 'std::_UninitDestroyGuard<_ForwardIterator, void>::~_UninitDestroyGuard() [with _ForwardIterator = char]'\n  121 |           std::_Destroy(_M_first, *_M_cur);\n      |           ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:143:45:   required from '_ForwardIterator std::__do_uninit_copy(_InputIterator, _Sentinel, _ForwardIterator) [with _InputIterator = Forward; _Sentinel = Forward; _ForwardIterator = char]'\n  143 |       _UninitDestroyGuard<_ForwardIterator> __guard(__result);\n      |                                             ^~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:354:27:   required from 'static void std::__uninitialized_fill<true>::__uninit_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  354 |             std::__do_uninit_copy(__first, __last, __x);\n      |             ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_uninitialized.h:433:56:   required from 'void std::uninitialized_fill(_ForwardIterator, _ForwardIterator, const _Tp&) [with _ForwardIterator = Forward; _Tp = char]'\n  433 |       __uninitialized_fill<__can_memset>::__uninit_fill(__first, __last, __x);\n      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~\nd-uninitialized-fill.cpp:23:26:   required from here\n   23 |   std::uninitialized_fill(first, last, 'x');\n      |   ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:184:53: error: 'char' is not a class, struct, or union type\n  184 |       typedef typename _Iterator::iterator_category iterator_category;\n      |                                                     ^~~~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:185:53: error: 'char' is not a class, struct, or union type\n  185 |       typedef typename _Iterator::value_type        value_type;\n      |                                                     ^~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:186:53: error: 'char' is not a class, struct, or union type\n  186 |       typedef typename _Iterator::difference_type   difference_type;\n      |                                                     ^~~~~~~~~~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:187:53: error: 'char' is not a class, struct, or union type\n  187 |       typedef typename _Iterator::pointer           pointer;\n      |                                                     ^~~~~~~\n/usr/lib64/gcc/x86_64-tizen-linux-gnu/14.2.0/include/c++/bits/stl_iterator_base_types.h:188:53: error: 'char' is not a class, struct, or union type\n  188 |       typedef typename _Iterator::reference         reference;\n      |                                                     ^~~~~~~~~\n"
+    },
+    "run": null
+  },
+  {
+    "group": "S2",
+    "args": [
+      "-std=gnu++11",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "group": "S2",
+    "args": [
+      "-std=gnu++17",
+      "d-uninitialized-fill.cpp",
+      "-o",
+      "uninit-fill"
+    ],
+    "compile": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "run": {
+      "rc": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+]
