@@ -1,0 +1,40 @@
+From ca0540436bbf4e612cfe883b0a49480149d52ed2 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Thu, 29 May 2025 10:12:23 -0400
+Subject: [PATCH 12/59] libstdc++: Compare keys and values separately in
+ flat_map::operator==
+
+Instead of effectively doing a zipped comparison of the keys and values,
+compare them separately to leverage the underlying containers' optimized
+equality implementations.
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_map (_Flat_map_impl::operator==): Compare
+	keys and values separately.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit ad96f0344adfc847874b34b43f30371979ae9963)
+---
+ libstdc++-v3/include/std/flat_map | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/libstdc++-v3/include/std/flat_map b/libstdc++-v3/include/std/flat_map
+index cec7f36cf..4bd4963c2 100644
+--- a/libstdc++-v3/include/std/flat_map
++++ b/libstdc++-v3/include/std/flat_map
+@@ -873,7 +873,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       [[nodiscard]]
+       friend bool
+       operator==(const _Derived& __x, const _Derived& __y)
+-      { return std::equal(__x.begin(), __x.end(), __y.begin(), __y.end()); }
++      {
++	return __x._M_cont.keys == __y._M_cont.keys
++	  && __x._M_cont.values == __y._M_cont.values;
++      }
+ 
+       template<typename _Up = value_type>
+ 	[[nodiscard]]
+-- 
+2.43.0
+

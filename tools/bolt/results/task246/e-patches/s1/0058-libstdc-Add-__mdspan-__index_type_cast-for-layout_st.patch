@@ -1,0 +1,62 @@
+From 551b2a28aacd8d2ddd8396373a3b4efb90557f44 Mon Sep 17 00:00:00 2001
+From: Dongkyun Son <dongkyun.s@samsung.com>
+Date: Fri, 25 Dec 2026 17:48:36 +0900
+Subject: [PATCH 58/59] libstdc++: Add __mdspan::__index_type_cast for
+ layout_stride validation
+
+Adaptation (not a cherry-pick): layout_stride's uniqueness check
+(0bcb57a2294) uses __mdspan::__index_type_cast, which upstream introduced
+in the padded-layouts commit 8c71d18f540. That commit is out of scope, so
+copy only this self-contained helper, with upstream text unchanged, into
+the __mdspan namespace.
+---
+ libstdc++-v3/include/std/mdspan | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 6b8ff47ca..8e2ba91bb 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -49,6 +49,39 @@ namespace std _GLIBCXX_VISIBILITY(default)
+ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+   namespace __mdspan
+   {
++
++    template<typename _IndexType, typename _OIndexTypeRef>
++      constexpr _IndexType
++      __index_type_cast(_OIndexTypeRef&& __other)
++      {
++	// _GLIBCXX_RESOLVE_LIB_DEFECTS
++	// 4020. extents::index-cast weirdness
++	using _OIndexType = std::remove_cvref_t<_OIndexTypeRef>;
++	if constexpr (std::is_integral_v<_OIndexType>)
++	  {
++	    constexpr _IndexType __index_type_max
++	      = __gnu_cxx::__int_traits<_IndexType>::__max;
++	    constexpr _OIndexType __oindex_type_max
++	      = __gnu_cxx::__int_traits<_OIndexType>::__max;
++
++	    if constexpr (__index_type_max < __oindex_type_max)
++	      __glibcxx_assert(cmp_less_equal(__other, __index_type_max));
++
++	    if constexpr (std::is_signed_v<_OIndexType>)
++	      __glibcxx_assert(__other >= 0);
++	    return static_cast<_IndexType>(__other);
++	  }
++	else
++	  {
++	    // _GLIBCXX_RESOLVE_LIB_DEFECTS
++	    // 4314. Missing move in mdspan layout mapping::operator()
++	    auto __ret = static_cast<_IndexType>(std::forward<_OIndexTypeRef>(__other));
++	    if constexpr (std::is_signed_v<_IndexType>)
++	      __glibcxx_assert(__ret >= 0);
++	    return __ret;
++	  }
++      }
++
+     template<typename _IndexType, array _Extents>
+       class _ExtentsStorage
+       {
+-- 
+2.43.0
+

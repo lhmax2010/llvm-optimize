@@ -1,0 +1,100 @@
+From ec59297fd716295cf90a9399001691feb6c367b3 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 06:09:53 -0800
+Subject: [PATCH 3/5] libstdc++: Fix deque range insertion overload selection
+
+Problem: C++23 deque::insert_range can fail with both forward and input-only ranges.
+
+Root cause: The range implementation expects _M_emplace_aux. Without the deque emplace refactor, the variadic _M_insert_aux can win overload resolution and the input path has no emplace helper.
+
+Reproducer: insert_range_overloads.cc inserts an array and a stream range into the middle of a deque.
+
+Fix: Backport the emplace helper split. Keep a non-variadic compatibility overload for existing callers.
+
+Upstream: PR90389.
+
+(cherry picked from commit 5f44b1776e748a7528020557036740905a11b1df)
+
+Verification: Run array and input-only insertions in C++23 and C++26 with normal and debug headers.
+---
+ libstdc++-v3/include/bits/deque.tcc           |  6 ++---
+ libstdc++-v3/include/bits/stl_deque.h         |  6 ++++-
+ .../insert/insert_range_overloads.cc          | 23 +++++++++++++++++++
+ 3 files changed, 31 insertions(+), 4 deletions(-)
+ create mode 100644 libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+
+diff --git a/libstdc++-v3/include/bits/deque.tcc b/libstdc++-v3/include/bits/deque.tcc
+index 17e49ec77..247e8e7a3 100644
+--- a/libstdc++-v3/include/bits/deque.tcc
++++ b/libstdc++-v3/include/bits/deque.tcc
+@@ -200,8 +200,8 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	    return __tmp;
+ 	  }
+ 	else
+-	  return _M_insert_aux(__position._M_const_cast(),
+-			       std::forward<_Args>(__args)...);
++	  return _M_emplace_aux(__position._M_const_cast(),
++				std::forward<_Args>(__args)...);
+       }
+ #endif
+ 
+@@ -659,7 +659,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+     template<typename... _Args>
+       typename deque<_Tp, _Alloc>::iterator
+       deque<_Tp, _Alloc>::
+-      _M_insert_aux(iterator __pos, _Args&&... __args)
++      _M_emplace_aux(iterator __pos, _Args&&... __args)
+       {
+ 	value_type __x_copy(std::forward<_Args>(__args)...); // XXX copy
+ #else
+diff --git a/libstdc++-v3/include/bits/stl_deque.h b/libstdc++-v3/include/bits/stl_deque.h
+index 7f490a8a9..5a7e3ed13 100644
+--- a/libstdc++-v3/include/bits/stl_deque.h
++++ b/libstdc++-v3/include/bits/stl_deque.h
+@@ -2158,9 +2158,13 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       iterator
+       _M_insert_aux(iterator __pos, const value_type& __x);
+ #else
++      iterator
++      _M_insert_aux(iterator __pos, const value_type& __x)
++      { return _M_emplace_aux(__pos, __x); }
++
+       template<typename... _Args>
+ 	iterator
+-	_M_insert_aux(iterator __pos, _Args&&... __args);
++	_M_emplace_aux(iterator __pos, _Args&&... __args);
+ #endif
+ 
+       // called by insert(p,n,x) via fill_insert
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+new file mode 100644
+index 000000000..fb3546656
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+@@ -0,0 +1,23 @@
++// { dg-do run { target c++23 } }
++// { dg-options "-std=gnu++23" }
++
++#include <deque>
++#include <ranges>
++#include <sstream>
++#include <testsuite_hooks.h>
++
++int main()
++{
++  std::deque<int> a{1, 4};
++  int values[] = {2, 3};
++  const auto i = a.insert_range(a.begin() + 1, values);
++  VERIFY( *i == 2 );
++  VERIFY( (a == std::deque<int>{1, 2, 3, 4}) );
++
++  std::istringstream stream("2 3");
++  auto input = std::views::istream<int>(stream);
++  std::deque<int> b{1, 4};
++  const auto j = b.insert_range(b.begin() + 1, input);
++  VERIFY( *j == 2 );
++  VERIFY( b == a );
++}
+-- 
+2.43.0
+

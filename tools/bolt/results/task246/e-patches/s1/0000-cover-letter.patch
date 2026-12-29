@@ -1,0 +1,270 @@
+From 070dbf86f1fdbfab013e8418ed0f1638c4af9b8f Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 06:26:33 -0800
+Subject: [PATCH 00/59] Flat containers and mdspan for the corrected range backport
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Apply to ad71fe4e52ee693e2569a8f0b75f469b347823f0.
+
+Apply the remaining stage-one commits after the corrected range backport.
+The order below preserves the dependencies for flat containers, mdspan,
+and the shared iterator and utility changes. The two map deduction
+changes and the deque overload change retain independent regression
+coverage here. The first series supplies their implementation.
+
+01. Implement C++23 <flat_map> (P0429R9)
+02. Implement C++23 <flat_set> (P1222R4)
+03. Fix flat_foo::insert_range for non-common ranges [PR118156]
+04. Support maps deduction from_range of tuples.
+05. Fix handling of common cpp20-only ranges for flat sets [PR119415]
+06. Check presence of iterator_category for flat_sets insert_range [PR119415]
+07. Avoid redundant value_type object in flat_set::emplace [PR119620]
+08. Increase timeouts for format and flat_maps tests
+09. Strip reference and cv-qual in range deduction guides for maps.
+10. Fix availability of std::erase_if(std::flat_foo) [PR119427]
+11. Fix tuple/pair confusion with std::erase_if(flat_map) [PR120465]
+12. Compare keys and values separately in flat_map::operator==
+13. Fix flat_map::operator[] for const lvalue keys [PR120432]
+14. Inconsistent const in flat_map's value_type [PR122921]
+15. Fix incorrect move in flat_map::_M_try_emplace [PR125374]
+16. Fix suboptimal complexity of flat_map::_M_insert
+17. Optimize flat_map range insertion for pair-like elements
+18. Add header mdspan to the build-system.
+19. Implement std::extents [PR107761].
+20. Add tests for std::extents.
+21. Fix class mandate for extents.
+22. Fix bug in default ctor of extents.
+23. Improve naming, whitespace and silence warnings for extents.
+24. Implement layout_left from mdspan.
+25. Add tests for layout_left.
+26. Implement layout_right from mdspan.
+27. Add tests for layout_right.
+28. Implement layout_stride from mdspan.
+29. Add tests for layout_stride.
+30. Make layout_left(layout_stride) noexcept.
+31. Uglify __mapping_alike template parameter and fix test and typo in comment.
+32. Implement default_accessor from mdspan.
+33. Use template keyword in __mapping_of alias template
+34. Check prerequisites of layout_*::operator().
+35. Check prerequisite of extents::extents.
+36. Restructure mdspan tests to reuse IntLike.
+37. Implement __mdspan::__size.
+38. Implement mdspan and tests [PR107761].
+39. Set feature test macro for complete C++23 mdspan [PR107761].
+40. Validate user-provided stride values for layout_stride.
+41. Assert that produced layout_stride::mapping is unique.
+42. Correct implementation of uniqueness check for layout_stride::mapping.
+43. Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+44. fix element construction in std::deque::emplace [PR118087]
+45. Directly implement ranges::heap algos [PR100795]
+46. Directly implement ranges::sort [PR100795]
+47. Directly implement ranges::inplace_merge [PR100795]
+48. Directly implement ranges::stable_sort [PR100795]
+49. Directly implement ranges::stable_partition [PR100795]
+50. Directly implement ranges::nth_element [PR100795]
+51. Directly implement ranges::sample [PR100795]
+52. Directly implement ranges::shuffle [PR100795]
+53. Make __max_size_type and __max_diff_type structural
+54. do not use an unreserved name in _Temporary_buffer [PR119496]
+55. Fix return value of vector::insert_range
+56. Fix std::vector<bool>::emplace to forward parameter
+57. Simplify nullary _Flat_set_impl::_M_try_emplace overload
+58. Add __mdspan::__index_type_cast for layout_stride validation
+59. Adjust remaining _Temporary_buffer::requested_size caller
+
+Ben Wu (1):
+  libstdc++: fix element construction in std::deque::emplace [PR118087]
+
+Dongkyun Son (2):
+  libstdc++: Add __mdspan::__index_type_cast for layout_stride
+    validation
+  libstdc++: Adjust remaining _Temporary_buffer::requested_size caller
+
+Giuseppe D'Angelo (1):
+  libstdc++: do not use an unreserved name in _Temporary_buffer
+    [PR119496]
+
+Jonathan Wakely (3):
+  libstdc++: Use template keyword in __mapping_of alias template
+  libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux
+    [PR90389]
+  libstdc++: Fix std::vector<bool>::emplace to forward parameter
+
+Luc Grosheintz (20):
+  libstdc++: Add header mdspan to the build-system.
+  libstdc++: Implement std::extents [PR107761].
+  libstdc++: Add tests for std::extents.
+  libstdc++: Fix class mandate for extents.
+  libstdc++: Fix bug in default ctor of extents.
+  libstdc++: Improve naming, whitespace and silence warnings for
+    extents.
+  libstdc++: Implement layout_left from mdspan.
+  libstdc++: Add tests for layout_left.
+  libstdc++: Implement layout_right from mdspan.
+  libstdc++: Add tests for layout_right.
+  libstdc++: Implement layout_stride from mdspan.
+  libstdc++: Add tests for layout_stride.
+  libstdc++: Make layout_left(layout_stride) noexcept.
+  libstdc++: Implement default_accessor from mdspan.
+  libstdc++: Check prerequisites of layout_*::operator().
+  libstdc++: Check prerequisite of extents::extents.
+  libstdc++: Restructure mdspan tests to reuse IntLike.
+  libstdc++: Implement __mdspan::__size.
+  libstdc++: Implement mdspan and tests [PR107761].
+  libstdc++: Set feature test macro for complete C++23 mdspan
+    [PR107761].
+
+Patrick Palka (23):
+  libstdc++: Implement C++23 <flat_map> (P0429R9)
+  libstdc++: Implement C++23 <flat_set> (P1222R4)
+  libstdc++: Fix flat_foo::insert_range for non-common ranges [PR118156]
+  libstdc++: Avoid redundant value_type object in flat_set::emplace
+    [PR119620]
+  libstdc++: Fix availability of std::erase_if(std::flat_foo) [PR119427]
+  libstdc++: Fix tuple/pair confusion with std::erase_if(flat_map)
+    [PR120465]
+  libstdc++: Compare keys and values separately in flat_map::operator==
+  libstdc++: Fix flat_map::operator[] for const lvalue keys [PR120432]
+  libstdc++: Inconsistent const in flat_map's value_type [PR122921]
+  libstdc++: Fix incorrect move in flat_map::_M_try_emplace [PR125374]
+  libstdc++: Fix suboptimal complexity of flat_map::_M_insert
+  libstdc++: Optimize flat_map range insertion for pair-like elements
+  libstdc++: Directly implement ranges::heap algos [PR100795]
+  libstdc++: Directly implement ranges::sort [PR100795]
+  libstdc++: Directly implement ranges::inplace_merge [PR100795]
+  libstdc++: Directly implement ranges::stable_sort [PR100795]
+  libstdc++: Directly implement ranges::stable_partition [PR100795]
+  libstdc++: Directly implement ranges::nth_element [PR100795]
+  libstdc++: Directly implement ranges::sample [PR100795]
+  libstdc++: Directly implement ranges::shuffle [PR100795]
+  libstdc++: Make __max_size_type and __max_diff_type structural
+  libstdc++: Fix return value of vector::insert_range
+  libstdc++: Simplify nullary _Flat_set_impl::_M_try_emplace overload
+
+Tomasz Kamiński (9):
+  libstdc++: Support maps deduction from_range of tuples.
+  libstdc++: Fix handling of common cpp20-only ranges for flat sets
+    [PR119415]
+  libstdc++: Check presence of iterator_category for flat_sets
+    insert_range [PR119415]
+  libstdc++: Increase timeouts for format and flat_maps tests
+  libstdc++: Strip reference and cv-qual in range deduction guides for
+    maps.
+  libstdc++: Uglify __mapping_alike template parameter and fix test and
+    typo in comment.
+  libstdc++: Validate user-provided stride values for layout_stride.
+  libstdc++: Assert that produced layout_stride::mapping is unique.
+  libstdc++: Correct implementation of uniqueness check for
+    layout_stride::mapping.
+
+ libstdc++-v3/doc/doxygen/user.cfg.in          |    1 +
+ libstdc++-v3/include/Makefile.am              |    3 +
+ libstdc++-v3/include/Makefile.in              |    3 +
+ libstdc++-v3/include/bits/deque.tcc           |   11 +-
+ libstdc++-v3/include/bits/max_size_type.h     |   15 +-
+ libstdc++-v3/include/bits/ranges_algo.h       | 1053 ++++++++++-
+ libstdc++-v3/include/bits/stl_algo.h          |    6 +-
+ libstdc++-v3/include/bits/stl_bvector.h       |   12 +-
+ libstdc++-v3/include/bits/stl_deque.h         |   29 +
+ libstdc++-v3/include/bits/stl_function.h      |    6 +
+ .../include/bits/stl_iterator_base_types.h    |    6 +
+ libstdc++-v3/include/bits/stl_tempbuf.h       |    2 +-
+ libstdc++-v3/include/bits/uses_allocator.h    |    5 +
+ libstdc++-v3/include/bits/utility.h           |    8 +
+ libstdc++-v3/include/bits/vector.tcc          |    3 +-
+ libstdc++-v3/include/bits/version.def         |   24 +
+ libstdc++-v3/include/bits/version.h           |   30 +
+ libstdc++-v3/include/precompiled/stdc++.h     |    3 +
+ libstdc++-v3/include/std/flat_map             | 1595 +++++++++++++++++
+ libstdc++-v3/include/std/flat_set             | 1090 +++++++++++
+ libstdc++-v3/include/std/mdspan               | 1494 +++++++++++++++
+ libstdc++-v3/testsuite/17_intro/names.cc      |    4 +
+ .../deque/modifiers/emplace/118087.cc         |   43 +
+ .../deque/modifiers/emplace/90389.cc          |   43 +
+ .../testsuite/23_containers/flat_map/1.cc     |  307 ++++
+ .../23_containers/flat_multimap/1.cc          |  260 +++
+ .../23_containers/flat_multiset/1.cc          |  261 +++
+ .../testsuite/23_containers/flat_set/1.cc     |  274 +++
+ .../23_containers/map/cons/deduction.cc       |   46 +
+ .../23_containers/mdspan/accessors/default.cc |   99 +
+ .../mdspan/accessors/default_neg.cc           |   23 +
+ .../23_containers/mdspan/class_mandate_neg.cc |   41 +
+ .../mdspan/extents/class_mandates_neg.cc      |   14 +
+ .../23_containers/mdspan/extents/ctor_copy.cc |   82 +
+ .../mdspan/extents/ctor_default.cc            |   41 +
+ .../23_containers/mdspan/extents/ctor_ints.cc |   62 +
+ .../mdspan/extents/ctor_shape.cc              |  160 ++
+ .../mdspan/extents/custom_integer.cc          |   62 +
+ .../mdspan/extents/extents_mismatch_neg.cc    |   35 +
+ .../23_containers/mdspan/extents/int_like.h   |   30 +
+ .../23_containers/mdspan/extents/misc.cc      |  224 +++
+ .../23_containers/mdspan/layout_like.h        |   83 +
+ .../mdspan/layouts/class_mandate_neg.cc       |   48 +
+ .../23_containers/mdspan/layouts/ctors.cc     |  436 +++++
+ .../mdspan/layouts/debug/out_of_bounds_neg.cc |   30 +
+ .../23_containers/mdspan/layouts/empty.cc     |  131 ++
+ .../23_containers/mdspan/layouts/mapping.cc   |  568 ++++++
+ .../23_containers/mdspan/layouts/stride.cc    |  526 ++++++
+ .../mdspan/layouts/stride_debug_neg.cc        |   42 +
+ .../mdspan/layouts/stride_neg.cc              |   86 +
+ .../testsuite/23_containers/mdspan/mdspan.cc  |  643 +++++++
+ .../23_containers/mdspan/out_of_bounds_neg.cc |   24 +
+ .../testsuite/23_containers/mdspan/version.cc |    9 +
+ .../23_containers/multimap/cons/deduction.cc  |   46 +
+ .../unordered_map/cons/deduction.cc           |   69 +
+ .../unordered_multimap/cons/deduction.cc      |   69 +
+ .../vector/bool/emplace_rvalue.cc             |   24 +
+ .../bool/modifiers/insert/insert_range.cc     |   18 +-
+ .../vector/modifiers/insert/insert_range.cc   |   18 +-
+ .../25_algorithms/heap/constrained.cc         |   46 +
+ .../inplace_merge/constrained.cc              |   36 +
+ .../25_algorithms/nth_element/constrained.cc  |   31 +
+ .../25_algorithms/sample/constrained.cc       |   26 +
+ .../25_algorithms/shuffle/constrained.cc      |   25 +
+ .../testsuite/25_algorithms/sort/118209.cc    |   23 +
+ .../25_algorithms/sort/constrained.cc         |   31 +
+ .../stable_partition/constrained.cc           |   26 +
+ .../25_algorithms/stable_sort/constrained.cc  |   30 +
+ .../std/ranges/iota/max_size_type.cc          |    7 +
+ 69 files changed, 10586 insertions(+), 75 deletions(-)
+ create mode 100644 libstdc++-v3/include/std/flat_map
+ create mode 100644 libstdc++-v3/include/std/flat_set
+ create mode 100644 libstdc++-v3/include/std/mdspan
+ create mode 100644 libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/118087.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/flat_multiset/1.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/flat_set/1.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/accessors/default.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/accessors/default_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/class_mandate_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/class_mandates_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/ctor_copy.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/ctor_default.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/ctor_ints.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/ctor_shape.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/custom_integer.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/extents_mismatch_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/int_like.h
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/extents/misc.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layout_like.h
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/class_mandate_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/ctors.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/debug/out_of_bounds_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/empty.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/mapping.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride_debug_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/out_of_bounds_neg.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/mdspan/version.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/vector/bool/emplace_rvalue.cc
+ create mode 100644 libstdc++-v3/testsuite/25_algorithms/sort/118209.cc
+
+-- 
+2.43.0
+

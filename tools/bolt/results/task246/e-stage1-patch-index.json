@@ -1,0 +1,691 @@
+[
+  {
+    "patch": "0001-libstdc-Implement-C-23-flat_map-P0429R9.patch",
+    "candidate_commit": "f406ac16aa495082abc50b11de7004377025d32e",
+    "original_commit": "071697d384e773090cf6abc465eecceb0197cfc2",
+    "upstream_commit": "92381894b36b39030e6a264d3da2204b20f08d6c",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement C++23 <flat_map> (P0429R9)",
+    "assessment": "The needed allocator concept is already present in S0. The module export hunk is omitted because the base has no std.cc.in. Header APIs verified; module exports outside this build remain UNVERIFIED.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0002-libstdc-Implement-C-23-flat_set-P1222R4.patch",
+    "candidate_commit": "61bac4394976a8d09719d56f35401cc2d88356f3",
+    "original_commit": "eb6df867a30aae2498f5a210de0bbfbdf9e7e634",
+    "upstream_commit": "e3fab34506430e78d286d4aaf66c0dec9a28c187",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement C++23 <flat_set> (P1222R4)",
+    "assessment": "The std.cc.in module export hunk is omitted because the base has no std.cc.in. Header APIs verified; module exports outside this build remain UNVERIFIED.",
+    "direct_tests": {
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0003-libstdc-Fix-flat_foo-insert_range-for-non-common-ran.patch",
+    "candidate_commit": "bfd95dfc1d851f1454ea4aaf8fb62cdadcc4ed3e",
+    "original_commit": "886273986e99dab1aa2e5832973d57c19b201d35",
+    "upstream_commit": "a9172b107a24b244e0b71c2575dd6448d48b3ae3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix flat_foo::insert_range for non-common ranges [PR118156]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS",
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0004-libstdc-Support-maps-deduction-from_range-of-tuples.patch",
+    "candidate_commit": "26e3fa8c4b7fd0dc17a4f4375ae8627bf5993324",
+    "original_commit": "f45f937bc6d6d1657f279fadb0334509bc93773b",
+    "upstream_commit": "d50171bc07006dfb56cae487d72913e5d2567716",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Support maps deduction from_range of tuples.",
+    "assessment": "Utility include and range gating are already provided in 036bf44b878. Verified tuple range deduction with the rebased header and retained the distinct tests.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0005-libstdc-Fix-handling-of-common-cpp20-only-ranges-for.patch",
+    "candidate_commit": "c45d46782b96d278d0e36ad01930462ca42097e4",
+    "original_commit": "0ed3425e020fc2cc206ba155a397c82c1bdee2c1",
+    "upstream_commit": "4d1b19695669e6c67b9c3df07673bc22cae3a662",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix handling of common cpp20-only ranges for flat sets [PR119415]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0006-libstdc-Check-presence-of-iterator_category-for-flat.patch",
+    "candidate_commit": "b2fd829b48b56f738ec79e8cad132bca698ddab1",
+    "original_commit": "0d44bebaf5364a484aff65dd90c95146cd38bfae",
+    "upstream_commit": "272d26d519f5abcca71f5b1d5acc07319e480ba3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Check presence of iterator_category for flat_sets insert_range [PR119415]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0007-libstdc-Avoid-redundant-value_type-object-in-flat_se.patch",
+    "candidate_commit": "2bfa8a2cd1a3e9275fb1ab51e7d7b58704c40c67",
+    "original_commit": "9ef810d191acd14e54e1b7c0b9b03c667811c2f3",
+    "upstream_commit": "2a36d22ab52d6ffce9a1fcaf7aca83336679e111",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Avoid redundant value_type object in flat_set::emplace [PR119620]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0008-libstdc-Increase-timeouts-for-format-and-flat_maps-t.patch",
+    "candidate_commit": "2233060f16de4410fec1cc4e64502f954a9811f0",
+    "original_commit": "f4cb7b906859828837f5660094875e903cf2ccae",
+    "upstream_commit": "45cd8a836fbe310401b714ab676697b0772caf93",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Increase timeouts for format and flat_maps tests",
+    "assessment": "Only flat-container test timeout changes were retained. No header or old-language behavior change.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0009-libstdc-Strip-reference-and-cv-qual-in-range-deducti.patch",
+    "candidate_commit": "181f4771a5eaf82fb6f4161dda806ca3c57a03f6",
+    "original_commit": "d7840c8f7dadc682564d0cb755213e428f14b4fe",
+    "upstream_commit": "4794340cd257ece0d197f041812c34c5ac5d50a1",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Strip reference and cv-qual in range deduction guides for maps.",
+    "assessment": "Conditional spelling for tuple-like follows the local generated feature macro. Flat map test edits adapt surrounding test code. The rebased series keeps the tests and drops equivalent implementation changes.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0010-libstdc-Fix-availability-of-std-erase_if-std-flat_fo.patch",
+    "candidate_commit": "39e22b27fb5d4a7b54515abb8121944a8feb0213",
+    "original_commit": "dbc443fd6fb0bb7615d3316e7b65fbaaade3327a",
+    "upstream_commit": "aa93272cfd2233858da0792761387cc27f4d5ff3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix availability of std::erase_if(std::flat_foo) [PR119427]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS",
+      "23_containers/flat_multiset/1.cc": "PASS",
+      "23_containers/flat_set/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0011-libstdc-Fix-tuple-pair-confusion-with-std-erase_if-f.patch",
+    "candidate_commit": "c15345fae190aaa1a14d31bbf3c897d56bd4b2d2",
+    "original_commit": "6c03264a7ac4d2cd4bbd657e32c499625bd77172",
+    "upstream_commit": "589b27ec5769410e036df57645ff1eb7c765f692",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix tuple/pair confusion with std::erase_if(flat_map) [PR120465]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0012-libstdc-Compare-keys-and-values-separately-in-flat_m.patch",
+    "candidate_commit": "ca0540436bbf4e612cfe883b0a49480149d52ed2",
+    "original_commit": "3eee0beacdade24e2939f01bc9f2903630b36c9e",
+    "upstream_commit": "ad96f0344adfc847874b34b43f30371979ae9963",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Compare keys and values separately in flat_map::operator==",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0013-libstdc-Fix-flat_map-operator-for-const-lvalue-keys-.patch",
+    "candidate_commit": "51246bd6319cf6307cb40e74a150921a42d60335",
+    "original_commit": "ef5f7e178eb807b631bbc7879dc533e37c600eff",
+    "upstream_commit": "91ed3248ce26aaaee4d7471aa4edbc07b3f1a90e",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix flat_map::operator[] for const lvalue keys [PR120432]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0014-libstdc-Inconsistent-const-in-flat_map-s-value_type-.patch",
+    "candidate_commit": "44dca521fa711c02cc0d86831dd030c63e0c060a",
+    "original_commit": "45045e29a1c7ba74acf603b17ddca7d81277e5dc",
+    "upstream_commit": "3e02f86cd13c787331281ab098901f8a67381945",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Inconsistent const in flat_map's value_type [PR122921]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS",
+      "23_containers/flat_multimap/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0015-libstdc-Fix-incorrect-move-in-flat_map-_M_try_emplac.patch",
+    "candidate_commit": "ba9dd9f9dfec7dee769673c02fdbb9efa93797c1",
+    "original_commit": "1f185135d4839989fbb4074ac7733152a5824e5b",
+    "upstream_commit": "6d114645fa1c9831a109c8a8934685f49364818a",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Fix incorrect move in flat_map::_M_try_emplace [PR125374]",
+    "assessment": "The local flat_map move regression is runtime-only because the GCC 14 test does not exercise a C++26 constexpr container. Header hunk matches upstream.",
+    "direct_tests": {
+      "23_containers/flat_map/1.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0016-libstdc-Fix-suboptimal-complexity-of-flat_map-_M_ins.patch",
+    "candidate_commit": "a5f8781db0aacdee0d04926e7f590fbe76cdf67d",
+    "original_commit": "bd65a4671253755182770403faccbdbaac551e72",
+    "upstream_commit": "457c7bb2d3dc605738f044c02c66512770cb7d10",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix suboptimal complexity of flat_map::_M_insert",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0017-libstdc-Optimize-flat_map-range-insertion-for-pair-l.patch",
+    "candidate_commit": "c09bf6032a3fa8687d8874f16fa6384dfa3bcd9c",
+    "original_commit": "3c8f6c27e78a393c1e17a336095ef7428be3a0df",
+    "upstream_commit": "f678da4a9930c8c0e3b4367cd2493ed26321fe54",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Optimize flat_map range insertion for pair-like elements",
+    "assessment": "The header optimization is identical. The upstream exact move-counter fixture was omitted. Semantic insert_range checks pass. The supported sorted-unique iterator entry point exercises the same implementation and matches a six-move expectation across the four modes for S1 and S1F.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0018-libstdc-Add-header-mdspan-to-the-build-system.patch",
+    "candidate_commit": "f0b3850be50bd45cee0576ae5c6190c0d3cbb79d",
+    "original_commit": "860fbe35f7bb1fc42a42b597fa2f0ad5789001e4",
+    "upstream_commit": "4c9eef71db5e8e693c44ac4090247541e5a43063",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Add header mdspan to the build-system.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0019-libstdc-Implement-std-extents-PR107761.patch",
+    "candidate_commit": "1544a434ec3c3fd499bb0e54034cc2d1346f2a25",
+    "original_commit": "251f6a8936980de533c86101deae7bdee0ec7df6",
+    "upstream_commit": "a33b5db97c4e87bd02f1af1a75b2d84376442fa0",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement std::extents [PR107761].",
+    "assessment": "Only the C++23 module export hunk was omitted. extents is provided from the public header and tested there.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0020-libstdc-Add-tests-for-std-extents.patch",
+    "candidate_commit": "3cb9ca0cc94f81ce9b385d54c4cfa3a0101edea9",
+    "original_commit": "57a3f25ab3645f02418dc08d34208897c0334b01",
+    "upstream_commit": "0deefb9300043fc096e958154813ddf77b943fb3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Add tests for std::extents.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/extents/ctor_copy.cc": "PASS",
+      "23_containers/mdspan/extents/ctor_ints.cc": "PASS",
+      "23_containers/mdspan/extents/ctor_shape.cc": "PASS",
+      "23_containers/mdspan/extents/custom_integer.cc": "PASS",
+      "23_containers/mdspan/extents/misc.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0021-libstdc-Fix-class-mandate-for-extents.patch",
+    "candidate_commit": "d122a8845cc2106e2d6b6236fbb9dfa172fc0150",
+    "original_commit": "0c940d4b5a4b72872715d7a2226f9f9338d1d0f5",
+    "upstream_commit": "0babc6f29f7c29215674b3ee58d5dd17ce7b3849",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix class mandate for extents.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/extents/misc.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0022-libstdc-Fix-bug-in-default-ctor-of-extents.patch",
+    "candidate_commit": "8703a92aca52b1f470904b94119c32f19ab7aa9d",
+    "original_commit": "959ac258de1ea31da9f47348080f38a726f56d16",
+    "upstream_commit": "e46c5b3219436d92b867457c0a4465db29c42cde",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix bug in default ctor of extents.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/extents/ctor_default.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0023-libstdc-Improve-naming-whitespace-and-silence-warnin.patch",
+    "candidate_commit": "ff99c20f0749b9b1446a63ed317a2a61f4f675e6",
+    "original_commit": "62ffc2e9913ab3984de561c574a7a0b787b9c2e3",
+    "upstream_commit": "86104c51bbf7883eb491fa073abd5836232d749c",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Improve naming, whitespace and silence warnings for extents.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/extents/ctor_default.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0024-libstdc-Implement-layout_left-from-mdspan.patch",
+    "candidate_commit": "fc3fc26a8177df49c23fc2a658dfaca908210cf7",
+    "original_commit": "95d3c0a036b06874a434146da34375f29c29c750",
+    "upstream_commit": "71493a473145566190caff10a3eeee78852cc9ce",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement layout_left from mdspan.",
+    "assessment": "Only the C++23 module export hunk was omitted. layout_left is provided and tested in the public header.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0025-libstdc-Add-tests-for-layout_left.patch",
+    "candidate_commit": "596179960c5b9a5e8f6341fd136a09ad66d6716d",
+    "original_commit": "9b945e1016dc1cd1838158dd786f7944408d0d65",
+    "upstream_commit": "8a8672c957edf2a826a8aab048c8680cf266090b",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Add tests for layout_left.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/layouts/ctors.cc": "PASS",
+      "23_containers/mdspan/layouts/empty.cc": "PASS",
+      "23_containers/mdspan/layouts/mapping.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0026-libstdc-Implement-layout_right-from-mdspan.patch",
+    "candidate_commit": "6698c63dde4bbb214b478b2bf2defb6ec4059d0c",
+    "original_commit": "7fb74c2087bf0f20972db8562adfaaaab9ed89db",
+    "upstream_commit": "f40f96bcf251dcb4b13b87e1569bb144dd53ebe0",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement layout_right from mdspan.",
+    "assessment": "Only the C++23 module export hunk was omitted. layout_right is provided and tested in the public header.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0027-libstdc-Add-tests-for-layout_right.patch",
+    "candidate_commit": "cce7868d43dcf2a921b343e9316663c2d42ce232",
+    "original_commit": "bd5d3af72317df183b0e7d32d7ba39ce24891d8a",
+    "upstream_commit": "5b9edf2d37df44eb7e0ffa3bb7f33c32788b1b11",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Add tests for layout_right.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/layouts/ctors.cc": "PASS",
+      "23_containers/mdspan/layouts/empty.cc": "PASS",
+      "23_containers/mdspan/layouts/mapping.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0028-libstdc-Implement-layout_stride-from-mdspan.patch",
+    "candidate_commit": "cd3d74ac86b3fb624e1e9cfcb7a8d4a5f2ffab02",
+    "original_commit": "387d04ce2180fe1df7c40b1888fd514deb4d1dcc",
+    "upstream_commit": "4fc47a8913fdcc560f1da3b66916fd3c4ce25366",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement layout_stride from mdspan.",
+    "assessment": "Only the C++23 module export hunk was omitted. layout_stride is provided and tested in the public header.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0029-libstdc-Add-tests-for-layout_stride.patch",
+    "candidate_commit": "f674544a5f21f6cb15a629b29db891f1e6405c62",
+    "original_commit": "94a489c628e99757a660b6b996b28ffecca420f9",
+    "upstream_commit": "4e3dbecb90dec76714474df867bfcc2073ad6a9b",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Add tests for layout_stride.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/layouts/ctors.cc": "PASS",
+      "23_containers/mdspan/layouts/empty.cc": "PASS",
+      "23_containers/mdspan/layouts/mapping.cc": "PASS",
+      "23_containers/mdspan/layouts/stride.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0030-libstdc-Make-layout_left-layout_stride-noexcept.patch",
+    "candidate_commit": "7146e5284809edd9ffe46614d8aa797e2684f206",
+    "original_commit": "f85305bf391df17e24d070176cb99b9dd13578fe",
+    "upstream_commit": "1620e1ac8f5654678245f9f0eda876d0dec0b567",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Make layout_left(layout_stride) noexcept.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/layouts/ctors.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0031-libstdc-Uglify-__mapping_alike-template-parameter-an.patch",
+    "candidate_commit": "18fa983a6df7c601a5c50a3ca905cc49af028b21",
+    "original_commit": "99fd78417901078b45a8da3c19ccb101abd20e0c",
+    "upstream_commit": "90f7bbfe2219770ac8b25d0f99320ed3a4fd7736",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Uglify __mapping_alike template parameter and fix test and typo in comment.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0032-libstdc-Implement-default_accessor-from-mdspan.patch",
+    "candidate_commit": "ebd179539cc9d06d318dfa9e91070e14c6f3f8bb",
+    "original_commit": "b87a3593ae8d70a9371dc6a3aa414daaeccd1e3a",
+    "upstream_commit": "d0561362e90a97a89358d8ca792208555cb3f87d",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement default_accessor from mdspan.",
+    "assessment": "Only the C++23 module export hunk was omitted. default_accessor is available via the mdspan header and tested there.",
+    "direct_tests": {
+      "23_containers/mdspan/accessors/default.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0033-libstdc-Use-template-keyword-in-__mapping_of-alias-t.patch",
+    "candidate_commit": "21e8baebeaa3747346efabe242baff79be53b140",
+    "original_commit": "70cdfaba33f92acf90fe0e95085a19c98c4c5c07",
+    "upstream_commit": "9450fb705caca3df0f968e66768eec6e38458a9f",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Use template keyword in __mapping_of alias template",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0034-libstdc-Check-prerequisites-of-layout_-operator.patch",
+    "candidate_commit": "89e53a1618e4e398674efa5f6edecdeed4defced",
+    "original_commit": "f581781384d846c55d67854ec5ff86c24704e70e",
+    "upstream_commit": "4d86e4cda01aa3ab60de164a8492a99bc9ca1f70",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Check prerequisites of layout_*::operator().",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0035-libstdc-Check-prerequisite-of-extents-extents.patch",
+    "candidate_commit": "8bd01be61bcc5455a17980aec73d6fb3ab0f5bba",
+    "original_commit": "c32941ac2a50b468fa905504a626db9c52735292",
+    "upstream_commit": "74ddf1792ae3538ee829f2c399dfcb75bfae8fd3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Check prerequisite of extents::extents.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0036-libstdc-Restructure-mdspan-tests-to-reuse-IntLike.patch",
+    "candidate_commit": "42202b048eb9055cd86b7c5177ae5cf36b518374",
+    "original_commit": "4700bffd5291f878563236873cef21dfc29b82f7",
+    "upstream_commit": "45b81ebf7815e3cea15f6fb18e83a101a4c50fb3",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Restructure mdspan tests to reuse IntLike.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/mdspan/extents/custom_integer.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0037-libstdc-Implement-__mdspan-__size.patch",
+    "candidate_commit": "1462504a1515791b0ad1d743154e66c2894d842a",
+    "original_commit": "c874bd7734066a293031f7c312f0373b275caa46",
+    "upstream_commit": "aa961cae42e23461887a6cf38aa47413b8425243",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Implement __mdspan::__size.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0038-libstdc-Implement-mdspan-and-tests-PR107761.patch",
+    "candidate_commit": "82e1a9d353d65dfbd2fd8de8eb33142e04c57333",
+    "original_commit": "a69101c85dc946f4e8d1cc9f7d0394cba41004be",
+    "upstream_commit": "b7b8eb90abaeaaf4a51325e087cd43a4dac8d25a",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Implement mdspan and tests [PR107761].",
+    "assessment": "Only the C++23 module export hunk was omitted. mdspan construction, indexing and layout mappings were tested through the public header.",
+    "direct_tests": {
+      "23_containers/mdspan/mdspan.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0039-libstdc-Set-feature-test-macro-for-complete-C-23-mds.patch",
+    "candidate_commit": "81bbf7546b165ede73b59136f685d10473c07d73",
+    "original_commit": "da1560ecd342f6ba4215431a87897f9ab317e1c0",
+    "upstream_commit": "7b3b315e4803e248a9083e99acf6ef3a2b21a6ee",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Set feature test macro for complete C++23 mdspan [PR107761].",
+    "assessment": "Adds mdspan's feature definition to the GCC 14 generator instead of replacing the upstream placeholder. Scope remains C++23 or later; mdspan/version.cc passes.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0040-libstdc-Validate-user-provided-stride-values-for-lay.patch",
+    "candidate_commit": "0eb165d253ff90ba04c9e7cc824e163dfeda1789",
+    "original_commit": "1a0d7778803bba6a2e5b3c337f18d3ff5892a2e4",
+    "upstream_commit": "0bcb57a2294fbadfa8388bdc3a5be356ad3cf91c",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Validate user-provided stride values for layout_stride.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0041-libstdc-Assert-that-produced-layout_stride-mapping-i.patch",
+    "candidate_commit": "88be5535915e6f4e7b86b901026fa222d0fc8efa",
+    "original_commit": "edc8e3d9cc071dbd0727d1bfb6511b794d172013",
+    "upstream_commit": "1a4d8dc0d2dc045bbb93654ae66fb80276dc6690",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Assert that produced layout_stride::mapping is unique.",
+    "assessment": "The _Strides alias uses the locally retained storage type. Conditional submdspan helper remains disabled because the base does not define its feature macro. layout_stride tests pass.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0042-libstdc-Correct-implementation-of-uniqueness-check-f.patch",
+    "candidate_commit": "9365af5eeb11cb54c5f861e6d408a3c695a93428",
+    "original_commit": "66a1322e7c213883a18c47433223fde9e71f57e3",
+    "upstream_commit": "0b3c5e87f6c5a93076227883fa2f882a4e879e63",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Correct implementation of uniqueness check for layout_stride::mapping.",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0043-libstdc-Fix-std-deque-emplace-calling-wrong-_M_inser.patch",
+    "candidate_commit": "7853a0d51cea355071c4afefc5ddb90127845572",
+    "original_commit": "b2ca4405f60d5679fbea64b5468b3bd1629c9093",
+    "upstream_commit": "5f44b1776e748a7528020557036740905a11b1df",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/deque/modifiers/emplace/90389.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0044-libstdc-fix-element-construction-in-std-deque-emplac.patch",
+    "candidate_commit": "f0ab13cd8caa6160e23752733572ded0a9535b9b",
+    "original_commit": "4eff5aa9cdd781b1d78e884fb7f04a3b790e3787",
+    "upstream_commit": "52d702d72afa0ade8edfff144b45539495e4d408",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: fix element construction in std::deque::emplace [PR118087]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "23_containers/deque/modifiers/emplace/118087.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0045-libstdc-Directly-implement-ranges-heap-algos-PR10079.patch",
+    "candidate_commit": "c3a139a3e55a888b427270b987e00a043dc9c649",
+    "original_commit": "d9b2774e9bc911743b9eeab42a2dedbc7a1f8ddb",
+    "upstream_commit": "a148b0377805376e33f36bed0e48a401a6dd82c6",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::heap algos [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/heap/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0046-libstdc-Directly-implement-ranges-sort-PR100795.patch",
+    "candidate_commit": "236ac43f79b331cfdaf915003643305317347780",
+    "original_commit": "6738720bc7a80333ac6dc8b93f1aa06f70ed67cb",
+    "upstream_commit": "92417c387365033cac4fff7ec8da2b42bd75dfba",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::sort [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/sort/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0047-libstdc-Directly-implement-ranges-inplace_merge-PR10.patch",
+    "candidate_commit": "2f112ecf860d73480bae1df8a6abf567ce52a5b0",
+    "original_commit": "8fb5c1f166d0beb9c1acd1826e0c8cdb9f599b0a",
+    "upstream_commit": "9d3467a14bbd75469f114b047590ebbffa4a9c8b",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::inplace_merge [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/inplace_merge/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0048-libstdc-Directly-implement-ranges-stable_sort-PR1007.patch",
+    "candidate_commit": "3793f85d3acf2f10e2c6448590f7c16e3c6aa0e3",
+    "original_commit": "ac1bd69a190174912074dfedcafcb11bd4e8cbc1",
+    "upstream_commit": "04c597c05494e38cc9c231581737c1d7d7579e51",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::stable_sort [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/stable_sort/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0049-libstdc-Directly-implement-ranges-stable_partition-P.patch",
+    "candidate_commit": "871d146201da109e8145d095c210ff0169f4b2e4",
+    "original_commit": "bb68f0e74ea5c6e4697b4a986875ecc435c355f3",
+    "upstream_commit": "07832a5205389b4dc2b92fe58213386fe30ca618",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::stable_partition [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/stable_partition/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0050-libstdc-Directly-implement-ranges-nth_element-PR1007.patch",
+    "candidate_commit": "8ecdc8aa7ae4cca9b7b7f4d1056a0e132b040c6b",
+    "original_commit": "0d2be131c2416d20b253cf6316c6c1944455c0bf",
+    "upstream_commit": "d06373fa3483a1ccb182c2da7e6cf2330f48bac1",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::nth_element [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/nth_element/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0051-libstdc-Directly-implement-ranges-sample-PR100795.patch",
+    "candidate_commit": "fc49d8476e01f0647c1a1b1f1511ea88d568b11f",
+    "original_commit": "fa3162ac98581238918617b5058547ce62c9da48",
+    "upstream_commit": "4fc387e2f6990986d72b023ee44b4e0030903247",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::sample [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/sample/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0052-libstdc-Directly-implement-ranges-shuffle-PR100795.patch",
+    "candidate_commit": "78319765703d4d49b28f51ce55bb3b776ae88d28",
+    "original_commit": "31e5951ef0b92653cd2af6663641891e166c30c5",
+    "upstream_commit": "b4aadc60154c62425c36c61d23c7549d31fe1397",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Directly implement ranges::shuffle [PR100795]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "25_algorithms/shuffle/constrained.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0053-libstdc-Make-__max_size_type-and-__max_diff_type-str.patch",
+    "candidate_commit": "092894296ae775c98ebec0524b8dc8fc8521972f",
+    "original_commit": "32d81f4353e9cc662d9e21adef90c2eb45af0c2e",
+    "upstream_commit": "1f402fe23b0d4cf024688a729f4c86c37144d54a",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Make __max_size_type and __max_diff_type structural",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {
+      "std/ranges/iota/max_size_type.cc": "PASS"
+    }
+  },
+  {
+    "patch": "0054-libstdc-do-not-use-an-unreserved-name-in-_Temporary_.patch",
+    "candidate_commit": "a2970050c12616abd1018967b1d2ce8dbcb9bf21",
+    "original_commit": "7c231e4c19b5cbb2f2af5e6cf7dbfaf9d8997283",
+    "upstream_commit": "c9a6c1b5a763d0d3f7a369ed281f9009f270939a",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: do not use an unreserved name in _Temporary_buffer [PR119496]",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0055-libstdc-Fix-return-value-of-vector-insert_range.patch",
+    "candidate_commit": "ad1cba09bda0f7cd65b25ed2619efee931a21710",
+    "original_commit": "1f3493581aa6db769b6c0516dfae73efeccb02e6",
+    "upstream_commit": "ee797739606ce9b8cf6ebb0236977861e49aa0d1",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Fix return value of vector::insert_range",
+    "assessment": "Two vector test hunks adjust existing iterator end points. The actual return-value fix matches upstream and both range tests run.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0056-libstdc-Fix-std-vector-bool-emplace-to-forward-param.patch",
+    "candidate_commit": "9fc525def431f5dac787ca1456fe5a3e6f358510",
+    "original_commit": "f6fd4aa60e036e54baaca32fb693d88caae063e9",
+    "upstream_commit": "f1c844be5202f4be446f165d9a7625eb7ec4c5b4",
+    "status": "IDENTICAL",
+    "subject": "libstdc++: Fix std::vector<bool>::emplace to forward parameter",
+    "assessment": "Context-free added and removed lines match the identified upstream patch.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0057-libstdc-Simplify-nullary-_Flat_set_impl-_M_try_empla.patch",
+    "candidate_commit": "4589cb17b0089189aca67b3c437e93b26a78943d",
+    "original_commit": "0d79db4191d7bec376d31804f357b8db7708c8c1",
+    "upstream_commit": "11de186f02445023bb7d6e9e001087a6e07fc0b2",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Simplify nullary _Flat_set_impl::_M_try_emplace overload",
+    "assessment": "The C++26 library constexpr annotation is unavailable in this base. Nullary forwarding uses the same runtime overload and leaves pre-C++23 modes outside its feature guard.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0058-libstdc-Add-__mdspan-__index_type_cast-for-layout_st.patch",
+    "candidate_commit": "551b2a28aacd8d2ddd8396373a3b4efb90557f44",
+    "original_commit": "80342769f28e2e2f1cbd20c8dae05fe98da28cfa",
+    "upstream_commit": "",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Add __mdspan::__index_type_cast for layout_stride validation",
+    "assessment": "Local mdspan adaptation connects the earlier stride validation call to __index_type_cast. Integral conversions check range in assertions; user conversions are forwarded. Verified the layout_stride tests with headers enabled only in the mdspan feature mode.",
+    "direct_tests": {}
+  },
+  {
+    "patch": "0059-libstdc-Adjust-remaining-_Temporary_buffer-requested.patch",
+    "candidate_commit": "070dbf86f1fdbfab013e8418ed0f1638c4af9b8f",
+    "original_commit": "b734d4ddaf286864f60b2b6b1d31d0f4ddcb9cf7",
+    "upstream_commit": "",
+    "status": "DIFFERENT-OK",
+    "subject": "libstdc++: Adjust remaining _Temporary_buffer::requested_size caller",
+    "assessment": "Local rename in stl_algo.h matches _Temporary_buffer::_M_requested_size. All five live callers use the renamed member; ext/memory occurrences refer to a separate implementation. Legacy sort probes exercise the header.",
+    "direct_tests": {}
+  }
+]

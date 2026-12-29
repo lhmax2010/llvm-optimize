@@ -1,0 +1,237 @@
+From 0cb98dec8ca1f9eb48b5ddca80d1cbe3d4a16633 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 06:09:53 -0800
+Subject: [PATCH 4/5] libstdc++: Normalize key and value types in map deduction
+ guides
+
+Problem: C++23 from_range map deduction retains cv qualifiers and does not accept tuple-like inputs.
+
+Root cause: The range aliases use pair member typedefs and only strip const from the key. Iterator guides also retain cv/ref qualifiers.
+
+Reproducer: from_range_cvref.cc checks four map types with const pairs and a tuple range.
+
+Fix: Use tuple_element_t and remove_cvref_t for both elements. Apply the corresponding iterator-guide normalization.
+
+Upstream: LWG 4223. Adaptation (not a cherry-pick), because the flat-container tests in the upstream changes require the later flat-container implementation. Relevant upstream commits are d50171bc07006dfb56cae487d72913e5d2567716 and 4794340cd257ece0d197f041812c34c5ac5d50a1.
+
+Verification: Compile the new deduction test and the existing ordered and unordered map C++23 range tests.
+---
+ libstdc++-v3/include/bits/ranges_base.h       |  4 ++--
+ libstdc++-v3/include/bits/stl_iterator.h      | 15 +++++++-----
+ .../23_containers/map/cons/from_range.cc      | 16 +++++++------
+ .../map/cons/from_range_cvref.cc              | 24 +++++++++++++++++++
+ .../23_containers/multimap/cons/from_range.cc | 16 +++++++------
+ .../unordered_map/cons/from_range.cc          | 18 +++++++-------
+ .../unordered_multimap/cons/from_range.cc     | 22 +++++++++++------
+ 7 files changed, 77 insertions(+), 38 deletions(-)
+ create mode 100644 libstdc++-v3/testsuite/23_containers/map/cons/from_range_cvref.cc
+
+diff --git a/libstdc++-v3/include/bits/ranges_base.h b/libstdc++-v3/include/bits/ranges_base.h
+index bbd82278d..dda7925fd 100644
+--- a/libstdc++-v3/include/bits/ranges_base.h
++++ b/libstdc++-v3/include/bits/ranges_base.h
+@@ -1091,11 +1091,11 @@ namespace __detail
+ 
+   template<ranges::input_range _Range>
+     using __range_key_type
+-      = remove_const_t<typename ranges::range_value_t<_Range>::first_type>;
++      = remove_cvref_t<tuple_element_t<0, ranges::range_value_t<_Range>>>;
+ 
+   template<ranges::input_range _Range>
+     using __range_mapped_type
+-      = typename ranges::range_value_t<_Range>::second_type;
++      = remove_cvref_t<tuple_element_t<1, ranges::range_value_t<_Range>>>;
+ 
+   // The allocator's value_type for map-like containers.
+   template<ranges::input_range _Range>
+diff --git a/libstdc++-v3/include/bits/stl_iterator.h b/libstdc++-v3/include/bits/stl_iterator.h
+index 560a10a7a..4f11f5767 100644
+--- a/libstdc++-v3/include/bits/stl_iterator.h
++++ b/libstdc++-v3/include/bits/stl_iterator.h
+@@ -2981,20 +2981,23 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ #if __cpp_deduction_guides >= 201606
+   // These helper traits are used for deduction guides
+   // of associative containers.
++
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 4223. Deduction guides for maps are mishandling tuples and references
+   template<typename _InputIterator>
+-    using __iter_key_t = remove_const_t<
+-#if __glibcxx_tuple_like // >= C++23
++    using __iter_key_t = __remove_cvref_t<
++#ifdef __glibcxx_tuple_like // >= C++23
+       tuple_element_t<0, typename iterator_traits<_InputIterator>::value_type>>;
+ #else
+       typename iterator_traits<_InputIterator>::value_type::first_type>;
+ #endif
+ 
+   template<typename _InputIterator>
+-    using __iter_val_t
+-#if __glibcxx_tuple_like // >= C++23
+-      = tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>;
++    using __iter_val_t = __remove_cvref_t<
++#ifdef __glibcxx_tuple_like // >= C++23
++      tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>>;
+ #else
+-      = typename iterator_traits<_InputIterator>::value_type::second_type;
++      typename iterator_traits<_InputIterator>::value_type::second_type>;
+ #endif
+ 
+   template<typename _T1, typename _T2>
+diff --git a/libstdc++-v3/testsuite/23_containers/map/cons/from_range.cc b/libstdc++-v3/testsuite/23_containers/map/cons/from_range.cc
+index 389e4061e..3a9fede04 100644
+--- a/libstdc++-v3/testsuite/23_containers/map/cons/from_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/map/cons/from_range.cc
+@@ -43,15 +43,17 @@ test_deduction_guide()
+ 
+   __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+   std::map m5(std::from_range, r2);
+-  static_assert(std::is_same_v<decltype(m5), std::map<long, const float>>);
++  static_assert(std::is_same_v<decltype(m5), std::map<long, float>>);
+ 
+-  // LWG4223: deduces map<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::map m6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::map m6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(m6), std::map<long, float>>);
+ 
+-  // LWG4223: no deduction guide
+-  // __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+-  // std::map m7(std::from_range, r4);
++  __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
++  std::map m7(std::from_range, r4);
++  static_assert(std::is_same_v<decltype(m7), std::map<long, float>>);
++  std::map it7(r4.begin(), r4.begin());
++  static_assert(std::is_same_v<decltype(it7), std::map<long, float>>);
+ }
+ 
+ template<typename T, typename U>
+diff --git a/libstdc++-v3/testsuite/23_containers/map/cons/from_range_cvref.cc b/libstdc++-v3/testsuite/23_containers/map/cons/from_range_cvref.cc
+new file mode 100644
+index 000000000..948eedf09
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/map/cons/from_range_cvref.cc
+@@ -0,0 +1,24 @@
++// { dg-do compile { target c++23 } }
++// { dg-options "-std=gnu++23" }
++
++#include <map>
++#include <tuple>
++#include <type_traits>
++#include <unordered_map>
++#include <utility>
++
++int main()
++{
++  std::pair<const long, const float> values[] = {{1, 2.0}};
++  std::map m(std::from_range, values);
++  std::multimap mm(std::from_range, values);
++  std::unordered_map um(std::from_range, values);
++  std::unordered_multimap umm(std::from_range, values);
++  static_assert(std::is_same_v<decltype(m), std::map<long, float>>);
++  static_assert(std::is_same_v<decltype(mm), std::multimap<long, float>>);
++  static_assert(std::is_same_v<decltype(um), std::unordered_map<long, float>>);
++  static_assert(std::is_same_v<decltype(umm), std::unordered_multimap<long, float>>);
++  std::tuple<long, float> tuples[] = {{1, 2.0}};
++  std::map tm(std::from_range, tuples);
++  static_assert(std::is_same_v<decltype(tm), std::map<long, float>>);
++}
+diff --git a/libstdc++-v3/testsuite/23_containers/multimap/cons/from_range.cc b/libstdc++-v3/testsuite/23_containers/multimap/cons/from_range.cc
+index 3b7cde578..5907bab98 100644
+--- a/libstdc++-v3/testsuite/23_containers/multimap/cons/from_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/multimap/cons/from_range.cc
+@@ -43,15 +43,17 @@ test_deduction_guide()
+ 
+   __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+   std::multimap m5(std::from_range, r2);
+-  static_assert(std::is_same_v<decltype(m5), std::multimap<long, const float>>);
++  static_assert(std::is_same_v<decltype(m5), std::multimap<long, float>>);
+ 
+-  // LWG4223: deduces multimap<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::multimap m6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::multimap m6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(m6), std::multimap<long, float>>);
+ 
+-  // LWG4223: no deduction guide
+-  // __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+-  // std::multimap m7(std::from_range, r4);
++  __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
++  std::multimap m7(std::from_range, r4);
++  static_assert(std::is_same_v<decltype(m7), std::multimap<long, float>>);
++  std::multimap it7(r4.begin(), r4.begin());
++  static_assert(std::is_same_v<decltype(it7), std::multimap<long, float>>);
+ }
+ 
+ template<typename T, typename U>
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/from_range.cc b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/from_range.cc
+index b12ba991a..04479a5e5 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/from_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/from_range.cc
+@@ -78,17 +78,17 @@ test_deduction_guide()
+ 
+   __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+   std::unordered_map m9(std::from_range, r2);
+-  static_assert(std::is_same_v<
+-    decltype(m9),
+-    std::unordered_map<long, const float>>);
++  static_assert(std::is_same_v<decltype(m9), std::unordered_map<long, float>>);
+ 
+-  // LWG4223: deduces map<const long&, float&>
+-  // __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::unordered_map m10(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::unordered_map m10(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(m10), std::unordered_map<long, float>>);
+ 
+-  // LWG4223: no deduction guide
+-  // __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+-  // std::unordered_map m11(std::from_range, r4);
++  __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
++  std::unordered_map m11(std::from_range, r4);
++  static_assert(std::is_same_v<decltype(m11), std::unordered_map<long, float>>);
++  std::unordered_map it11(r4.begin(), r4.begin());
++  static_assert(std::is_same_v<decltype(it11), std::unordered_map<long, float>>);
+ }
+ 
+ template<typename T, typename U>
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/from_range.cc b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/from_range.cc
+index d893acb62..60c42519f 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/from_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/from_range.cc
+@@ -86,15 +86,23 @@ test_deduction_guide()
+   std::unordered_multimap m9(std::from_range, r2);
+   static_assert(std::is_same_v<
+     decltype(m9),
+-    std::unordered_multimap<long, const float>>);
++    std::unordered_multimap<long, float>>);
+ 
+-  // LWG4223: deduces map<const long&, float&>
+-  // __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::unordered_multimap m10(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::unordered_multimap m10(std::from_range, r3);
++  static_assert(std::is_same_v<
++    decltype(m10),
++    std::unordered_multimap<long, float>>);
+ 
+-  // LWG4223: no deduction guide
+-  // __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+-  // std::unordered_multimap m11(std::from_range, r4);
++  __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
++  std::unordered_multimap m11(std::from_range, r4);
++  static_assert(std::is_same_v<
++    decltype(m11),
++    std::unordered_multimap<long, float>>);
++  std::unordered_multimap it11(r4.begin(), r4.begin());
++  static_assert(std::is_same_v<
++    decltype(it11),
++    std::unordered_multimap<long, float>>);
+ }
+ 
+ template<typename T, typename U>
+-- 
+2.43.0
+

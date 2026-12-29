@@ -1,0 +1,373 @@
+=== 071697d384e773090cf6abc465eecceb0197cfc2 92381894b36b39030e6a264d3da2204b20f08d6c libstdc++-v3/include/bits/alloc_traits.h ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +0,0 @@
+-+
+-+  template<typename _Alloc>
+-+    concept __not_allocator_like = !__allocator_like<_Alloc>;
+=== 071697d384e773090cf6abc465eecceb0197cfc2 92381894b36b39030e6a264d3da2204b20f08d6c libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,11 +0,0 @@
+-+#if __cpp_lib_flat_map
+-+export namespace std
+-+{
+-+  using std::flat_map;
+-+  using std::flat_multimap;
+-+  using std::sorted_equivalent;
+-+  using std::sorted_equivalent_t;
+-+  using std::sorted_unique;
+-+  using std::sorted_unique_t;
+-+}
+-+#endif
+=== eb6df867a30aae2498f5a210de0bbfbdf9e7e634 e3fab34506430e78d286d4aaf66c0dec9a28c187 libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,11 +0,0 @@
+-+#if __cpp_lib_flat_set
+-+export namespace std
+-+{
+-+  using std::flat_set;
+-+  using std::flat_multiset;
+-+  using std::sorted_equivalent;
+-+  using std::sorted_equivalent_t;
+-+  using std::sorted_unique;
+-+  using std::sorted_unique_t;
+-+}
+-+#endif
+=== f45f937bc6d6d1657f279fadb0334509bc93773b d50171bc07006dfb56cae487d72913e5d2567716 libstdc++-v3/include/bits/ranges_base.h ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,7 +1,5 @@
++-#if __glibcxx_containers_ranges // C++ >= 23
+ +#if __glibcxx_ranges_to_container // C++ >= 23
+-+# include <bits/utility.h> // for tuple_element_t
+-+#endif
+-+
+ +  // _GLIBCXX_RESOLVE_LIB_DEFECTS
+ +  // 4223. Deduction guides for maps are mishandling tuples and references
+ -      = remove_const_t<typename ranges::range_value_t<_Range>::first_type>;
+=== f4cb7b906859828837f5660094875e903cf2ccae 45cd8a836fbe310401b714ab676697b0772caf93 libstdc++-v3/testsuite/std/format/ranges/map.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1 +0,0 @@
+-+// { dg-timeout-factor 2 }
+=== f4cb7b906859828837f5660094875e903cf2ccae 45cd8a836fbe310401b714ab676697b0772caf93 libstdc++-v3/testsuite/std/format/ranges/sequence.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1 +0,0 @@
+-+// { dg-timeout-factor 2 }
+=== f4cb7b906859828837f5660094875e903cf2ccae 45cd8a836fbe310401b714ab676697b0772caf93 libstdc++-v3/testsuite/std/format/ranges/string.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1 +0,0 @@
+-+// { dg-timeout-factor 2 }
+=== d7840c8f7dadc682564d0cb755213e428f14b4fe 4794340cd257ece0d197f041812c34c5ac5d50a1 libstdc++-v3/include/bits/stl_iterator.h ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -2,10 +2,14 @@
+ +  // _GLIBCXX_RESOLVE_LIB_DEFECTS
+ +  // 4223. Deduction guides for maps are mishandling tuples and references
+ -    using __iter_key_t = remove_const_t<
++-#if __glibcxx_tuple_like // >= C++23
+ +    using __iter_key_t = __remove_cvref_t<
+++#ifdef __glibcxx_tuple_like // >= C++23
+ -    using __iter_val_t
++-#if __glibcxx_tuple_like // >= C++23
++-      = tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>;
+ +    using __iter_val_t = __remove_cvref_t<
+--      = tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>;
+++#ifdef __glibcxx_tuple_like // >= C++23
+ +      tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>>;
+ -      = typename iterator_traits<_InputIterator>::value_type::second_type;
+ +      typename iterator_traits<_InputIterator>::value_type::second_type>;
+=== d7840c8f7dadc682564d0cb755213e428f14b4fe 4794340cd257ece0d197f041812c34c5ac5d50a1 libstdc++-v3/testsuite/23_containers/flat_map/1.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -3,17 +3,15 @@
+ -  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+ -  // std::flat_map it5(r2.begin(), r2.begin());
+ -  // std::flat_map fr5(std::from_range, r2);
+--
+--  // LWG4223: deduces flat_map<const long&, float&>
+--  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+--  // std::flat_map it6(r3.begin(), r3.begin());
+--  // std::flat_map fr6(std::from_range, r3);
+ +  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+ +  std::flat_map it5(r2.begin(), r2.begin());
+ +  static_assert(std::is_same_v<decltype(it5), std::flat_map<long, float>>);
+ +  std::flat_map fr5(std::from_range, r2);
+ +  static_assert(std::is_same_v<decltype(fr5), std::flat_map<long, float>>);
+-+
++-  // LWG4223: deduces flat_map<const long&, float&>
++-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++-  // std::flat_map it6(r3.begin(), r3.begin());
++-  // std::flat_map fr6(std::from_range, r3);
+ +  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+ +  std::flat_map it6(r3.begin(), r3.begin());
+ +  static_assert(std::is_same_v<decltype(it6), std::flat_map<long, float>>);
+=== d7840c8f7dadc682564d0cb755213e428f14b4fe 4794340cd257ece0d197f041812c34c5ac5d50a1 libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -3,17 +3,15 @@
+ -  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+ -  // std::flat_multimap it5(r2.begin(), r2.begin());
+ -  // std::flat_multimap fr5(std::from_range, r2);
+--
+--  // LWG4223: deduces flat_multimap<const long&, float&>
+--  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+--  // std::flat_multimap it6(r3.begin(), r3.begin());
+--  // std::flat_multimap fr6(std::from_range, r3);
+ +  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+ +  std::flat_multimap it5(r2.begin(), r2.begin());
+ +  static_assert(std::is_same_v<decltype(it5), std::flat_multimap<long, float>>);
+ +  std::flat_multimap fr5(std::from_range, r2);
+ +  static_assert(std::is_same_v<decltype(fr5), std::flat_multimap<long, float>>);
+-+
++-  // LWG4223: deduces flat_multimap<const long&, float&>
++-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++-  // std::flat_multimap it6(r3.begin(), r3.begin());
++-  // std::flat_multimap fr6(std::from_range, r3);
+ +  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+ +  std::flat_multimap it6(r3.begin(), r3.begin());
+ +  static_assert(std::is_same_v<decltype(it6), std::flat_multimap<long, float>>);
+=== 1f185135d4839989fbb4074ac7733152a5824e5b 6d114645fa1c9831a109c8a8934685f49364818a libstdc++-v3/testsuite/23_containers/flat_map/1.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,5 +1,3 @@
+-+#include <string>
+-+constexpr
+ +void
+ +test10()
+ +{
+@@ -15,4 +13,3 @@
+ +}
+ +
+ +  test10();
+-+  test10();
+=== 3c8f6c27e78a393c1e17a336095ef7428be3a0df f678da4a9930c8c0e3b4367cd2493ed26321fe54 libstdc++-v3/testsuite/23_containers/flat_map/1.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,35 +0,0 @@
+-+void
+-+test14()
+-+{
+-+  // Verify optimal number of moves in flat_map::insert_range for sorted_unique
+-+  static int moves;
+-+  struct counter
+-+  {
+-+    int val;
+-+    constexpr counter() = default;
+-+    constexpr counter(int v) : val(v) {}
+-+    constexpr counter(const counter&) = default;
+-+    constexpr counter(counter&& o) noexcept : val(o.val) { ++moves; }
+-+    constexpr counter& operator=(const counter& o) = default;
+-+    constexpr counter& operator=(counter&& o) noexcept {
+-+      val = o.val;
+-+      ++moves;
+-+      return *this;
+-+    }
+-+    constexpr bool operator==(const counter&) const = default;
+-+    constexpr auto operator<=>(const counter& o) const = default;
+-+  };
+-+
+-+  std::flat_map<counter, counter> m;
+-+  std::pair<counter, counter> r[] = {
+-+    {counter(1), counter(10)},
+-+    {counter(2), counter(20)},
+-+    {counter(3), counter(30)},
+-+  };
+-+  moves = 0;
+-+  m.insert_range(std::sorted_unique, std::views::as_rvalue(r));
+-+  VERIFY( moves == 6 );
+-+}
+-+
+-+  test14();
+-+  // test14() is non-constexpr
+=== 251f6a8936980de533c86101deae7bdee0ec7df6 a33b5db97c4e87bd02f1af1a75b2d84376442fa0 libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,6 +0,0 @@
+--// FIXME <mdspan>
+-+// <mdspan>
+-+{
+-+  using std::extents;
+-+  // FIXME layout_*, default_accessor and mdspan
+-+}
+=== 95d3c0a036b06874a434146da34375f29c29c750 71493a473145566190caff10a3eeee78852cc9ce libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1 +0,0 @@
+-+  using std::layout_left;
+=== 7fb74c2087bf0f20972db8562adfaaaab9ed89db f40f96bcf251dcb4b13b87e1569bb144dd53ebe0 libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1 +0,0 @@
+-+  using std::layout_right;
+=== 387d04ce2180fe1df7c40b1888fd514deb4d1dcc 4fc47a8913fdcc560f1da3b66916fd3c4ce25366 libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +0,0 @@
+--  // FIXME layout_*, default_accessor and mdspan
+-+  using std::layout_stride;
+-+  // FIXME layout_left_padded, layout_right_padded, default_accessor and mdspan
+=== b87a3593ae8d70a9371dc6a3aa414daaeccd1e3a d0561362e90a97a89358d8ca792208555cb3f87d libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +0,0 @@
+--  // FIXME layout_left_padded, layout_right_padded, default_accessor and mdspan
+-+  using std::default_accessor;
+-+  // FIXME layout_left_padded, layout_right_padded, aligned_accessor and mdspan
+=== a69101c85dc946f4e8d1cc9f7d0394cba41004be b7b8eb90abaeaaf4a51325e087cd43a4dac8d25a libstdc++-v3/src/c++23/std.cc.in ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +0,0 @@
+--  // FIXME layout_left_padded, layout_right_padded, aligned_accessor and mdspan
+-+  using std::mdspan;
+-+  // FIXME layout_left_padded, layout_right_padded, aligned_accessor, mdsubspan
+=== da1560ecd342f6ba4215431a87897f9ab317e1c0 7b3b315e4803e248a9083e99acf6ef3a2b21a6ee libstdc++-v3/include/bits/version.def ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +1,8 @@
+--  no_stdname = true; // FIXME: remove
+--    v = 1; // FIXME: 202207
+++ftms = {
+++  name = mdspan;
+++  values = {
+ +    v = 202207;
+++    cxxmin = 23;
+++  };
+++};
+++
+=== da1560ecd342f6ba4215431a87897f9ab317e1c0 7b3b315e4803e248a9083e99acf6ef3a2b21a6ee libstdc++-v3/include/bits/version.h ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,3 +1,10 @@
+--#  define __glibcxx_mdspan 1L
+++#if !defined(__cpp_lib_mdspan)
+++# if (__cplusplus >= 202100L)
+ +#  define __glibcxx_mdspan 202207L
+++#  if defined(__glibcxx_want_all) || defined(__glibcxx_want_mdspan)
+ +#   define __cpp_lib_mdspan 202207L
+++#  endif
+++# endif
+++#endif /* !defined(__cpp_lib_mdspan) && defined(__glibcxx_want_mdspan) */
+++#undef __glibcxx_want_mdspan
+++
+=== edc8e3d9cc071dbd0727d1bfb6511b794d172013 1a4d8dc0d2dc045bbb93654ae66fb80276dc6690 libstdc++-v3/include/std/mdspan ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,6 +1,6 @@
+ +
+ +	  __glibcxx_assert(_M_check_unique());
+-+      using _Strides = typename __array_traits<index_type,
++-						   extents_type::rank()>::_Type;
+ +					       extents_type::rank()>::_Type;
+ +
+ +      constexpr bool
+@@ -69,5 +69,23 @@
+ +	  }
+ +      }
+ +
+--      using _Strides = typename __array_traits<index_type,
+--					       extents_type::rank()>::_Type;
+++#if __glibcxx_submdspan
+++      template<typename... _Slices>
+++	requires (extents_type::rank() == sizeof...(_Slices))
+++	friend constexpr auto
+++	submdspan_mapping(const mapping& __mapping, _Slices... __slices)
+++	{
+++	  if constexpr (sizeof...(_Slices) == 0)
+++	    return submdspan_mapping_result{__mapping, 0};
+++	  else
+++	    {
+++	      auto __offset = __mdspan::__suboffset(__mapping, __slices...);
+++	      auto __sub_exts = __mdspan::__subextents(__mapping.extents(), __slices...);
+++	      auto __sub_strides
+++		= __mdspan::__substrides<decltype(__sub_exts)>(__mapping, __slices...);
+++	      return submdspan_mapping_result{
+++		layout_stride::mapping(__sub_exts, __sub_strides), __offset};
+++	    }
+++	}
+++#endif
+++
+=== 1f3493581aa6db769b6c0516dfae73efeccb02e6 ee797739606ce9b8cf6ebb0236977861e49aa0d1 libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -8,7 +8,7 @@
+ +  it = v.insert_range(v.begin()+3, Range(a+3, a+6));
+ +  VERIFY( it == v.begin()+3 );
+ -  v.insert_range(v.begin()+1, Range(a+4, a+9));
+--  v.insert_range(v.begin()+1, Range(a+1, a+4));
++-  v.insert_range(v.begin()+1, Range(a+1, a+3));
+ +  it = v.insert_range(v.begin()+1, Range(a+4, a+9));
+ +  VERIFY( it == v.begin()+1 );
+ +  it = v.insert_range(v.begin()+1, Range(a+1, a+4));
+=== 1f3493581aa6db769b6c0516dfae73efeccb02e6 ee797739606ce9b8cf6ebb0236977861e49aa0d1 libstdc++-v3/testsuite/23_containers/vector/modifiers/insert/insert_range.cc ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -8,7 +8,7 @@
+ +  it = v.insert_range(v.begin()+3, Range(a+3, a+6));
+ +  VERIFY( it == v.begin()+3 );
+ -  v.insert_range(v.begin()+1, Range(a+4, a+9));
+--  v.insert_range(v.begin()+1, Range(a+1, a+4));
++-  v.insert_range(v.begin()+1, Range(a+1, a+3));
+ +  it = v.insert_range(v.begin()+1, Range(a+4, a+9));
+ +  VERIFY( it == v.begin()+1 );
+ +  it = v.insert_range(v.begin()+1, Range(a+1, a+4));
+=== 0d79db4191d7bec376d31804f357b8db7708c8c1 11de186f02445023bb7d6e9e001087a6e07fc0b2 libstdc++-v3/include/std/flat_set ===
+--- upstream changed lines
++++ Tizen changed lines
+@@ -1,9 +1,7 @@
+ -      template<typename... _Args>
+--	_GLIBCXX26_CONSTEXPR
+ -	pair<iterator, bool>
+ -	_M_try_emplace(optional<const_iterator> __hint)
+ -	{ return _M_try_emplace(__hint, value_type()); }
+-+      _GLIBCXX26_CONSTEXPR
+ +      pair<iterator, bool>
+ +      _M_try_emplace(optional<const_iterator> __hint)
+ +      { return _M_try_emplace(__hint, value_type()); }
+=== 80342769f28e2e2f1cbd20c8dae05fe98da28cfa local adaptation libstdc++-v3/include/std/mdspan ===
+--- no upstream commit
++++ Tizen changed lines
+@@ -0,0 +1,33 @@
+++
+++    template<typename _IndexType, typename _OIndexTypeRef>
+++      constexpr _IndexType
+++      __index_type_cast(_OIndexTypeRef&& __other)
+++      {
+++	// _GLIBCXX_RESOLVE_LIB_DEFECTS
+++	// 4020. extents::index-cast weirdness
+++	using _OIndexType = std::remove_cvref_t<_OIndexTypeRef>;
+++	if constexpr (std::is_integral_v<_OIndexType>)
+++	  {
+++	    constexpr _IndexType __index_type_max
+++	      = __gnu_cxx::__int_traits<_IndexType>::__max;
+++	    constexpr _OIndexType __oindex_type_max
+++	      = __gnu_cxx::__int_traits<_OIndexType>::__max;
+++
+++	    if constexpr (__index_type_max < __oindex_type_max)
+++	      __glibcxx_assert(cmp_less_equal(__other, __index_type_max));
+++
+++	    if constexpr (std::is_signed_v<_OIndexType>)
+++	      __glibcxx_assert(__other >= 0);
+++	    return static_cast<_IndexType>(__other);
+++	  }
+++	else
+++	  {
+++	    // _GLIBCXX_RESOLVE_LIB_DEFECTS
+++	    // 4314. Missing move in mdspan layout mapping::operator()
+++	    auto __ret = static_cast<_IndexType>(std::forward<_OIndexTypeRef>(__other));
+++	    if constexpr (std::is_signed_v<_IndexType>)
+++	      __glibcxx_assert(__ret >= 0);
+++	    return __ret;
+++	  }
+++      }
+++
+=== b734d4ddaf286864f60b2b6b1d31d0f4ddcb9cf7 local adaptation libstdc++-v3/include/bits/stl_algo.h ===
+--- no upstream commit
++++ Tizen changed lines
+@@ -0,0 +1,2 @@
++-					 _DistanceType(__buf.requested_size()),
+++					 _DistanceType(__buf._M_requested_size()),

@@ -1,0 +1,41 @@
+From 4589cb17b0089189aca67b3c437e93b26a78943d Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Wed, 15 Jul 2026 09:49:00 -0400
+Subject: [PATCH 57/59] libstdc++: Simplify nullary
+ _Flat_set_impl::_M_try_emplace overload
+
+Remove the unused template parameter pack _Args (which always gets
+deduced to an empty pack).
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_set (_Flat_set_impl::_M_try_emplace):
+	Turn nullary overload into a non-template.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit 11de186f02445023bb7d6e9e001087a6e07fc0b2)
+---
+ libstdc++-v3/include/std/flat_set | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/libstdc++-v3/include/std/flat_set b/libstdc++-v3/include/std/flat_set
+index c48340d79..7efbd7da5 100644
+--- a/libstdc++-v3/include/std/flat_set
++++ b/libstdc++-v3/include/std/flat_set
+@@ -409,10 +409,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  return {__it, true};
+ 	}
+ 
+-      template<typename... _Args>
+-	pair<iterator, bool>
+-	_M_try_emplace(optional<const_iterator> __hint)
+-	{ return _M_try_emplace(__hint, value_type()); }
++      pair<iterator, bool>
++      _M_try_emplace(optional<const_iterator> __hint)
++      { return _M_try_emplace(__hint, value_type()); }
+ 
+       template<typename... _Args>
+ 	requires is_constructible_v<value_type, _Args...>
+-- 
+2.43.0
+

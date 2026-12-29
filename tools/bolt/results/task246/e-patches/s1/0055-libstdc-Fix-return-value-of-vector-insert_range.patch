@@ -1,0 +1,140 @@
+From ad1cba09bda0f7cd65b25ed2619efee931a21710 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Fri, 31 Jan 2025 15:53:10 -0500
+Subject: [PATCH 55/59] libstdc++: Fix return value of vector::insert_range
+
+In some cases we're wrongly returning an iterator to (one past) the last
+element inserted instead of to the first element inserted.
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/stl_bvector.h (vector<bool>::insert_range):
+	Consistently return an iterator pointing to the first element
+	inserted.
+	* include/bits/vector.tcc (vector::insert_range): Likewise.
+	* testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc:
+	Verify insert_range return values.
+	* testsuite/23_containers/vector/modifiers/insert/insert_range.cc:
+	Likewise.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit ee797739606ce9b8cf6ebb0236977861e49aa0d1)
+---
+ libstdc++-v3/include/bits/stl_bvector.h        |  8 ++++----
+ libstdc++-v3/include/bits/vector.tcc           |  3 ++-
+ .../bool/modifiers/insert/insert_range.cc      | 18 ++++++++++++------
+ .../vector/modifiers/insert/insert_range.cc    | 18 ++++++++++++------
+ 4 files changed, 30 insertions(+), 17 deletions(-)
+
+diff --git a/libstdc++-v3/include/bits/stl_bvector.h b/libstdc++-v3/include/bits/stl_bvector.h
+index d10fa9e6a..1135e6645 100644
+--- a/libstdc++-v3/include/bits/stl_bvector.h
++++ b/libstdc++-v3/include/bits/stl_bvector.h
+@@ -1313,9 +1313,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 		      std::copy_backward(__pos._M_const_cast(), end(),
+ 					 this->_M_impl._M_finish
+ 					   + difference_type(__n));
+-		      auto __i = ranges::copy(__rg, __pos._M_const_cast()).out;
++		      ranges::copy(__rg, __pos._M_const_cast());
+ 		      this->_M_impl._M_finish += difference_type(__n);
+-		      return __i;
++		      return __pos._M_const_cast();
+ 		    }
+ 		  else
+ 		    {
+@@ -1327,9 +1327,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 		      iterator __i = _M_copy_aligned(__begin,
+ 						     __pos._M_const_cast(),
+ 						     __start);
+-		      __i = ranges::copy(__rg, __i).out;
++		      iterator __j = ranges::copy(__rg, __i).out;
+ 		      iterator __finish = std::copy(__pos._M_const_cast(),
+-						    __end, __i);
++						    __end, __j);
+ 		      this->_M_deallocate();
+ 		      this->_M_impl._M_end_of_storage = __q + _S_nword(__len);
+ 		      this->_M_impl._M_start = __start;
+diff --git a/libstdc++-v3/include/bits/vector.tcc b/libstdc++-v3/include/bits/vector.tcc
+index c53c37589..f4b5400cf 100644
+--- a/libstdc++-v3/include/bits/vector.tcc
++++ b/libstdc++-v3/include/bits/vector.tcc
+@@ -984,8 +984,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       {
+ 	if (__pos == cend())
+ 	  {
++	    const auto __ins_idx = size();
+ 	    append_range(std::forward<_Rg>(__rg));
+-	    return end();
++	    return begin() + __ins_idx;
+ 	  }
+ 
+ 	if constexpr (ranges::forward_range<_Rg>)
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc b/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc
+index 82b67cdb8..ce13941ce 100644
+--- a/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/insert_range.cc
+@@ -35,16 +35,22 @@ do_test()
+   VERIFY( eq(v, a) );
+   v.clear();
+   v.shrink_to_fit();
+-  v.insert_range(v.begin(), Range(a, a+3));
+-  v.insert_range(v.end(), Range(a+6, a+9));
+-  v.insert_range(v.begin()+3, Range(a+3, a+6));
++  auto it = v.insert_range(v.begin(), Range(a, a+3));
++  VERIFY( it == v.begin() );
++  it = v.insert_range(v.end(), Range(a+6, a+9));
++  VERIFY( it == v.begin()+3 );
++  it = v.insert_range(v.begin()+3, Range(a+3, a+6));
++  VERIFY( it == v.begin()+3 );
+   VERIFY( eq(v, a) );
+   v.resize(3);
+-  v.insert_range(v.begin()+1, Range(a+4, a+9));
+-  v.insert_range(v.begin()+1, Range(a+1, a+3));
++  it = v.insert_range(v.begin()+1, Range(a+4, a+9));
++  VERIFY( it == v.begin()+1 );
++  it = v.insert_range(v.begin()+1, Range(a+1, a+4));
++  VERIFY( it == v.begin()+1 );
+   v.resize(9);
+   VERIFY( eq(v, a) );
+-  v.insert_range(v.begin(), Range(a, a));
++  it = v.insert_range(v.begin(), Range(a, a));
++  VERIFY( it == v.begin() );
+   VERIFY( eq(v, a) );
+ }
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/modifiers/insert/insert_range.cc b/libstdc++-v3/testsuite/23_containers/vector/modifiers/insert/insert_range.cc
+index 4cfab10eb..bd6f2319a 100644
+--- a/libstdc++-v3/testsuite/23_containers/vector/modifiers/insert/insert_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/vector/modifiers/insert/insert_range.cc
+@@ -39,16 +39,22 @@ do_test()
+   VERIFY( eq(v, a) );
+   v.clear();
+   v.shrink_to_fit();
+-  v.insert_range(v.begin(), Range(a, a+3));
+-  v.insert_range(v.end(), Range(a+6, a+9));
+-  v.insert_range(v.begin()+3, Range(a+3, a+6));
++  auto it = v.insert_range(v.begin(), Range(a, a+3));
++  VERIFY( it == v.begin() );
++  it = v.insert_range(v.end(), Range(a+6, a+9));
++  VERIFY( it == v.begin()+3 );
++  it = v.insert_range(v.begin()+3, Range(a+3, a+6));
++  VERIFY( it == v.begin()+3 );
+   VERIFY( eq(v, a) );
+   v.resize(3);
+-  v.insert_range(v.begin()+1, Range(a+4, a+9));
+-  v.insert_range(v.begin()+1, Range(a+1, a+3));
++  it = v.insert_range(v.begin()+1, Range(a+4, a+9));
++  VERIFY( it == v.begin()+1 );
++  it = v.insert_range(v.begin()+1, Range(a+1, a+4));
++  VERIFY( it == v.begin()+1 );
+   v.resize(9);
+   VERIFY( eq(v, a) );
+-  v.insert_range(v.begin() + 6, Range(a, a));
++  it = v.insert_range(v.begin() + 6, Range(a, a));
++  VERIFY( it == v.begin() + 6 );
+   VERIFY( eq(v, a) );
+ }
+ 
+-- 
+2.43.0
+

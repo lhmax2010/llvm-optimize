@@ -1,0 +1,46 @@
+From 2233060f16de4410fec1cc4e64502f954a9811f0 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Fri, 18 Apr 2025 16:43:08 +0200
+Subject: [PATCH 08/59] libstdc++: Increase timeouts for format and flat_maps
+ tests
+
+Test for format parse format string and compile time,
+flat_maps ones test all functionality in single test file.
+
+libstdc++-v3/ChangeLog:
+
+	* testsuite/23_containers/flat_map/1.cc: Add dg-timeout-factor 2.
+	* testsuite/23_containers/flat_multimap/1.cc: Likewise.
+	* testsuite/std/format/ranges/map.cc: Likewise.
+	* testsuite/std/format/ranges/sequence.cc: Likewise.
+	* testsuite/std/format/ranges/string.cc: Likewise.
+
+(cherry picked from commit 45cd8a836fbe310401b714ab676697b0772caf93)
+---
+ libstdc++-v3/testsuite/23_containers/flat_map/1.cc      | 1 +
+ libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index d9d88c4df..4fd33f616 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -1,4 +1,5 @@
+ // { dg-do run { target c++23 } }
++// { dg-timeout-factor 2 }
+ 
+ #include <flat_map>
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+index ff180bf1b..ea0d4b41e 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+@@ -1,4 +1,5 @@
+ // { dg-do run { target c++23 } }
++// { dg-timeout-factor 2 }
+ 
+ #include <flat_map>
+ #include <deque>
+-- 
+2.43.0
+

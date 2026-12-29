@@ -1,0 +1,29 @@
+From 070dbf86f1fdbfab013e8418ed0f1638c4af9b8f Mon Sep 17 00:00:00 2001
+From: Dongkyun Son <dongkyun.s@samsung.com>
+Date: Fri, 25 Dec 2026 17:48:36 +0900
+Subject: [PATCH 59/59] libstdc++: Adjust remaining
+ _Temporary_buffer::requested_size caller
+
+Adaptation (not a cherry-pick): follow-up to c9a6c1b5a76 (PR119496 rename
+of requested_size to _M_requested_size). One call in std::stable_partition's
+buffered path was not covered by that commit's hunks in this base.
+---
+ libstdc++-v3/include/bits/stl_algo.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libstdc++-v3/include/bits/stl_algo.h b/libstdc++-v3/include/bits/stl_algo.h
+index 5ea4c7785..bd32f21d4 100644
+--- a/libstdc++-v3/include/bits/stl_algo.h
++++ b/libstdc++-v3/include/bits/stl_algo.h
+@@ -1541,7 +1541,7 @@ _GLIBCXX_END_INLINE_ABI_NAMESPACE(_V2)
+ 	__buf(__first, std::distance(__first, __last));
+       return
+ 	std::__stable_partition_adaptive(__first, __last, __pred,
+-					 _DistanceType(__buf.requested_size()),
++					 _DistanceType(__buf._M_requested_size()),
+ 					 __buf.begin(),
+ 					 _DistanceType(__buf.size()));
+     }
+-- 
+2.43.0
+

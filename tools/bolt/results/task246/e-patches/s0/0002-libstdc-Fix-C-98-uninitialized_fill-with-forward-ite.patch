@@ -1,0 +1,82 @@
+From aab9044afd3578e3ed151917c64343a3689ada2d Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 06:09:53 -0800
+Subject: [PATCH 2/5] libstdc++: Fix C++98 uninitialized_fill with forward
+ iterators
+
+Problem: C++98 rejects uninitialized_fill for narrow character types
+and general forward iterators, including with memory as the only public
+library header.
+
+Root cause: The __uninitialized_fill<true> fallback calls
+__do_uninit_copy with the fill value as the output iterator. GCC 14
+also declares generic __niter_base in stl_algobase.h, so this branch
+needs the dependency that was removed by the partial refactor.
+
+Reproducer: 120931.cc compiles uninitialized_fill with an unsigned char
+forward iterator and includes memory before the testsuite header.
+
+Fix: Select __do_uninit_fill and restore the GCC 14 dependency in C++98.
+Use the two-pointer constructor supplied by the GCC 14 test harness.
+
+Upstream: PR120931. Adaptation (not a cherry-pick) for the include
+dependency and the test harness constructor in this branch. The
+fallback change uses the original upstream fix.
+
+(cherry picked from commit bc3ec8684f7111a06fde433bbe57caa385b178af)
+
+Verification: Compile the regression in GNU++98 with ordinary and
+debug headers against the original and corrected trees.
+---
+ libstdc++-v3/include/bits/stl_uninitialized.h    |  4 +++-
+ .../uninitialized_fill/120931.cc                 | 16 ++++++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+ create mode 100644 libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_fill/120931.cc
+
+diff --git a/libstdc++-v3/include/bits/stl_uninitialized.h b/libstdc++-v3/include/bits/stl_uninitialized.h
+index 219026113..38cc81749 100644
+--- a/libstdc++-v3/include/bits/stl_uninitialized.h
++++ b/libstdc++-v3/include/bits/stl_uninitialized.h
+@@ -61,6 +61,8 @@
+ # include <bits/ptr_traits.h>      // to_address
+ # include <bits/stl_pair.h>        // pair
+ # include <bits/stl_algobase.h>    // fill, fill_n
++#else
++# include <bits/stl_algobase.h>    // generic __niter_base
+ #endif
+ 
+ #include <bits/cpp_type_traits.h> // __is_pointer
+@@ -351,7 +353,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 			  std::__niter_base(__last),
+ 			  __x);
+ 	  else
+-	    std::__do_uninit_copy(__first, __last, __x);
++	    std::__do_uninit_fill(__first, __last, __x);
+ 	}
+ 
+       // Overload for pointers.
+diff --git a/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_fill/120931.cc b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_fill/120931.cc
+new file mode 100644
+index 000000000..db74a0442
+--- /dev/null
++++ b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_fill/120931.cc
+@@ -0,0 +1,16 @@
++// { dg-options "-std=gnu++98" }
++// { dg-do compile { target c++98_only } }
++// std::deque<character types>::resize() method fails with -std=c++98
++
++#include <memory>
++#include <testsuite_iterators.h>
++
++void
++test_pr120931()
++{
++  using __gnu_test::test_container;
++  using __gnu_test::forward_iterator_wrapper;
++  unsigned char c[1];
++  test_container<unsigned char, forward_iterator_wrapper> f(c, c + 1);
++  std::uninitialized_fill(f.begin(), f.end(), 0);
++}
+-- 
+2.43.0
+

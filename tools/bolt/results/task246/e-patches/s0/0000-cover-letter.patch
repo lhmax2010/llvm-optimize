@@ -1,0 +1,46 @@
+From ad71fe4e52ee693e2569a8f0b75f469b347823f0 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 06:26:33 -0800
+Subject: [PATCH 0/5] Correctness fixes for the libstdc++ range backport
+
+Apply to 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4.
+
+Preserve equivalent-key groups on list assignment so lookup can recover
+all colliding duplicates. Restore the C++98 fill fallback from PR120931.
+Split the deque emplace helper from the range insertion helper.
+Normalize map deduction for const pairs and tuple-like ranges, including
+the existing deduction expectations. Preserve the including file's
+diagnostic state.
+
+Hao Lin (5):
+  libstdc++: Keep equivalent keys together on list assignment
+  libstdc++: Fix C++98 uninitialized_fill with forward iterators
+  libstdc++: Fix deque range insertion overload selection
+  libstdc++: Normalize key and value types in map deduction guides
+  libstdc++: Preserve the including file's pedantic diagnostics
+
+ libstdc++-v3/include/bits/deque.tcc           |  6 +-
+ libstdc++-v3/include/bits/hashtable.h         | 18 ++++--
+ libstdc++-v3/include/bits/ranges_base.h       | 13 +---
+ libstdc++-v3/include/bits/stl_deque.h         |  6 +-
+ libstdc++-v3/include/bits/stl_iterator.h      | 15 +++--
+ libstdc++-v3/include/bits/stl_uninitialized.h |  4 +-
+ .../uninitialized_fill/120931.cc              | 16 +++++
+ .../insert/insert_range_overloads.cc          | 23 +++++++
+ .../23_containers/map/cons/from_range.cc      | 16 ++---
+ .../map/cons/from_range_cvref.cc              | 24 +++++++
+ .../23_containers/multimap/cons/from_range.cc | 16 ++---
+ .../unordered_map/cons/from_range.cc          | 18 +++---
+ .../unordered_multimap/cons/from_range.cc     | 22 ++++---
+ .../modifiers/initializer-list-key-groups.cc  | 62 +++++++++++++++++++
+ .../testsuite/std/ranges/diagnostic-scope.cc  |  5 ++
+ 15 files changed, 206 insertions(+), 58 deletions(-)
+ create mode 100644 libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_fill/120931.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/map/cons/from_range_cvref.cc
+ create mode 100644 libstdc++-v3/testsuite/23_containers/unordered_multimap/modifiers/initializer-list-key-groups.cc
+ create mode 100644 libstdc++-v3/testsuite/std/ranges/diagnostic-scope.cc
+
+-- 
+2.43.0
+

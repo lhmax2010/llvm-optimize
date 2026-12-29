@@ -1,0 +1,37 @@
+From 21e8baebeaa3747346efabe242baff79be53b140 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Mon, 7 Jul 2025 11:32:48 +0100
+Subject: [PATCH 33/59] libstdc++: Use template keyword in __mapping_of alias
+ template
+
+This is needed to fix an error with Clang 19:
+
+include/c++/16.0.0/mdspan:512:30: error: use 'template' keyword to treat 'mapping' as a dependent template name
+ 512 |         is_same_v<typename _Layout::mapping<typename _Mapping::extents_type>,
+     |                                     ^
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/mdspan (__mapping_of): Add template keyword.
+
+(cherry picked from commit 9450fb705caca3df0f968e66768eec6e38458a9f)
+---
+ libstdc++-v3/include/std/mdspan | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index c72a64094..4a06fb2d3 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -509,7 +509,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+     template<typename _Layout, typename _Mapping>
+       concept __mapping_of =
+-	is_same_v<typename _Layout::mapping<typename _Mapping::extents_type>,
++	is_same_v<typename _Layout::template mapping<typename _Mapping::extents_type>,
+ 		  _Mapping>;
+ 
+     template<typename _Mapping>
+-- 
+2.43.0
+

@@ -1,0 +1,68 @@
+From ba9dd9f9dfec7dee769673c02fdbb9efa93797c1 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Tue, 19 May 2026 13:43:10 -0400
+Subject: [PATCH 15/59] libstdc++: Fix incorrect move in
+ flat_map::_M_try_emplace [PR125374]
+
+	PR libstdc++/125374
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_map (_Flat_map_impl::_M_try_emplace): Forward
+	instead of unconditionally moving __k when inserting it.
+	* testsuite/23_containers/flat_map/1.cc (test10): New test.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit 6d114645fa1c9831a109c8a8934685f49364818a)
+---
+ libstdc++-v3/include/std/flat_map                 |  2 +-
+ .../testsuite/23_containers/flat_map/1.cc         | 15 +++++++++++++++
+ 2 files changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/libstdc++-v3/include/std/flat_map b/libstdc++-v3/include/std/flat_map
+index e48c3eae0..9956738ea 100644
+--- a/libstdc++-v3/include/std/flat_map
++++ b/libstdc++-v3/include/std/flat_map
+@@ -482,7 +482,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	      return {iterator{this, __key_it}, false};
+ 
+ 	  auto __guard = _M_make_clear_guard();
+-	  __key_it = _M_cont.keys.insert(__key_it, std::move(__k));
++	  __key_it = _M_cont.keys.insert(__key_it, std::forward<_Key2>(__k));
+ 	  __value_it = _M_cont.values.begin() + (__key_it - _M_cont.keys.begin());
+ 	  _M_cont.values.emplace(__value_it, std::forward<_Args>(__args)...);
+ 	  __guard._M_disable();
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index 5bcda3464..50ff9b2b2 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -274,6 +274,20 @@ test09()
+   using value_type = std::pair<int, int>;
+ }
+ 
++void
++test10()
++{
++  // PR libstdc++/125374 - flat_map unconditionally moves from lvalue keys in
++  // _M_try_emplace
++  std::flat_map<std::string, int, std::less<>> m;
++  std::string k = "hello";
++  m[k] = 1;
++  VERIFY (k == "hello");
++  k = "world";
++  m.try_emplace(k, 2);
++  VERIFY (k == "world");
++}
++
+ int
+ main()
+ {
+@@ -289,4 +303,5 @@ main()
+   test07();
+   test08();
+   test09();
++  test10();
+ }
+-- 
+2.43.0
+

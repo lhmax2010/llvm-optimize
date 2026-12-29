@@ -1,0 +1,85 @@
+From 7853a0d51cea355071c4afefc5ddb90127845572 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Tue, 17 Dec 2024 17:38:43 +0000
+Subject: [PATCH 43/59] libstdc++: Fix std::deque::emplace calling wrong
+ _M_insert_aux [PR90389]
+
+We have several overloads of std::deque::_M_insert_aux, one of which is
+variadic and called by std::deque::emplace. With a suitable set of
+arguments to emplace, it's possible for one of the non-variadic
+_M_insert_aux overloads to be selected by overload resolution, making
+emplace ill-formed.
+
+Rename the variadic _M_insert_aux to _M_emplace_aux so that calls to
+emplace never select an _M_insert_aux overload. Also add an inline
+_M_insert_aux for the const lvalue overload that is called from
+insert(const_iterator, const value_type&).
+
+libstdc++-v3/ChangeLog:
+
+	PR libstdc++/90389
+	* include/bits/deque.tcc (_M_insert_aux): Rename variadic
+	overload to _M_emplace_aux.
+	* include/bits/stl_deque.h (_M_insert_aux): Define inline.
+	(_M_emplace_aux): Declare.
+	* testsuite/23_containers/deque/modifiers/emplace/90389.cc: New
+	test.
+
+(cherry picked from commit 5f44b1776e748a7528020557036740905a11b1df)
+---
+ .../deque/modifiers/emplace/90389.cc          | 43 +++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+ create mode 100644 libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc b/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+new file mode 100644
+index 000000000..b49324987
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+@@ -0,0 +1,43 @@
++// { dg-do run { target c++11 } }
++
++// Bug 90389 - std::deque::emplace tries to call wrong overload internally
++
++#include <deque>
++#include <testsuite_hooks.h>
++
++struct X
++{
++  X() = default;
++  X(void*, void*, std::size_t) { }
++};
++
++void
++test_pr90389()
++{
++  const int n = 3;
++  std::deque<X> d(n);
++  d.emplace(d.begin(), nullptr, nullptr, d.size());
++  VERIFY( d.size() == n+1 );
++}
++
++struct Y
++{
++  Y() = default;
++  Y(std::size_t, const Y&) { }
++};
++
++void
++test_pr118079()
++{
++  const int n = 3;
++  std::deque<Y> d(n);
++  const Y y{};
++  d.emplace(d.begin(), d.size(), y);
++  VERIFY( d.size() == n+1 );
++}
++
++int main()
++{
++  test_pr90389();
++  test_pr118079();
++}
+-- 
+2.43.0
+

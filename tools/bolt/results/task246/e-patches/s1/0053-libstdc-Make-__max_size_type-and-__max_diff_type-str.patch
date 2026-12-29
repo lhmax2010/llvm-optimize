@@ -1,0 +1,77 @@
+From 092894296ae775c98ebec0524b8dc8fc8521972f Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Tue, 10 Jun 2025 10:15:25 -0400
+Subject: [PATCH 53/59] libstdc++: Make __max_size_type and __max_diff_type
+ structural
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This patch makes these integer-class types structural types by
+public-izing their data members so that they could be used as NTTP
+types.  I don't think this is required by the standard, but it seems
+like a useful extension.
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/max_size_type.h (__max_size_type::_M_val): Make
+	public instead of private.
+	(__max_size_type::_M_msb): Likewise.
+	(__max_diff_type::_M_rep): Likewise.
+	* testsuite/std/ranges/iota/max_size_type.cc: Verify
+	__max_diff_type and __max_size_type are structural.
+
+Reviewed-by: Tomasz Kamiński <tkaminsk@redhat.com>
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit 1f402fe23b0d4cf024688a729f4c86c37144d54a)
+---
+ libstdc++-v3/include/bits/max_size_type.h               | 4 ++--
+ libstdc++-v3/testsuite/std/ranges/iota/max_size_type.cc | 7 +++++++
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/libstdc++-v3/include/bits/max_size_type.h b/libstdc++-v3/include/bits/max_size_type.h
+index a50f44ae3..267e77e37 100644
+--- a/libstdc++-v3/include/bits/max_size_type.h
++++ b/libstdc++-v3/include/bits/max_size_type.h
+@@ -424,10 +424,11 @@ namespace ranges
+       using __rep = unsigned long long;
+ #endif
+       static constexpr size_t _S_rep_bits = sizeof(__rep) * __CHAR_BIT__;
+-    private:
++
+       __rep _M_val = 0;
+       unsigned _M_msb:1 = 0;
+ 
++    private:
+       constexpr explicit
+       __max_size_type(__rep __val, int __msb) noexcept
+ 	: _M_val(__val), _M_msb(__msb)
+@@ -751,7 +752,6 @@ namespace ranges
+       { return !(__l < __r); }
+ #endif
+ 
+-    private:
+       __max_size_type _M_rep = 0;
+ 
+       friend class __max_size_type;
+diff --git a/libstdc++-v3/testsuite/std/ranges/iota/max_size_type.cc b/libstdc++-v3/testsuite/std/ranges/iota/max_size_type.cc
+index 8a565c67f..f5a2aba59 100644
+--- a/libstdc++-v3/testsuite/std/ranges/iota/max_size_type.cc
++++ b/libstdc++-v3/testsuite/std/ranges/iota/max_size_type.cc
+@@ -400,6 +400,13 @@ static_assert(max_diff_t(max_size_t(1)
+ 			 << (numeric_limits<max_size_t>::digits-1))
+ 	      == numeric_limits<max_diff_t>::min());
+ 
++// Verify that the types are structural types and can therefore be used
++// as NTTP types.
++template<max_size_t V> struct Su { static_assert(V*V == V+132); };
++template<max_diff_t V> struct Ss { static_assert(V*V == V+132); };
++template struct Su<12>;
++template struct Ss<12>;
++
+ int
+ main()
+ {
+-- 
+2.43.0
+
