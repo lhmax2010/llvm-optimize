@@ -1,6 +1,6 @@
 # 245 Chromium Clang 对标收尾
 
-当前阶段为bolt-D、queue、safe-E-chromium。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 E 门禁与基准、D、B/L3b 诊断、E6、Chromium 完整编译。A、C、D 的门禁失败作为诊断记录。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
+当前阶段为bolt-D、queue。L3b 已有 Chromium 单核对 G 1.0252、Tizen 177 对 L0 0.9756、Clang 129,980,760 B 的数据。 正在比较 B 与 E，E6 将采用比较后推荐的配置。 当前顺序为 E 门禁与基准、D、B/L3b 诊断、E6、Chromium 完整编译。A、C、D 的门禁失败作为诊断记录。 重启后 CPU 1–7 均为 performance，Linger=yes，启动前可用磁盘为 278,431,621,120 B。源码和运行日志确认 `hfsort+` 在当前版本映射到 `cdsort`。 Chromium 主目标结果待测。
 
 
 | 阶段 | 状态 | 原因 |
@@ -16,7 +16,7 @@
 | L3b | 1.0252 | 0.9756 | 0.9926 | 129980760 |
 | L6 | 待实测 | 待实测 | 待实测 | 待实测 |
 | B | 1.0351 | 1.0077 | 待实测 | 129981656 |
-| E | 待实测 | 待实测 | 待实测 | 129981688 |
+| E | 1.0368 | 待实测 | 待实测 | 129981688 |
 
 [BOLT 消融](243_bolt_ablation.md) · [E6 实验](244_e6_workload.md) · [Chromium 主目标结果](241_parity2.md)
 
