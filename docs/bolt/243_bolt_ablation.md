@@ -1,6 +1,6 @@
 # 243 BOLT 参数消融
 
-以 B 为主候选，逐项门禁与基准仍在进行。当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。
+配对测量选出 E。当前 LLVM 中 `hfsort+` 解析为 `cdsort`，因此 A 与 D 都是算法等价性对照。L3b 实际复用了 `PT_GNU_STACK` 表项，原 L3 的 RW 标记在 L3b 中缺失。
 
 A 将函数排序从 cdsort 改为 hfsort+。B 新增 icf=1。C 新增 use-gnu-stack。D 组合 A 和 B。E 使用 icf=safe。BOLT 重写须有至少 17 GiB 内存上限。每个变体须通过 stale、strip、两版 patchelf 的 PHDR、显式 RW PT_GNU_STACK，以及 70 个留出 TU 的逐字节比较。
  [排序与 GNU_STACK 实现](../../tools/bolt/results/task243/bolt-option-source.txt) · [程序头与实际警告](../../tools/bolt/results/task243/baseline-program-headers.txt)
@@ -26,6 +26,15 @@ bolt-C 诊断门禁失败，队列继续。C PT_GNU_STACK gate requires one non-
 ## B 与 E 的候选判定
 
 先测 B，再按相同规程测 E，Chromium 40 TU 单核与 Tizen 177 TU 均在同一轮内配对。E/B 的体积比和两个 CPU 比均须落在 0.99–1.01 内，才能自动推荐 E。其他情况交由维护者决定。E6 等待该决定。
+
+E/B 体积比 1.000000。B 折叠 39,069 个函数，E 折叠 37,414 个函数。
+
+| 语料 | B/L3（95% CI） | E/L3（95% CI） | E/B（95% CI） |
+| --- | --- | --- | --- |
+| chromium | 0.9937 [0.9928, 0.9948] | 0.9965 [0.9955, 0.9977] | 1.0023 [1.0014, 1.0030] |
+| tizen177 | 0.9952 [0.9938, 0.9966] | 0.9993 [0.9976, 1.0008] | 1.0032 [1.0015, 1.0048] |
+
+推荐 E。
 
 ## B 与 L3b 的布局、启动与同轮对比
 
