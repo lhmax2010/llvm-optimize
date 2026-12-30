@@ -16,11 +16,10 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | R | 6059 | 0 / 0 | 0 / 0 | 0 / 0 | 0 | 0 | 773 | 124 | 5 | 0 |
 | L1F | 6059 | 0 / 0 | 0 / 0 | 0 / 0 | 0 | 0 | 819 | 78 | 5 | 0 |
+| L2F | 6059 | 0 / 0 | 0 / 0 | 0 / 0 | 0 | 0 | 825 | 72 | 5 | 0 |
 
 readelf 对每棵树直接读取 libstdc++.so 的已定义可见 GLOBAL、WEAK、UNIQUE 符号，分别核对去版本名称、含 @ 或 @@ 的名称、类型、绑定、可见性、版本定义及父节点。完整差异见 h-comparison.json。对照使用实际构建的 R。发行版 ABI 历史基线另行比较。
 
 runtest 为 MISSING。已调用 make check-abi，规则允许忽略缺失的 runtest，所以单独记录命令状态。另按 abi.exp 的方法运行 extract_symvers 并编译 testsuite_abi_check 对照本树 x86_64 基线。DejaGnu 的完整 check-target-libstdc++-v3 和正式 .sum 比较为 UNVERIFIED。
 
 直接执行采用一致的第一层 E3 子集源码及第二层 E3 的 24_iterators、25_algorithms 和 std/ranges 附加路径、各树实际的 xg++、生成头和动态库。运行前用 ldd 确认探针加载新库。按测试路径对比，h-new-failures.tsv 逐项列出新增 FAIL。R 缺少较新的范围接口，基线 FAIL 不作为新增失败。各树本地仅保留 libstdc++.so、配置和日志、测试结果。完整多架构 Base / Unified QB 含 llvm 仍为 UNVERIFIED。
-
-L2F 真实构建尚未计入，状态为 UNVERIFIED。

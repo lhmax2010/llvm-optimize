@@ -1,5 +1,5 @@
 {
-  "heartbeat": "2026-12-30T09:08:17.680352+00:00",
+  "heartbeat": "2026-12-30T09:13:00.113226+00:00",
   "A1_A2": "PASS",
   "A3": "PARTIAL: exact S0 unavailable",
   "A4": "PARTIAL: private QB logs unavailable",
@@ -148,12 +148,18 @@
   },
   "246g2": {
     "heartbeat": "2026-12-30T08:50:34.489421+00:00",
-    "status": "v2 exported and verified on E3. Partial release suite compatibility. Full acceptance UNVERIFIED."
+    "status": "v2 exported and verified on E3. Partial release suite compatibility. Full acceptance UNVERIFIED.",
+    "report": "docs/bolt/246g2_backports.md",
+    "full_acceptance": "UNVERIFIED",
+    "patches": {
+      "l1": 29,
+      "l2": 77
+    }
   },
   "246h": {
-    "heartbeat": "2026-12-30T09:08:17.680352+00:00",
-    "status": "Record L1F native library, ABI and direct test comparison",
-    "free_bytes": 260524343296,
+    "heartbeat": "2026-12-30T09:13:00.113226+00:00",
+    "status": "Complete three native builds, compare versioned exports and record direct tests",
+    "free_bytes": 259871858688,
     "runtest": "MISSING",
     "steps": [
       "R prepare 2026-12-30T08:50:50Z",
@@ -179,7 +185,49 @@
       "L1F exit-0 2026-12-30T09:07:48Z",
       "L2F prepare 2026-12-30T09:07:52Z",
       "L2F configure 2026-12-30T09:07:57Z",
-      "L2F make 2026-12-30T09:07:59Z"
-    ]
+      "L2F make 2026-12-30T09:07:59Z",
+      "L2F built 2026-12-30T09:10:29Z",
+      "L2F abi 2026-12-30T09:10:29Z",
+      "L2F tested 2026-12-30T09:12:39Z",
+      "L2F exit-0 2026-12-30T09:12:39Z"
+    ],
+    "trees": {
+      "R": {
+        "tests": {
+          "FAIL": 124,
+          "PASS": 773,
+          "MISSING": 5
+        },
+        "new_failures": 0,
+        "direct_abi_exit": 0,
+        "export_names_added": 0,
+        "export_names_removed": 0
+      },
+      "L1F": {
+        "tests": {
+          "FAIL": 78,
+          "PASS": 819,
+          "MISSING": 5
+        },
+        "new_failures": 0,
+        "direct_abi_exit": 0,
+        "export_names_added": 0,
+        "export_names_removed": 0
+      },
+      "L2F": {
+        "tests": {
+          "FAIL": 72,
+          "PASS": 825,
+          "MISSING": 5
+        },
+        "new_failures": 0,
+        "direct_abi_exit": 0,
+        "export_names_added": 0,
+        "export_names_removed": 0
+      }
+    },
+    "full_testsuite": "UNVERIFIED",
+    "full_QB": "UNVERIFIED",
+    "report": "docs/bolt/246h_real_build_check.md"
   }
 }
