@@ -1,0 +1,63 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v2 00/29] libstdc++: Range container corrections for GCC 14.2
+
+Apply this series on 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4.
+The first five changes repair equivalent-key assignment, raw storage,
+deque emplacement, map deduction and diagnostic state. The deque range
+regression follows separately. The remaining changes address ownership
+on failure, empty and overlapping ranges, allocator construction,
+packed sizes, hash state and segmented storage.
+
+Compatibility and known limitations
+
+The C++17 and C++20 iterator guides now strip cv and reference
+qualifiers. Explicitly passing an allocator for the old pair type can
+make deduction fail. A reference mapped type now deduces a value. Code
+that expects later writes to alias the original object must specify
+its intended container type. Some GCC 15 tests require the old
+deduction result. Flat adaptors and the direct ranges algorithms
+are supplied by the second series. C++98 cannot include the C++11
+unordered or forward-list headers.
+
+The existing experimental networking acceptor close(error_code&)
+issue also affects the reference headers and is outside this series.
+The direct runs use a GCC 14.2 compiler and runtime with replacement
+headers. Upstream release test compatibility is partial.
+
+Patch order
+
+0001  libstdc++: Keep equivalent keys together on list assignment
+0002  libstdc++: Fix C++98 uninitialized_fill with forward iterators
+0003  libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+0004  libstdc++: Normalize key and value types in map deduction guides
+0005  libstdc++: Preserve the including file's pedantic diagnostics
+0006  libstdc++: Exercise both deque range insertion paths
+0007  libstdc++: Guard reused nodes during unique-key list assignment
+0008  libstdc++: Balance diagnostic state in hashtable.h
+0009  libstdc++: Limit container header requests to intended features
+0010  libstdc++: Allow constexpr vector construction from input ranges [PR119282]
+0011  libstdc++: Give vector range construction a single storage owner [PR120367]
+0012  libstdc++: Include the algorithm declarations in the priority queue test
+0013  libstdc++: Check vector<bool> lengths before rounding to words
+0014  libstdc++: Convert range distances for multi-key rehash [PR119358]
+0015  libstdc++: Forward bit-vector emplacement arguments
+0016  libstdc++: Return the first inserted vector element
+0017  libstdc++: Skip empty vector insertions [PR121313]
+0018  libstdc++: Keep overlapping append sources valid until copied
+0019  libstdc++: Restrict the pair optimization to map keys [PR117686]
+0020  libstdc++: Constrain range deduction for vector and deque
+0021  libstdc++: Skip empty deque range insertion [PR118035]
+0022  libstdc++: Destroy uninitialized arrays correctly in C++17 [PR120397]
+0023  libstdc++: Complete allocator-aware unordered constructors
+0024  libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]
+0025  libstdc++: Fix std::forward_list::assign assignable check [PR122661]
+0026  libstdc++: Initialize all members of hashtable local iterators
+0027  libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor
+0028  libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+0029  libstdc++: store the length after the store of the null character
+
+Remaining verification
+
+Run full Base and Unified QuickBuild jobs for x86_64, armv7l and
+aarch64, including llvm on all three architectures.
+Run the complete libstdc++ make check suite.

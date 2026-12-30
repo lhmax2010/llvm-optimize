@@ -1,0 +1,65 @@
+From 92fe8718fbe07e0d156ffd4174828ce0c18ea304 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Thu, 29 May 2025 10:12:23 -0400
+Subject: [PATCH v2 12/77] libstdc++: Compare keys and values separately in
+ flat_map::operator==
+
+Problem: Map equality performs unnecessary zipped comparisons.
+
+Root cause: The implementation compares pair proxies instead of the two sequences.
+
+Reproducer: 23_containers/flat_map/operations-12.cc
+
+Fix: Compare keys and values separately in flat_map::operator==. Update std/flat_map.
+
+Upstream: ad96f0344adfc847874b34b43f30371979ae9963
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+Instead of effectively doing a zipped comparison of the keys and values,
+compare them separately to leverage the underlying containers' optimized
+equality implementations.
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_map (_Flat_map_impl::operator==): Compare
+	keys and values separately.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit ad96f0344adfc847874b34b43f30371979ae9963)
+
+Upstream titles
+ad96f0344adfc847874b34b43f30371979ae9963 libstdc++: Compare keys and values separately in flat_map::operator==
+
+diff --git a/libstdc++-v3/include/std/flat_map b/libstdc++-v3/include/std/flat_map
+index cec7f36cf..4bd4963c2 100644
+--- a/libstdc++-v3/include/std/flat_map
++++ b/libstdc++-v3/include/std/flat_map
+@@ -873,7 +873,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       [[nodiscard]]
+       friend bool
+       operator==(const _Derived& __x, const _Derived& __y)
+-      { return std::equal(__x.begin(), __x.end(), __y.begin(), __y.end()); }
++      {
++	return __x._M_cont.keys == __y._M_cont.keys
++	  && __x._M_cont.values == __y._M_cont.values;
++      }
+ 
+       template<typename _Up = value_type>
+ 	[[nodiscard]]
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/operations-12.cc b/libstdc++-v3/testsuite/23_containers/flat_map/operations-12.cc
+new file mode 100644
+index 000000000..bf7791164
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/operations-12.cc
+@@ -0,0 +1,8 @@
++// { dg-do run { target c++23 } }
++
++#include <flat_map>
++int main()
++{
++  std::flat_map<int,int> a{{1,2}}, b{{1,3}};
++  return a == b || !(a == a);
++}

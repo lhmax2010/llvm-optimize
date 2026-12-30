@@ -1,0 +1,75 @@
+From ec41e66641af674e9394a414c5a69e3596032241 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:20 -0800
+Subject: [PATCH v2 05/29] libstdc++: Preserve the including file's pedantic
+ diagnostics
+
+Problem: Including ranges in C++20 or later suppresses later pedantic warnings in the including file.
+
+Root cause: The ranges_base.h adaptation adds a diagnostic push and ignore without a matching pop. The adjacent C++26 macro has no users.
+
+Reproducer: diagnostic-scope.cc expects a pedantic warning after including ranges.
+
+Fix: Remove the extra pragma block and unused macro, retaining the upstream feature-test guard. Mark only the two extension overloads and the strict-mode cast with __extension__.
+
+Upstream: Adaptation (not a cherry-pick), removing extraneous local changes relative to ae54d8cb51eb5cc1f5a3d319cc1840d2e9bfcbfc.
+
+Verification: Check that the expected pedantic diagnostic is emitted in C++20, C++23 and C++26.
+
+Upstream titles
+ae54d8cb51eb5cc1f5a3d319cc1840d2e9bfcbfc libstdc++: Define __cpp_lib_containers_ranges in appropriate headers [PR111055]
+
+diff --git a/libstdc++-v3/include/bits/ranges_base.h b/libstdc++-v3/include/bits/ranges_base.h
+index dda7925fd..0b2ed976a 100644
+--- a/libstdc++-v3/include/bits/ranges_base.h
++++ b/libstdc++-v3/include/bits/ranges_base.h
+@@ -43,15 +43,6 @@
+ # include <bits/utility.h> // for tuple_element_t
+ #endif
+ 
+-#pragma GCC diagnostic push
+-#pragma GCC diagnostic ignored "-Wpedantic" // __int128
+-
+-#if __glibcxx_algorithm_default_value_type // C++ >= 26
+-# define _GLIBCXX26_RANGE_ALGO_DEF_VAL_T(_I, _P) = projected_value_t<_I, _P>
+-#else
+-# define _GLIBCXX26_RANGE_ALGO_DEF_VAL_T(_I, _P)
+-#endif
+-
+ #ifdef __cpp_lib_concepts
+ namespace std _GLIBCXX_VISIBILITY(default)
+ {
+@@ -80,11 +71,11 @@ namespace ranges
+       { return static_cast<make_unsigned_t<_Tp>>(__t); }
+ 
+ #if defined __STRICT_ANSI__ && defined __SIZEOF_INT128__
+-    constexpr unsigned __int128
++    __extension__ constexpr unsigned __int128
+     __to_unsigned_like(__int128 __t) noexcept
+     { return __t; }
+ 
+-    constexpr unsigned __int128
++    __extension__ constexpr unsigned __int128
+     __to_unsigned_like(unsigned __int128 __t) noexcept
+     { return __t; }
+ #endif
+@@ -399,7 +390,7 @@ namespace ranges
+ #if defined __STRICT_ANSI__ && defined __SIZEOF_INT128__
+ 	  // For strict-ansi modes integral<__int128> is false
+ 	  else if constexpr (__detail::__is_int128<__size_type>)
+-	    return static_cast<__int128>(__size);
++	    return __extension__ static_cast<__int128>(__size);
+ #endif
+ 	  else // Must be one of __max_diff_type or __max_size_type.
+ 	    return __detail::__max_diff_type(__size);
+diff --git a/libstdc++-v3/testsuite/std/ranges/diagnostic-scope.cc b/libstdc++-v3/testsuite/std/ranges/diagnostic-scope.cc
+new file mode 100644
+index 000000000..4adaccaca
+--- /dev/null
++++ b/libstdc++-v3/testsuite/std/ranges/diagnostic-scope.cc
+@@ -0,0 +1,5 @@
++// { dg-do compile { target c++20 } }
++// { dg-options "-Wpedantic" }
++
++#include <ranges>
++int z[0]; // { dg-warning "zero-size array" }

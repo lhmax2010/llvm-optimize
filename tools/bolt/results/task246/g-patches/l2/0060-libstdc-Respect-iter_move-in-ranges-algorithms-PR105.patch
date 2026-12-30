@@ -1,0 +1,214 @@
+From 1213eb50c3891c7a3076b4d56ba1ade1bde54de7 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 27 Feb 2025 13:27:17 +0000
+Subject: [PATCH v2 60/77] libstdc++: Respect iter_move in ranges algorithms
+ [PR105609, PR120789]
+
+Problem: Moving zipped objects and uniquing a move-only flat_map can fail.
+
+Root cause: Moving a dereferenced proxy bypasses the iterator
+customization.
+
+Reproducer: The constrained move tests check ADL, 120789.cc checks unique.
+
+Fix: Use ranges::iter_move in both move directions and unique. Keep the
+existing GCC 14 loops.
+
+Upstream: 3866ca796d5281d33f25b4165badacf8f198c6d1,
+6f69a68998f601cdb86c65113eb1feddfa9da31a
+
+Verification: Compile and run the regression on both sides of this change.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Define the test iterators and call the empty-range cases so both run tests link at -O0.
+
+Upstream titles
+3866ca796d5281d33f25b4165badacf8f198c6d1 libstdc++: Fix ranges::move and ranges::move_backward to use iter_move [PR105609]
+6f69a68998f601cdb86c65113eb1feddfa9da31a libstdc++: Use ranges::iter_move in ranges::unique [PR120789]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index d33fea85b..122851fd7 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -1135,7 +1135,7 @@ namespace ranges
+ 	  if (!std::__invoke(__comp,
+ 			     std::__invoke(__proj, *__dest),
+ 			     std::__invoke(__proj, *__first)))
+-	    *++__dest = std::move(*__first);
++	    *++__dest = ranges::iter_move(__first);
+ 	return {++__dest, __first};
+       }
+ 
+diff --git a/libstdc++-v3/include/bits/ranges_algobase.h b/libstdc++-v3/include/bits/ranges_algobase.h
+index e26a73a27..4fbbe70fc 100644
+--- a/libstdc++-v3/include/bits/ranges_algobase.h
++++ b/libstdc++-v3/include/bits/ranges_algobase.h
+@@ -269,7 +269,7 @@ namespace ranges
+ 	  for (auto __n = __last - __first; __n > 0; --__n)
+ 	    {
+ 	      if constexpr (_IsMove)
+-		*__result = std::move(*__first);
++		*__result = ranges::iter_move(__first);
+ 	      else
+ 		*__result = *__first;
+ 	      ++__first;
+@@ -282,7 +282,7 @@ namespace ranges
+ 	  while (__first != __last)
+ 	    {
+ 	      if constexpr (_IsMove)
+-		*__result = std::move(*__first);
++		*__result = ranges::iter_move(__first);
+ 	      else
+ 		*__result = *__first;
+ 	      ++__first;
+@@ -409,7 +409,7 @@ namespace ranges
+ 	      --__tail;
+ 	      --__result;
+ 	      if constexpr (_IsMove)
+-		*__result = std::move(*__tail);
++		*__result = ranges::iter_move(__tail);
+ 	      else
+ 		*__result = *__tail;
+ 	    }
+@@ -425,7 +425,7 @@ namespace ranges
+ 	      --__tail;
+ 	      --__result;
+ 	      if constexpr (_IsMove)
+-		*__result = std::move(*__tail);
++		*__result = ranges::iter_move(__tail);
+ 	      else
+ 		*__result = *__tail;
+ 	    }
+diff --git a/libstdc++-v3/testsuite/25_algorithms/move/constrained.cc b/libstdc++-v3/testsuite/25_algorithms/move/constrained.cc
+index 096f3c6e5..e6ba90a7b 100644
+--- a/libstdc++-v3/testsuite/25_algorithms/move/constrained.cc
++++ b/libstdc++-v3/testsuite/25_algorithms/move/constrained.cc
+@@ -204,9 +204,40 @@ test05()
+   VERIFY( ranges::equal(v, (int[]){1,2,3,0}) );
+ }
+ 
++namespace pr105609
++{
++  struct I {
++    using value_type = int;
++    using difference_type = std::ptrdiff_t;
++    int* p = nullptr;
++    int operator*() const { return *p; }
++    I& operator++() { ++p; return *this; }
++    I operator++(int) { auto old = *this; ++*this; return old; }
++    I& operator--() { --p; return *this; }
++    I operator--(int) { auto old = *this; --*this; return old; }
++    bool operator==(I other) const { return p == other.p; }
++    friend int& iter_move(const I& i) { return *i.p; }
++  };
++}
++
++void
++test06(pr105609::I i)
++{
++  // PR libstdc++/105609
++  // ranges::move should use ranges::iter_move instead of std::move
++  struct O {
++    O(int&) { }
++    O(int&&) = delete;
++  };
++
++  O* o = nullptr;
++  std::ranges::move(i, i, o);
++}
++
+ int
+ main()
+ {
++  test06({});
+   test01();
+   test02();
+   static_assert(test03());
+diff --git a/libstdc++-v3/testsuite/25_algorithms/move_backward/constrained.cc b/libstdc++-v3/testsuite/25_algorithms/move_backward/constrained.cc
+index 3ad5d566e..f31ae9cf4 100644
+--- a/libstdc++-v3/testsuite/25_algorithms/move_backward/constrained.cc
++++ b/libstdc++-v3/testsuite/25_algorithms/move_backward/constrained.cc
+@@ -160,9 +160,40 @@ test03()
+   return ok;
+ }
+ 
++namespace pr105609
++{
++  struct I {
++    using value_type = int;
++    using difference_type = std::ptrdiff_t;
++    int* p = nullptr;
++    int operator*() const { return *p; }
++    I& operator++() { ++p; return *this; }
++    I operator++(int) { auto old = *this; ++*this; return old; }
++    I& operator--() { --p; return *this; }
++    I operator--(int) { auto old = *this; --*this; return old; }
++    bool operator==(I other) const { return p == other.p; }
++    friend int& iter_move(const I& i) { return *i.p; }
++  };
++}
++
++void
++test04(pr105609::I i)
++{
++  // PR libstdc++/105609
++  // ranges::move should use ranges::iter_move instead of std::move
++  struct O {
++    O(int&) { }
++    O(int&&) = delete;
++  };
++
++  O* o = nullptr;
++  std::ranges::move_backward(i, i, o);
++}
++
+ int
+ main()
+ {
++  test04({});
+   test01();
+   test02();
+   static_assert(test03());
+diff --git a/libstdc++-v3/testsuite/25_algorithms/unique/120789.cc b/libstdc++-v3/testsuite/25_algorithms/unique/120789.cc
+new file mode 100644
+index 000000000..24b107132
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/unique/120789.cc
+@@ -0,0 +1,36 @@
++// PR libstdc++/120789 - ranges::unique should use ranges::iter_move
++// { dg-do compile { target c++20 } }
++
++#include <algorithm>
++
++struct A
++{
++  bool operator==(const A&) const;
++};
++
++struct B
++{
++  B(B&&) = delete;
++  B& operator=(const A&) const;
++
++  operator A() const;
++  bool operator==(const B&) const;
++};
++
++struct I
++{
++  using value_type = A;
++  using difference_type = int;
++  B operator*() const;
++  I& operator++();
++  I operator++(int);
++  bool operator==(const I&) const;
++  friend A iter_move(const I&);
++};
++
++void
++test01()
++{
++  std::ranges::subrange<I, I> r;
++  auto [begin, end] = std::ranges::unique(r);
++}

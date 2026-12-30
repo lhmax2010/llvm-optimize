@@ -1,0 +1,95 @@
+From a3d8b80dcc0129efc268ef44f7431025347ce3ac Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Tue, 8 Jul 2025 10:24:27 +0200
+Subject: [PATCH v2 39/77] libstdc++: Set feature test macro for complete C++23
+ mdspan [PR107761].
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Feature detection misses the completed facility.
+
+Root cause: The final feature-test macro has not been enabled.
+
+Reproducer: 23_containers/mdspan/version.cc
+
+Fix: Set feature test macro for complete C++23 mdspan [PR107761]. Update bits/version.def, bits/version.h.
+
+Upstream: 7b3b315e4803e248a9083e99acf6ef3a2b21a6ee
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+	PR libstdc++/107761
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/version.def (mdspan): Set to 202207 and remove
+	no_stdname.
+	* include/bits/version.h: Regenerate.
+	* testsuite/23_containers/mdspan/version.cc: Test presence
+	of feature test macro.
+
+Reviewed-by: Tomasz Kamiński <tkaminsk@redhat.com>
+Signed-off-by: Luc Grosheintz <luc.grosheintz@gmail.com>
+(cherry picked from commit 7b3b315e4803e248a9083e99acf6ef3a2b21a6ee)
+
+Upstream titles
+7b3b315e4803e248a9083e99acf6ef3a2b21a6ee libstdc++: Set feature test macro for complete C++23 mdspan [PR107761].
+
+diff --git a/libstdc++-v3/include/bits/version.def b/libstdc++-v3/include/bits/version.def
+index 67fdac895..af126272d 100644
+--- a/libstdc++-v3/include/bits/version.def
++++ b/libstdc++-v3/include/bits/version.def
+@@ -980,6 +980,14 @@ ftms = {
+   };
+ };
+ 
++ftms = {
++  name = mdspan;
++  values = {
++    v = 202207;
++    cxxmin = 23;
++  };
++};
++
+ ftms = {
+   name = ssize;
+   values = {
+diff --git a/libstdc++-v3/include/bits/version.h b/libstdc++-v3/include/bits/version.h
+index 20a02df8a..84efba7f6 100644
+--- a/libstdc++-v3/include/bits/version.h
++++ b/libstdc++-v3/include/bits/version.h
+@@ -1098,6 +1098,16 @@
+ #endif /* !defined(__cpp_lib_span) && defined(__glibcxx_want_span) */
+ #undef __glibcxx_want_span
+ 
++#if !defined(__cpp_lib_mdspan)
++# if (__cplusplus >= 202100L)
++#  define __glibcxx_mdspan 202207L
++#  if defined(__glibcxx_want_all) || defined(__glibcxx_want_mdspan)
++#   define __cpp_lib_mdspan 202207L
++#  endif
++# endif
++#endif /* !defined(__cpp_lib_mdspan) && defined(__glibcxx_want_mdspan) */
++#undef __glibcxx_want_mdspan
++
+ #if !defined(__cpp_lib_ssize)
+ # if (__cplusplus >= 202002L)
+ #  define __glibcxx_ssize 201902L
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/version.cc b/libstdc++-v3/testsuite/23_containers/mdspan/version.cc
+new file mode 100644
+index 000000000..106ee4010
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/version.cc
+@@ -0,0 +1,9 @@
++// { dg-do compile { target c++23 } }
++#include <mdspan>
++
++#ifndef __cpp_lib_mdspan
++#error "Feature test macro __cpp_lib_mdspan is missing for <mdspan>"
++#if __cpp_lib_mdspan < 202207
++#error "Feature test macro __cpp_lib_mdspan has the wrong value"
++#endif
++#endif

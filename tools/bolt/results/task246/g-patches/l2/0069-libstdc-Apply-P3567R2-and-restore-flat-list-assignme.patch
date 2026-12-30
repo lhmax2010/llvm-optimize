@@ -1,0 +1,871 @@
+From fca8440f99f128d56b98f6e46386103daac07ab1 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Thu, 28 May 2026 10:39:29 -0400
+Subject: [PATCH v2 69/77] libstdc++: Apply P3567R2 and restore flat list
+ assignment
+
+Problem: Sorted insertion is unavailable, throwing component moves or swaps
+can violate invariants and list assignment can create an unnecessary
+temporary.
+
+Root cause: The original flat adaptors assume nonthrowing swap and hide the
+base assignment overload.
+
+Reproducer: The four container tests exercise throwing components, sorted
+insertion and assignment.
+
+Fix: Guard both sides of moves and swaps, expose list assignment, update
+swap order and add sorted insertion. Publish 202511L for C++23 without the
+separate constexpr extension.
+
+Upstream: 6d39e1b4e860ab2b98375857635a5176f6d224cc,
+9e64aa0ab2302ba16b9884957929609cd2742c55,
+3297bc3a2440a71f02723ee87eec9b2232991ea5
+
+Verification: Compile and run the regression on both sides of this change.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+6d39e1b4e860ab2b98375857635a5176f6d224cc libstdc++: Implement P3567R2 flat_meow fixes
+9e64aa0ab2302ba16b9884957929609cd2742c55 libstdc++: Fix availability of flat_meow::operator=(initializer_list)
+3297bc3a2440a71f02723ee87eec9b2232991ea5 libstdc++: Adjust flat_set::swap swapping order
+
+diff --git a/libstdc++-v3/include/bits/version.def b/libstdc++-v3/include/bits/version.def
+index af126272d..29a7319b8 100644
+--- a/libstdc++-v3/include/bits/version.def
++++ b/libstdc++-v3/include/bits/version.def
+@@ -1630,16 +1630,21 @@ ftms = {
+ 
+ ftms = {
+   name = flat_map;
++  // 202207 P0429R9 A Standard flat_map
++  // 202511 P3567R2 flat_meow Fixes
+   values = {
+-    v = 202207;
++    v = 202511; // P3567R2 applied as DR for C++23
+     cxxmin = 23;
+   };
+ };
+ 
+ ftms = {
+   name = flat_set;
++  // 202207 P1222R4 A Standard flat_set
++  //        LWG3751 Missing feature macro for flat_set
++  // 202511 P3567R2 flat_meow Fixes
+   values = {
+-    v = 202207;
++    v = 202511; // P3567R2 applied as DR for C++23
+     cxxmin = 23;
+   };
+ };
+diff --git a/libstdc++-v3/include/bits/version.h b/libstdc++-v3/include/bits/version.h
+index 84efba7f6..bc0c09a24 100644
+--- a/libstdc++-v3/include/bits/version.h
++++ b/libstdc++-v3/include/bits/version.h
+@@ -1825,9 +1825,9 @@
+ 
+ #if !defined(__cpp_lib_flat_map)
+ # if (__cplusplus >= 202100L)
+-#  define __glibcxx_flat_map 202207L
++#  define __glibcxx_flat_map 202511L
+ #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_flat_map)
+-#   define __cpp_lib_flat_map 202207L
++#   define __cpp_lib_flat_map 202511L
+ #  endif
+ # endif
+ #endif /* !defined(__cpp_lib_flat_map) && defined(__glibcxx_want_flat_map) */
+@@ -1835,9 +1835,9 @@
+ 
+ #if !defined(__cpp_lib_flat_set)
+ # if (__cplusplus >= 202100L)
+-#  define __glibcxx_flat_set 202207L
++#  define __glibcxx_flat_set 202511L
+ #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_flat_set)
+-#   define __cpp_lib_flat_set 202207L
++#   define __cpp_lib_flat_set 202511L
+ #  endif
+ # endif
+ #endif /* !defined(__cpp_lib_flat_set) && defined(__glibcxx_want_flat_set) */
+diff --git a/libstdc++-v3/include/std/flat_map b/libstdc++-v3/include/std/flat_map
+index 23b1782d0..e0e076fce 100644
+--- a/libstdc++-v3/include/std/flat_map
++++ b/libstdc++-v3/include/std/flat_map
+@@ -73,9 +73,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       static_assert(is_same_v<_Key, typename _KeyContainer::value_type>);
+       static_assert(is_same_v<_Tp, typename _MappedContainer::value_type>);
+ 
+-      static_assert(is_nothrow_swappable_v<_KeyContainer>);
+-      static_assert(is_nothrow_swappable_v<_MappedContainer>);
+-
+       using _Derived = __conditional_t<_Multi,
+ 				       flat_multimap<_Key, _Tp, _Compare,
+ 						     _KeyContainer, _MappedContainer>,
+@@ -360,6 +357,36 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	: _Flat_map_impl(__s, __il.begin(), __il.end(), __comp, __a)
+ 	{ }
+ 
++      _Flat_map_impl(const _Flat_map_impl&) = default;
++      _Flat_map_impl& operator=(const _Flat_map_impl&) = default;
++
++      _Flat_map_impl(_Flat_map_impl&& __other)
++      noexcept(is_nothrow_move_constructible_v<containers>
++	       && is_nothrow_move_constructible_v<key_compare>)
++#if __cpp_exceptions
++      try
++#endif
++      : _M_cont(std::move(__other._M_cont)), _M_comp(std::move(__other._M_comp))
++      { __other.clear(); }
++#if __cpp_exceptions
++      catch (...)
++      { __other.clear(); }
++#endif
++
++      _Flat_map_impl&
++      operator=(_Flat_map_impl&& __other)
++      noexcept(is_nothrow_move_assignable_v<containers>
++	       && is_nothrow_move_assignable_v<key_compare>)
++      {
++	auto __guard = _M_make_clear_guard();
++	auto __guard_other = _ClearGuard{__other._M_cont};
++	_M_cont = std::move(__other._M_cont);
++	_M_comp = std::move(__other._M_comp);
++	__guard._M_disable();
++	// __guard_other._M_disable is deliberately not called.
++	return *this;
++      }
++
+       _Derived&
+       operator=(initializer_list<value_type> __il)
+       {
+@@ -588,6 +615,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	insert_range(_Rg&& __rg)
+ 	{ _M_insert(ranges::begin(__rg), ranges::end(__rg)); }
+ 
++      template<__detail::__container_compatible_range<value_type> _Rg>
++	void
++	insert_range(__sorted_t, _Rg&& __rg)
++	{ _M_insert(ranges::begin(__rg), ranges::end(__rg), true); }
++
+       void
+       insert(initializer_list<value_type> __il)
+       { insert(__il.begin(), __il.end()); }
+@@ -662,11 +694,18 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       }
+ 
+       void
+-      swap(_Derived& __y) noexcept
++      swap(_Derived& __y)
++      noexcept(is_nothrow_swappable_v<key_container_type>
++	       && is_nothrow_swappable_v<mapped_container_type>
++	       && is_nothrow_swappable_v<key_compare>)
+       {
+-	ranges::swap(_M_comp, __y._M_comp);
++	auto __guard = _M_make_clear_guard();
++	auto __guard_y = _ClearGuard{__y._M_cont};
+ 	ranges::swap(_M_cont.keys, __y._M_cont.keys);
+ 	ranges::swap(_M_cont.values, __y._M_cont.values);
++	ranges::swap(_M_comp, __y._M_comp);
++	__guard._M_disable();
++	__guard_y._M_disable();
+       }
+ 
+       void
+@@ -883,7 +922,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	}
+ 
+       friend void
+-      swap(_Derived& __x, _Derived& __y) noexcept
++      swap(_Derived& __x, _Derived& __y) noexcept(noexcept(__x.swap(__y)))
+       { return __x.swap(__y); }
+ 
+       template<typename _Predicate>
+@@ -1122,6 +1161,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       // constructors
+       using _Impl::_Impl;
++      using _Impl::operator=;
+ 
+       // iterators
+       using _Impl::begin;
+@@ -1455,6 +1495,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       // constructors
+       using _Impl::_Impl;
++      using _Impl::operator=;
+ 
+       // iterators
+       using _Impl::begin;
+diff --git a/libstdc++-v3/include/std/flat_set b/libstdc++-v3/include/std/flat_set
+index 7efbd7da5..09908b0bf 100644
+--- a/libstdc++-v3/include/std/flat_set
++++ b/libstdc++-v3/include/std/flat_set
+@@ -71,7 +71,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+     class _Flat_set_impl
+     {
+       static_assert(is_same_v<_Key, typename _KeyContainer::value_type>);
+-      static_assert(is_nothrow_swappable_v<_KeyContainer>);
+ 
+       using _Derived = __conditional_t<_Multi,
+ 				       flat_multiset<_Key, _Compare, _KeyContainer>,
+@@ -292,6 +291,36 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	: _Flat_set_impl(__s, __il.begin(), __il.end(), __comp, __a)
+ 	{ }
+ 
++      _Flat_set_impl(const _Flat_set_impl&) = default;
++      _Flat_set_impl& operator=(const _Flat_set_impl&) = default;
++
++      _Flat_set_impl(_Flat_set_impl&& __other)
++      noexcept(is_nothrow_move_constructible_v<container_type>
++	       && is_nothrow_move_constructible_v<key_compare>)
++#if __cpp_exceptions
++      try
++#endif
++      : _M_cont(std::move(__other._M_cont)), _M_comp(std::move(__other._M_comp))
++      { __other.clear(); }
++#if __cpp_exceptions
++      catch (...)
++      { __other.clear(); }
++#endif
++
++      _Flat_set_impl&
++      operator=(_Flat_set_impl&& __other)
++      noexcept(is_nothrow_move_assignable_v<container_type>
++	       && is_nothrow_move_assignable_v<key_compare>)
++      {
++	auto __guard = _M_make_clear_guard();
++	auto __guard_other = _ClearGuard{__other._M_cont};
++	_M_cont = std::move(__other._M_cont);
++	_M_comp = std::move(__other._M_comp);
++	__guard._M_disable();
++	// __guard_other._M_disable is deliberately not called.
++	return *this;
++      }
++
+       _Derived&
+       operator=(initializer_list<value_type> __il)
+       {
+@@ -483,9 +512,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  __guard._M_disable();
+ 	}
+ 
+-      template<__detail::__container_compatible_range<value_type> _Rg>
++      template<typename _Rg>
+ 	void
+-	insert_range(_Rg&& __rg)
++	_M_insert_range(_Rg&& __rg, bool __is_sorted = false)
+ 	{
+ 	  auto __guard = _M_make_clear_guard();
+ 	  typename container_type::iterator __it;
+@@ -503,13 +532,26 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 		_M_cont.emplace_back(*__first);
+ 	      __it = _M_cont.begin() + __n;
+ 	    }
+-	  std::sort(__it, _M_cont.end(), _M_comp);
++	  if (__is_sorted)
++	    _GLIBCXX_DEBUG_ASSERT(ranges::is_sorted(__it, _M_cont.end(), _M_comp));
++	  else
++	    std::sort(__it, _M_cont.end(), _M_comp);
+ 	  std::inplace_merge(_M_cont.begin(), __it, _M_cont.end(), _M_comp);
+ 	  if constexpr (!_Multi)
+ 	    _M_unique();
+ 	  __guard._M_disable();
+ 	}
+ 
++    template<__detail::__container_compatible_range<value_type> _Rg>
++      void
++      insert_range(_Rg&& __rg)
++      { _M_insert_range(std::forward<_Rg>(__rg)); }
++
++    template<__detail::__container_compatible_range<value_type> _Rg>
++      void
++      insert_range(__sorted_t, _Rg&& __rg)
++      { _M_insert_range(std::forward<_Rg>(__rg), true); }
++
+       void
+       insert(initializer_list<value_type> __il)
+       { insert(__il.begin(), __il.end()); }
+@@ -561,11 +603,16 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       { return _M_cont.erase(__first, __last); }
+ 
+       void
+-      swap(_Derived& __x) noexcept
++      swap(_Derived& __y)
++      noexcept(is_nothrow_swappable_v<container_type>
++	       && is_nothrow_swappable_v<key_compare>)
+       {
+-	using std::swap;
+-	swap(_M_cont, __x._M_cont);
+-	swap(_M_comp, __x._M_comp);
++	auto __guard = _M_make_clear_guard();
++	auto __guard_y = _ClearGuard{__y._M_cont};
++	ranges::swap(_M_cont, __y._M_cont);
++	ranges::swap(_M_comp, __y._M_comp);
++	__guard._M_disable();
++	__guard_y._M_disable();
+       }
+ 
+       void
+@@ -740,7 +787,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	}
+ 
+       friend void
+-      swap(_Derived& __x, _Derived& __y) noexcept
++      swap(_Derived& __x, _Derived& __y) noexcept(noexcept(__x.swap(__y)))
+       { return __x.swap(__y); }
+ 
+       template<typename _Predicate>
+@@ -820,6 +867,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       // constructors
+       using _Impl::_Impl;
++      using _Impl::operator=;
+ 
+       // iterators
+       using _Impl::begin;
+@@ -967,6 +1015,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       // constructors
+       using _Impl::_Impl;
++      using _Impl::operator=;
+ 
+       // iterators
+       using _Impl::begin;
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index 50ff9b2b2..90ec24aa3 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -3,12 +3,13 @@
+ 
+ #include <flat_map>
+ 
+-#if __cpp_lib_flat_map != 202207L
++#if __cpp_lib_flat_map != 202511L
+ # error "Feature-test macro __cpp_lib_flat_map has wrong value in <flat_map>"
+ #endif
+ 
+ #include <deque>
+ #include <ranges>
++#include <stdexcept>
+ #include <vector>
+ #include <testsuite_allocator.h>
+ #include <testsuite_hooks.h>
+@@ -288,6 +289,115 @@ test10()
+   VERIFY (k == "world");
+ }
+ 
++template<typename T>
++struct throwing_vector : std::vector<T>
++{
++  static inline bool throw_on_move = false;
++
++  throwing_vector() = default;
++  throwing_vector(const throwing_vector&) = default;
++  throwing_vector& operator=(const throwing_vector&) = default;
++
++  throwing_vector(throwing_vector&& other)
++  : std::vector<T>(std::move(other))
++  {
++    if (throw_on_move)
++      throw std::runtime_error("move ctor");
++  }
++
++  throwing_vector&
++  operator=(throwing_vector&& other)
++  {
++    static_cast<std::vector<T>&>(*this) = std::move(other);
++    if (throw_on_move)
++      throw std::runtime_error("move assign");
++    return *this;
++  }
++};
++
++template<template<typename> class KC, template<typename> class MC>
++void
++test11()
++{
++#if __cpp_exceptions
++  using flat_map = std::flat_map<int, int, std::less<int>, KC<int>, MC<int>>;
++
++  auto is_really_empty = [](const flat_map& m) {
++    return m.empty() && m.keys().empty() && m.values().empty();
++  };
++  throwing_vector<int>::throw_on_move = true;
++
++  // Verify invariant preservation upon throwing move construction.
++  flat_map source;
++  source.insert({{1, 100}, {2, 200}});
++  try
++    {
++      flat_map target(std::move(source));
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++    }
++
++  // Verify invariant preservation upon throwing move assignment.
++  source.clear();
++  source.insert({{1, 100}, {2, 200}});
++  flat_map target;
++  target.insert({{3, 300}, {4, 400}});
++  try
++    {
++      target = std::move(source);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++      VERIFY( is_really_empty(target) );
++    }
++
++  // Verify invariant preservation upon throwing swap.
++  source.clear();
++  source.insert({{1, 100}, {2, 200}});
++  target.clear();
++  target.insert({{3, 300}, {4, 400}});
++  try
++    {
++      source.swap(target);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++      VERIFY( is_really_empty(target) );
++    }
++#endif
++}
++
++void
++test12()
++{
++  // Verify usability of flat_map::insert_range(sorted_unique_t, Rg&&).
++  std::flat_map<int, int> m = {{2, 200}};
++  std::pair<int, int> s[] = {{1, 100}, {3, 300}};
++  m.insert_range(std::sorted_unique, s);
++  VERIFY( std::ranges::equal(m.keys(), (int[]){1, 2, 3}) );
++  VERIFY( std::ranges::equal(m.values(), (int[]){100, 200, 300}) );
++}
++
++void
++test13()
++{
++  // Verify usability of flat_map::operator=(initializer_list).
++  throwing_vector<int>::throw_on_move = true;
++  std::flat_map<int, int, std::less<int>, throwing_vector<int>> s;
++  std::initializer_list<std::pair<int, int>> il = {{2, 1}, {3, 2}, {1, 3}};
++  s = il;
++  VERIFY( std::ranges::equal(s.keys(), (int[]){1, 2, 3}) );
++  VERIFY( std::ranges::equal(s.values(), (int[]){3, 1, 2}) );
++}
++
++
+ int
+ main()
+ {
+@@ -304,4 +414,8 @@ main()
+   test08();
+   test09();
+   test10();
++  test11<std::vector, throwing_vector>();
++  test11<throwing_vector, std::vector>();
++  test12();
++  test13();
+ }
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+index f143f3acd..431cf31da 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+@@ -243,6 +243,115 @@ test09()
+   using value_type = std::pair<int, int>;
+ }
+ 
++template<typename T>
++struct throwing_vector : std::vector<T>
++{
++  static inline bool throw_on_move = false;
++
++  throwing_vector() = default;
++  throwing_vector(const throwing_vector&) = default;
++  throwing_vector& operator=(const throwing_vector&) = default;
++
++  throwing_vector(throwing_vector&& other)
++  : std::vector<T>(std::move(other))
++  {
++    if (throw_on_move)
++      throw std::runtime_error("move ctor");
++  }
++
++  throwing_vector&
++  operator=(throwing_vector&& other)
++  {
++    static_cast<std::vector<T>&>(*this) = std::move(other);
++    if (throw_on_move)
++      throw std::runtime_error("move assign");
++    return *this;
++  }
++};
++
++template<template<typename> class KC, template<typename> class MC>
++void
++test10()
++{
++#if __cpp_exceptions
++  using flat_multimap = std::flat_multimap<int, int, std::less<int>, KC<int>, MC<int>>;
++
++  auto is_really_empty = [](const flat_multimap& m) {
++    return m.empty() && m.keys().empty() && m.values().empty();
++  };
++  throwing_vector<int>::throw_on_move = true;
++
++  // Verify invariant preservation upon throwing move construction.
++  flat_multimap source;
++  source.insert({{1, 100}, {2, 200}});
++  try
++    {
++      flat_multimap target(std::move(source));
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++    }
++
++  // Verify invariant preservation upon throwing move assignment.
++  source.clear();
++  source.insert({{1, 100}, {2, 200}});
++  flat_multimap target;
++  target.insert({{3, 300}, {4, 400}});
++  try
++    {
++      target = std::move(source);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++      VERIFY( is_really_empty(target) );
++    }
++
++  // Verify invariant preservation upon throwing swap.
++  source.clear();
++  source.insert({{1, 100}, {2, 200}});
++  target.clear();
++  target.insert({{3, 300}, {4, 400}});
++  try
++    {
++      source.swap(target);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( is_really_empty(source) );
++      VERIFY( is_really_empty(target) );
++    }
++#endif
++}
++
++void
++test11()
++{
++  // Verify usability of flat_multimap::insert_range(sorted_equivalent_t, Rg&&).
++  std::flat_multimap<int, int> m = {{2, 200}};;
++  std::pair<int, int> s[] = {{1, 100}, {3, 300}};
++  m.insert_range(std::sorted_equivalent, s);
++  VERIFY( std::ranges::equal(m.keys(), (int[]){1, 2, 3}) );
++  VERIFY( std::ranges::equal(m.values(), (int[]){100, 200, 300}) );
++}
++
++void
++test12()
++{
++  // Verify usability of flat_multimap::operator=(initializer_list).
++  throwing_vector<int>::throw_on_move = true;
++  std::flat_multimap<int, int, std::less<int>, throwing_vector<int>> s;
++  std::initializer_list<std::pair<int, int>> il = {{2, 1}, {3, 2}, {1, 3}};
++  s = il;
++  VERIFY( std::ranges::equal(s.keys(), (int[]){1, 2, 3}) );
++  VERIFY( std::ranges::equal(s.values(), (int[]){3, 1, 2}) );
++}
++
++
+ int
+ main()
+ {
+@@ -257,4 +366,8 @@ main()
+   test06();
+   test07();
+   test09();
++  test10<std::vector, throwing_vector>();
++  test10<throwing_vector, std::vector>();
++  test11();
++  test12();
+ }
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multiset/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multiset/1.cc
+index 63855e070..10d67d0af 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multiset/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multiset/1.cc
+@@ -3,6 +3,7 @@
+ #include <flat_set>
+ #include <deque>
+ #include <ranges>
++#include <stdexcept>
+ #include <vector>
+ #include <testsuite_allocator.h>
+ #include <testsuite_hooks.h>
+@@ -245,6 +246,108 @@ test09()
+   VERIFY( std::ranges::equal(s, (int[]){2,2,4}) );
+ }
+ 
++template<typename T>
++struct throwing_vector : std::vector<T>
++{
++  static inline bool throw_on_move = false;
++
++  using std::vector<T>::operator=;
++  throwing_vector() = default;
++  throwing_vector(const throwing_vector&) = default;
++  throwing_vector& operator=(const throwing_vector&) = default;
++
++  throwing_vector(throwing_vector&& other)
++  : std::vector<T>(std::move(other))
++  {
++    if (throw_on_move)
++      throw std::runtime_error("move ctor");
++  }
++
++  throwing_vector&
++  operator=(throwing_vector&& other)
++  {
++    static_cast<std::vector<T>&>(*this) = std::move(other);
++    if (throw_on_move)
++      throw std::runtime_error("move assign");
++    return *this;
++  }
++};
++
++void
++test10()
++{
++#if __cpp_exceptions
++  using flat_multiset = std::flat_multiset<int, std::less<int>, throwing_vector<int>>;
++
++  throwing_vector<int>::throw_on_move = true;
++
++  // Verify invariant preservation upon throwing move construction.
++  flat_multiset source = {1, 2};
++  try
++    {
++      flat_multiset target(std::move(source));
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++    }
++
++  // Verify invariant preservation upon throwing move assignment.
++  source.clear();
++  source.insert({1, 2});
++  flat_multiset target = {3, 4};
++  try
++    {
++      target = std::move(source);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++      VERIFY( target.empty() );
++    }
++
++  // Verify invariant preservation upon throwing swap.
++  source.clear();
++  source.insert({1, 2});
++  target.clear();
++  target.insert({3, 4});
++  try
++    {
++      source.swap(target);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++      VERIFY( target.empty() );
++    }
++#endif
++}
++
++void
++test11()
++{
++  // Verify usability of flat_multiset::insert_range(sorted_equivalent_t, Rg&&).
++  std::flat_multiset<int> m = {2};
++  int s[] = {1, 3};
++  m.insert_range(std::sorted_equivalent, s);
++  VERIFY( std::ranges::equal(m, (int[]){1, 2, 3}) );
++}
++
++void
++test12()
++{
++  // Verify usability of flat_multiset::operator=(initializer_list).
++  throwing_vector<int>::throw_on_move = true;
++  std::flat_multiset<int, std::less<int>, throwing_vector<int>> s;
++  std::initializer_list<int> il = {2, 3, 1};
++  s = il;
++  VERIFY( std::ranges::equal(s, (int[]){1, 2, 3}) );
++}
++
++
+ int
+ main()
+ {
+@@ -258,4 +361,7 @@ main()
+   test07();
+   test08();
+   test09();
++  test10();
++  test11();
++  test12();
+ }
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_set/1.cc b/libstdc++-v3/testsuite/23_containers/flat_set/1.cc
+index b1d9002ca..1bf5b1bf0 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_set/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_set/1.cc
+@@ -2,12 +2,13 @@
+ 
+ #include <flat_set>
+ 
+-#if __cpp_lib_flat_set != 202207L
++#if __cpp_lib_flat_set != 202511L
+ # error "Feature-test macro __cpp_lib_flat_set has wrong value in <flat_set>"
+ #endif
+ 
+ #include <deque>
+ #include <ranges>
++#include <stdexcept>
+ #include <vector>
+ #include <testsuite_allocator.h>
+ #include <testsuite_hooks.h>
+@@ -258,6 +259,108 @@ test09()
+   VERIFY( std::ranges::equal(s, (int[]){2,4}) );
+ }
+ 
++template<typename T>
++struct throwing_vector : std::vector<T>
++{
++  static inline bool throw_on_move = false;
++
++  using std::vector<T>::operator=;
++  throwing_vector() = default;
++  throwing_vector(const throwing_vector&) = default;
++  throwing_vector& operator=(const throwing_vector&) = default;
++
++  throwing_vector(throwing_vector&& other)
++  : std::vector<T>(std::move(other))
++  {
++    if (throw_on_move)
++      throw std::runtime_error("move ctor");
++  }
++
++  throwing_vector&
++  operator=(throwing_vector&& other)
++  {
++    static_cast<std::vector<T>&>(*this) = std::move(other);
++    if (throw_on_move)
++      throw std::runtime_error("move assign");
++    return *this;
++  }
++};
++
++void
++test10()
++{
++#if __cpp_exceptions
++  using flat_set = std::flat_set<int, std::less<int>, throwing_vector<int>>;
++
++  throwing_vector<int>::throw_on_move = true;
++
++  // Verify invariant preservation upon throwing move construction.
++  flat_set source = {1, 2};
++  try
++    {
++      flat_set target(std::move(source));
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++    }
++
++  // Verify invariant preservation upon throwing move assignment.
++  source.clear();
++  source.insert({1, 2});
++  flat_set target = {3, 4};
++  try
++    {
++      target = std::move(source);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++      VERIFY( target.empty() );
++    }
++
++  // Verify invariant preservation upon throwing swap.
++  source.clear();
++  source.insert({1, 2});
++  target.clear();
++  target.insert({3, 4});
++  try
++    {
++      source.swap(target);
++      VERIFY( false );
++    }
++  catch (const std::runtime_error&)
++    {
++      VERIFY( source.empty() );
++      VERIFY( target.empty() );
++    }
++#endif
++}
++
++void
++test11()
++{
++  // Verify usability of flat_set::insert_range(sorted_unique_t, Rg&&).
++  std::flat_set<int> m = {2};
++  int s[] = {1, 3};
++  m.insert_range(std::sorted_unique, s);
++  VERIFY( std::ranges::equal(m, (int[]){1, 2, 3}) );
++}
++
++void
++test12()
++{
++  // Verify usability of flat_set::operator=(initializer_list).
++  throwing_vector<int>::throw_on_move = true;
++  std::flat_set<int, std::less<int>, throwing_vector<int>> s;
++  std::initializer_list<int> il = {2, 3, 1};
++  s = il;
++  VERIFY( std::ranges::equal(s, (int[]){1, 2, 3}) );
++}
++
++
+ int
+ main()
+ {
+@@ -271,4 +374,7 @@ main()
+   test07();
+   test08();
+   test09();
++  test10();
++  test11();
++  test12();
+ }

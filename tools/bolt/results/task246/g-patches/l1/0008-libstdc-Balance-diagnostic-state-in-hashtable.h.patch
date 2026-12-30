@@ -1,0 +1,48 @@
+From 52ac06c3a42a12188f14c264b9a9b7096845da12 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:21 -0800
+Subject: [PATCH v2 08/29] libstdc++: Balance diagnostic state in hashtable.h
+
+Problem: Including unordered_set re-enables a diagnostic disabled by its
+caller.
+
+Root cause: The insertion refactor left an unmatched pop immediately before
+erase.
+
+Reproducer: diagnostic-scope.cc disables deprecated declarations before
+including unordered_set.
+
+Fix: Remove the unmatched pop.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile the scoped diagnostic test in C++17 with deprecations
+treated as errors.
+
+diff --git a/libstdc++-v3/include/bits/hashtable.h b/libstdc++-v3/include/bits/hashtable.h
+index 3db8ba646..e5c119ea2 100644
+--- a/libstdc++-v3/include/bits/hashtable.h
++++ b/libstdc++-v3/include/bits/hashtable.h
+@@ -1083,7 +1083,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  else
+ 	    return _M_emplace_multi(__hint, std::forward<_Pair>(__v));
+ 	}
+-#pragma GCC diagnostic pop
+ 
+       // Erase
+       iterator
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc
+new file mode 100644
+index 000000000..a8a29b525
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc
+@@ -0,0 +1,9 @@
++// { dg-do run { target c++17 } }
++// { dg-options "-Werror=deprecated-declarations" }
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
++#include <unordered_set>
++[[deprecated]] void retired() {}
++int main(){ retired(); }
++#pragma GCC diagnostic pop

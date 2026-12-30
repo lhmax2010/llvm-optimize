@@ -1,0 +1,76 @@
+From 324aa5acc2a0690f949d8359dd40987445084b24 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 12 Dec 2024 20:42:19 +0000
+Subject: [PATCH v2 26/29] libstdc++: Initialize all members of hashtable local
+ iterators
+
+Problem: Copying a singular local iterator reads an indeterminate bucket.
+
+Root cause: Both cache policies omit member initialization.
+
+Reproducer: local-default.cc copies singular iterators for two hash
+policies.
+
+Fix: Initialize both indices and keep the sentinel for unconstructed
+storage.
+
+Upstream: f1309dbc7c2
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+f1309dbc7c281dc9fd70db8ec6e8cb804b2089fc libstdc++: Initialize all members of hashtable local iterators
+
+diff --git a/libstdc++-v3/include/bits/hashtable_policy.h b/libstdc++-v3/include/bits/hashtable_policy.h
+index 7128d1034..b1c7ff102 100644
+--- a/libstdc++-v3/include/bits/hashtable_policy.h
++++ b/libstdc++-v3/include/bits/hashtable_policy.h
+@@ -1162,8 +1162,8 @@ namespace __detail
+ 	  }
+       }
+ 
+-      std::size_t _M_bucket;
+-      std::size_t _M_bucket_count;
++      std::size_t _M_bucket = 0;
++      std::size_t _M_bucket_count = 0;
+ 
+     public:
+       std::size_t
+@@ -1221,7 +1221,7 @@ namespace __detail
+ 					     _Hash, _RangeHash, _Unused, false>;
+       using __node_iter_base = _Node_iterator_base<_Value, false>;
+ 
+-      _Local_iterator_base() : _M_bucket_count(-1) { }
++      _Local_iterator_base() = default;
+ 
+       _Local_iterator_base(const __hash_code_base& __base,
+ 			   _Hash_node<_Value, false>* __p,
+@@ -1269,8 +1269,8 @@ namespace __detail
+ 	  }
+       }
+ 
+-      std::size_t _M_bucket;
+-      std::size_t _M_bucket_count;
++      std::size_t _M_bucket = 0;
++      std::size_t _M_bucket_count = -1;
+ 
+       void
+       _M_init(const __hash_code_base& __base)
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/local-default.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/local-default.cc
+new file mode 100644
+index 000000000..0ee70f4aa
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/local-default.cc
+@@ -0,0 +1,11 @@
++// { dg-do run { target c++11 } }
++
++#include <unordered_set>
++#include <string>
++template<class T> void check()
++{
++  typename std::unordered_set<T>::local_iterator a;
++  auto b = a;
++  a = b;
++}
++int main() { check<int>(); check<std::string>(); }

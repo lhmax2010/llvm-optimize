@@ -1,0 +1,126 @@
+From 3448feaa98b8de87a1d5aeee871df88cd958bd82 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:21 -0800
+Subject: [PATCH v2 09/29] libstdc++: Limit container header requests to
+ intended features
+
+Problem: Seven headers change unrelated macro visibility from C++11 on.
+
+Root cause: The ranges update requested allocator traits and an unsupported
+algorithm feature.
+
+Reproducer: range-macros.cc checks both the public macro and a residual
+request.
+
+Fix: Drop the extra requests and preserve the range feature macro.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/include/std/deque b/libstdc++-v3/include/std/deque
+index 5d59915a3..6687f6139 100644
+--- a/libstdc++-v3/include/std/deque
++++ b/libstdc++-v3/include/std/deque
+@@ -68,8 +68,6 @@
+ #include <bits/range_access.h>
+ #include <bits/deque.tcc>
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_nonmember_container_access
+diff --git a/libstdc++-v3/include/std/forward_list b/libstdc++-v3/include/std/forward_list
+index f3b90681d..e57460136 100644
+--- a/libstdc++-v3/include/std/forward_list
++++ b/libstdc++-v3/include/std/forward_list
+@@ -45,8 +45,6 @@
+ # include <debug/forward_list>
+ #endif
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_incomplete_container_elements
+diff --git a/libstdc++-v3/include/std/list b/libstdc++-v3/include/std/list
+index 37cc3c83f..0b8edc383 100644
+--- a/libstdc++-v3/include/std/list
++++ b/libstdc++-v3/include/std/list
+@@ -69,8 +69,6 @@
+ # include <debug/list>
+ #endif
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_incomplete_container_elements
+diff --git a/libstdc++-v3/include/std/map b/libstdc++-v3/include/std/map
+index dcb8605a5..7bdcf9428 100644
+--- a/libstdc++-v3/include/std/map
++++ b/libstdc++-v3/include/std/map
+@@ -69,7 +69,6 @@
+ # include <debug/map>
+ #endif
+ 
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_generic_associative_lookup
+diff --git a/libstdc++-v3/include/std/set b/libstdc++-v3/include/std/set
+index ce72f8147..2a8718291 100644
+--- a/libstdc++-v3/include/std/set
++++ b/libstdc++-v3/include/std/set
+@@ -69,7 +69,6 @@
+ # include <debug/set>
+ #endif
+ 
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_generic_associative_lookup
+diff --git a/libstdc++-v3/include/std/unordered_map b/libstdc++-v3/include/std/unordered_map
+index e9fb8f504..84ac476c4 100644
+--- a/libstdc++-v3/include/std/unordered_map
++++ b/libstdc++-v3/include/std/unordered_map
+@@ -46,7 +46,6 @@
+ # include <debug/unordered_map>
+ #endif
+ 
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_generic_unordered_lookup
+diff --git a/libstdc++-v3/include/std/unordered_set b/libstdc++-v3/include/std/unordered_set
+index 5fe82bd11..be0d5df4d 100644
+--- a/libstdc++-v3/include/std/unordered_set
++++ b/libstdc++-v3/include/std/unordered_set
+@@ -46,7 +46,6 @@
+ # include <debug/unordered_set>
+ #endif
+ 
+-#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+ #define __glibcxx_want_generic_unordered_lookup
+diff --git a/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc b/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc
+new file mode 100644
+index 000000000..0ab65c11c
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc
+@@ -0,0 +1,13 @@
++// { dg-do run { target c++11 } }
++
++#include <deque>
++#include <list>
++#include <forward_list>
++#include <map>
++#include <set>
++#include <unordered_map>
++#include <unordered_set>
++#if defined __cpp_lib_allocator_traits_is_always_equal || defined __glibcxx_want_algorithm_default_value_type
++#error unrelated feature
++#endif
++int main(){}

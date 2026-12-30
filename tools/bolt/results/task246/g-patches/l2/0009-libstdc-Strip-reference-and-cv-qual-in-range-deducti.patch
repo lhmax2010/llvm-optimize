@@ -1,0 +1,387 @@
+From 2becc596497ef55b99366dcf29b49d162ee91806 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Thu, 20 Mar 2025 09:02:03 +0100
+Subject: [PATCH v2 09/77] libstdc++: Strip reference and cv-qual in range
+ deduction guides for maps.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Range guides need cv-ref coverage.
+
+Root cause: The earlier deduction fix could not exercise flat adaptors before their introduction.
+
+Reproducer: 23_containers/flat_map/1.cc, 23_containers/flat_multimap/1.cc, 23_containers/map/cons/deduction.cc, 23_containers/multimap/cons/deduction.cc, 23_containers/unordered_map/cons/deduction.cc, 23_containers/unordered_multimap/cons/deduction.cc
+
+Fix: Strip reference and cv-qual in range deduction guides for maps.
+
+Upstream: 4794340cd257ece0d197f041812c34c5ac5d50a1
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+This implements part of LWG4223 that adjust the deduction guides for maps types
+(map, unordered_map, flat_map and non-unique equivalent) from "range"
+(std::from_range, iterator pair), such that referience and cv qualification are
+stripped from the element of the pair-like value_type.
+
+In combination with r15-8296-gd50171bc07006d, the LWG4223 is fully implemented now.
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/ranges_base.h (__detail::__range_key_type):
+	Replace remove_const_t with remove_cvref_t.
+	(__detail::__range_mapped_type): Apply remove_cvref_t.
+	* include/bits/stl_iterator.h: (__detail::__iter_key_t):
+	Replace remove_const_t with __remove_cvref_t.
+	(__detail::__iter_val_t): Apply __remove_cvref_t.
+	* testsuite/23_containers/flat_map/1.cc: New tests.
+	* testsuite/23_containers/flat_multimap/1.cc: New tests.
+	* testsuite/23_containers/map/cons/deduction.cc: New tests.
+	* testsuite/23_containers/map/cons/from_range.cc: New tests.
+	* testsuite/23_containers/multimap/cons/deduction.cc: New tests.
+	* testsuite/23_containers/multimap/cons/from_range.cc: New tests.
+	* testsuite/23_containers/unordered_map/cons/deduction.cc: New tests.
+	* testsuite/23_containers/unordered_map/cons/from_range.cc: New tests.
+	* testsuite/23_containers/unordered_multimap/cons/deduction.cc:
+	New tests.
+	* testsuite/23_containers/unordered_multimap/cons/from_range.cc:
+	New tests.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+Signed-off-by: Tomasz Kamiński <tkaminsk@redhat.com>
+(cherry picked from commit 4794340cd257ece0d197f041812c34c5ac5d50a1)
+
+Upstream titles
+4794340cd257ece0d197f041812c34c5ac5d50a1 libstdc++: Strip reference and cv-qual in range deduction guides for maps.
+
+Note: L1 patch 0004 implements the deduction changes. This patch
+retains the tests that require the flat containers.
+
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index 4fd33f616..a4e0d867c 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -56,16 +56,17 @@ test_deduction_guide()
+ 		   std::vector<long, __gnu_test::SimpleAllocator<long>>,
+ 		   std::vector<float, __gnu_test::SimpleAllocator<float>>>>);
+ 
+-  // LWG4223: deduces flat_map<long, float const>, which in turn instantiates
+-  // std::vector<cosnt float> that is ill-formed.
+-  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+-  // std::flat_map it5(r2.begin(), r2.begin());
+-  // std::flat_map fr5(std::from_range, r2);
+-
+-  // LWG4223: deduces flat_map<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::flat_map it6(r3.begin(), r3.begin());
+-  // std::flat_map fr6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
++  std::flat_map it5(r2.begin(), r2.begin());
++  static_assert(std::is_same_v<decltype(it5), std::flat_map<long, float>>);
++  std::flat_map fr5(std::from_range, r2);
++  static_assert(std::is_same_v<decltype(fr5), std::flat_map<long, float>>);
++
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::flat_map it6(r3.begin(), r3.begin());
++  static_assert(std::is_same_v<decltype(it6), std::flat_map<long, float>>);
++  std::flat_map fr6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(fr6), std::flat_map<long, float>>);
+ 
+   __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+   std::flat_map it7(r4.begin(), r4.begin());
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+index ea0d4b41e..1e7053528 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+@@ -54,16 +54,17 @@ test_deduction_guide()
+ 		   std::vector<long, __gnu_test::SimpleAllocator<long>>,
+ 		   std::vector<float, __gnu_test::SimpleAllocator<float>>>>);
+ 
+-  // LWG4223: deduces flat_multimap<long, float const>, which in turn instantiates
+-  // std::vector<cosnt float> that is ill-formed.
+-  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+-  // std::flat_multimap it5(r2.begin(), r2.begin());
+-  // std::flat_multimap fr5(std::from_range, r2);
+-
+-  // LWG4223: deduces flat_multimap<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::flat_multimap it6(r3.begin(), r3.begin());
+-  // std::flat_multimap fr6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
++  std::flat_multimap it5(r2.begin(), r2.begin());
++  static_assert(std::is_same_v<decltype(it5), std::flat_multimap<long, float>>);
++  std::flat_multimap fr5(std::from_range, r2);
++  static_assert(std::is_same_v<decltype(fr5), std::flat_multimap<long, float>>);
++
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::flat_multimap it6(r3.begin(), r3.begin());
++  static_assert(std::is_same_v<decltype(it6), std::flat_multimap<long, float>>);
++  std::flat_multimap fr6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(fr6), std::flat_multimap<long, float>>);
+ 
+   __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+   std::flat_multimap it7(r4.begin(), r4.begin());
+diff --git a/libstdc++-v3/testsuite/23_containers/map/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/map/cons/deduction.cc
+index f8e6e6e8b..864598879 100644
+--- a/libstdc++-v3/testsuite/23_containers/map/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/map/cons/deduction.cc
+@@ -258,3 +258,49 @@ test_p1518r2()
+   std::map s2(std::move(m), p);
+   check_type<Map>(s2);
+ }
++
++struct MyPred
++{
++  template<typename T, typename U>
++  bool operator()(T const&, U const&) const;
++};
++
++template<typename K, typename V>
++constexpr bool test_lwg4223()
++{
++  using KD = std::remove_cv_t<std::remove_reference_t<K>>;
++  using VD = std::remove_cv_t<std::remove_reference_t<V>>;
++  using Alloc = __gnu_test::SimpleAllocator<std::pair<const KD, VD>>;
++
++  std::initializer_list<std::pair<K, V>> il = {};
++  Alloc a;
++  MyPred p;
++
++  // The remove_cvref_t is not applied here.
++  // static_assert(std::is_same_v<
++  //   decltype(std::map(il)),
++  //   std::map<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::map(il.begin(), il.end())),
++    std::map<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::map(il.begin(), il.end(), p)),
++    std::map<KD, VD, MyPred>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::map(il.begin(), il.end(), a)),
++    std::map<KD, VD, std::less<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::map(il.begin(), il.end(), p, a)),
++    std::map<KD, VD, MyPred, Alloc>>);
++
++  return true;
++}
++
++static_assert(test_lwg4223<const int, const float>());
++static_assert(test_lwg4223<int&, float&>());
++static_assert(test_lwg4223<int&&, float&&>());
++static_assert(test_lwg4223<const int&, const float&>());
+diff --git a/libstdc++-v3/testsuite/23_containers/multimap/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/multimap/cons/deduction.cc
+index f0699e2ee..de5e6acb4 100644
+--- a/libstdc++-v3/testsuite/23_containers/multimap/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/multimap/cons/deduction.cc
+@@ -210,3 +210,49 @@ test_p1518r2()
+   std::multimap s2(std::move(m), p);
+   check_type<MMap>(s2);
+ }
++
++struct MyPred
++{
++  template<typename T, typename U>
++  bool operator()(T const&, U const&) const;
++};
++
++template<typename K, typename V>
++constexpr bool test_lwg4223()
++{
++  using KD = std::remove_cv_t<std::remove_reference_t<K>>;
++  using VD = std::remove_cv_t<std::remove_reference_t<V>>;
++  using Alloc = __gnu_test::SimpleAllocator<std::pair<const KD, VD>>;
++
++  std::initializer_list<std::pair<K, V>> il = {};
++  Alloc a;
++  MyPred p;
++
++  // The remove_cvref_t is not applied here.
++  // static_assert(std::is_same_v<
++  //   decltype(std::multimap(il)),
++  //   std::multimap<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::multimap(il.begin(), il.end())),
++    std::multimap<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::multimap(il.begin(), il.end(), p)),
++    std::multimap<KD, VD, MyPred>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::multimap(il.begin(), il.end(), a)),
++    std::multimap<KD, VD, std::less<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::multimap(il.begin(), il.end(), p, a)),
++    std::multimap<KD, VD, MyPred, Alloc>>);
++
++  return true;
++}
++
++static_assert(test_lwg4223<const int, const float>());
++static_assert(test_lwg4223<int&, float&>());
++static_assert(test_lwg4223<int&&, float&&>());
++static_assert(test_lwg4223<const int&, const float&>());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
+index fa182f586..26013da15 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
+@@ -190,3 +190,72 @@ test_p1518r2()
+   std::unordered_map s2(std::move(m), p);
+   check_type<UMap>(s2);
+ }
++
++struct MyHash
++{
++  template<typename T>
++  std::size_t operator()(T const&) const;
++};
++
++struct MyPred
++{
++  template<typename T, typename U>
++  bool operator()(T const&, U const&) const;
++};
++
++template<typename K, typename V>
++constexpr bool test_lwg4223()
++{
++  using KD = std::remove_cv_t<std::remove_reference_t<K>>;
++  using VD = std::remove_cv_t<std::remove_reference_t<V>>;
++  using Alloc = __gnu_test::SimpleAllocator<std::pair<const KD, VD>>;
++
++  std::initializer_list<std::pair<K, V>> il = {};
++  Alloc a;
++  MyHash h;
++  MyPred p;
++
++  // The remove_cvref_t is not applied here.
++  // static_assert(std::is_same_v<
++  //   decltype(std::unordered_map(il)),
++  //   std::unordered_map<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end())),
++    std::unordered_map<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0)),
++    std::unordered_map<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0, h)),
++    std::unordered_map<KD, VD, MyHash>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0, h, p)),
++    std::unordered_map<KD, VD, MyHash, MyPred>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), a)),
++    std::unordered_map<KD, VD, std::hash<KD>, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0, a)),
++    std::unordered_map<KD, VD, std::hash<KD>, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0, h, a)),
++    std::unordered_map<KD, VD, MyHash, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_map(il.begin(), il.end(), 0, h, p, a)),
++    std::unordered_map<KD, VD, MyHash, MyPred, Alloc>>);
++
++  return true;
++}
++
++static_assert(test_lwg4223<const int, const float>());
++static_assert(test_lwg4223<int&, float&>());
++static_assert(test_lwg4223<int&&, float&&>());
++static_assert(test_lwg4223<const int&, const float&>());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
+index 4de23fe3e..1db58a04a 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
+@@ -205,3 +205,72 @@ test_p1518r2()
+   std::unordered_multimap s2(std::move(m), p);
+   check_type<UMMap>(s2);
+ }
++
++struct MyHash
++{
++  template<typename T>
++  std::size_t operator()(T const&) const;
++};
++
++struct MyPred
++{
++  template<typename T, typename U>
++  bool operator()(T const&, U const&) const;
++};
++
++template<typename K, typename V>
++constexpr bool test_lwg4223()
++{
++  using KD = std::remove_cv_t<std::remove_reference_t<K>>;
++  using VD = std::remove_cv_t<std::remove_reference_t<V>>;
++  using Alloc = __gnu_test::SimpleAllocator<std::pair<const KD, VD>>;
++
++  std::initializer_list<std::pair<K, V>> il = {};
++  Alloc a;
++  MyHash h;
++  MyPred p;
++
++  // The remove_cvref_t is not applied here.
++  // static_assert(std::is_same_v<
++  //   decltype(std::unordered_multimap(il)),
++  //   std::unordered_multimap<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end())),
++    std::unordered_multimap<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0)),
++    std::unordered_multimap<KD, VD>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0, h)),
++    std::unordered_multimap<KD, VD, MyHash>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0, h, p)),
++    std::unordered_multimap<KD, VD, MyHash, MyPred>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), a)),
++    std::unordered_multimap<KD, VD, std::hash<KD>, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0, a)),
++    std::unordered_multimap<KD, VD, std::hash<KD>, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0, h, a)),
++    std::unordered_multimap<KD, VD, MyHash, std::equal_to<KD>, Alloc>>);
++
++  static_assert(std::is_same_v<
++    decltype(std::unordered_multimap(il.begin(), il.end(), 0, h, p, a)),
++    std::unordered_multimap<KD, VD, MyHash, MyPred, Alloc>>);
++
++  return true;
++}
++
++static_assert(test_lwg4223<const int, const float>());
++static_assert(test_lwg4223<int&, float&>());
++static_assert(test_lwg4223<int&&, float&&>());
++static_assert(test_lwg4223<const int&, const float&>());

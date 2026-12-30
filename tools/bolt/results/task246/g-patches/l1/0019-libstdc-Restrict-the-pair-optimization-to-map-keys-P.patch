@@ -1,0 +1,59 @@
+From 8abf9264f3251e5da7514636bb6929de772956f2 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Tue, 19 Nov 2024 23:38:19 +0000
+Subject: [PATCH v2 19/29] libstdc++: Restrict the pair optimization to map
+ keys [PR117686]
+
+Problem: Emplacing two arguments into a set of pairs is ill-formed.
+
+Root cause: The test for a map key also matches the whole key of a set.
+
+Reproducer: 117686.cc constructs the pair directly in an unordered_set.
+
+Fix: Test the pair of references before materializing it.
+
+Upstream: 4484945c538b26da6881f83f664235988e471d40
+
+Verification: Compile the regression from C++11 onwards.
+
+Upstream titles
+4484945c538b26da6881f83f664235988e471d40 libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
+
+diff --git a/libstdc++-v3/include/bits/hashtable.h b/libstdc++-v3/include/bits/hashtable.h
+index e5c119ea2..305920038 100644
+--- a/libstdc++-v3/include/bits/hashtable.h
++++ b/libstdc++-v3/include/bits/hashtable.h
+@@ -2226,9 +2226,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  }
+ 	else if constexpr (sizeof...(_Args) == 2)
+ 	  {
+-	    pair<const _Args&...> __refs(__args...);
+-	    if constexpr (__is_key_type<pair<_Args...>>)
++	    if constexpr (__is_key_type<pair<const _Args&...>>)
+ 	      {
++		pair<const _Args&...> __refs(__args...);
+ 		const auto& __key = _ExtractKey{}(__refs);
+ 		__kp = std::__addressof(__key);
+ 	      }
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/insert/117686.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/insert/117686.cc
+new file mode 100644
+index 000000000..3baac16c2
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/insert/117686.cc
+@@ -0,0 +1,16 @@
++// { dg-do compile { target c++11 } }
++// Bug 117686 - error in unordered_set::emplace
++
++#include <unordered_set>
++#include <utility>
++
++struct H {
++  std::size_t operator()(const std::pair<int, int>&) const { return 0; }
++};
++
++void
++test_117686()
++{
++  std::unordered_set<std::pair<int, int>, H> s;
++  s.emplace(1, 2);
++}

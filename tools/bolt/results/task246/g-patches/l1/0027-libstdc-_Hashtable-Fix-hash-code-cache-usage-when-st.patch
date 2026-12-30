@@ -1,0 +1,105 @@
+From 629b5c6a400b10eca5029f7e0956dad22b7de43b Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Fran=C3=A7ois=20Dumont?= <frs.dumont@gmail.com>
+Date: Sun, 16 Feb 2025 19:27:49 +0100
+Subject: [PATCH v2 27/29] libstdc++: [_Hashtable] Fix hash code cache usage
+ when stateful hash functor
+
+Problem: Two equal unordered tables can compare unequal with seeded hashers.
+
+Root cause: Equality uses the source hash cache to index the other table.
+
+Reproducer: cached-state.cc compares tables after transfers across different
+seeds.
+
+Fix: Recompute the lookup hash with the destination functor in both equality
+paths. Merge already checks for stateless hashers here.
+
+Upstream: bcc8dea6a45
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+bcc8dea6a45b46febfa76df6f5e3e5b13f3b4a58 libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor
+
+diff --git a/libstdc++-v3/include/bits/hashtable_policy.h b/libstdc++-v3/include/bits/hashtable_policy.h
+index b1c7ff102..7a8d7d113 100644
+--- a/libstdc++-v3/include/bits/hashtable_policy.h
++++ b/libstdc++-v3/include/bits/hashtable_policy.h
+@@ -1562,7 +1562,8 @@ namespace __detail
+ 
+       for (auto __x_n = __this->_M_begin(); __x_n; __x_n = __x_n->_M_next())
+ 	{
+-	  std::size_t __ybkt = __other._M_bucket_index(*__x_n);
++	  std::size_t __ybkt = __other._M_bucket_index(__other._M_hash_code(
++	      _ExtractKey{}(__x_n->_M_v())));
+ 	  auto __prev_n = __other._M_buckets[__ybkt];
+ 	  if (!__prev_n)
+ 	    return false;
+@@ -1623,7 +1624,8 @@ namespace __detail
+ 	       __x_n_end = __x_n_end->_M_next())
+ 	    ++__x_count;
+ 
+-	  std::size_t __ybkt = __other._M_bucket_index(*__x_n);
++	  std::size_t __ybkt = __other._M_bucket_index(__other._M_hash_code(
++	      _ExtractKey{}(__x_n->_M_v())));
+ 	  auto __y_prev_n = __other._M_buckets[__ybkt];
+ 	  if (!__y_prev_n)
+ 	    return false;
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_map/modifiers/cached-state.cc b/libstdc++-v3/testsuite/23_containers/unordered_map/modifiers/cached-state.cc
+new file mode 100644
+index 000000000..52b48f7cc
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_map/modifiers/cached-state.cc
+@@ -0,0 +1,51 @@
++// { dg-do run { target c++17 } }
++
++#include <unordered_map>
++#include <testsuite_hooks.h>
++struct slow_stateful_hash
++{
++  size_t seed = 0;
++
++  auto operator()(const int& i) const noexcept
++  { return std::hash<int>()(i) + seed; }
++};
++
++namespace std
++{
++  template<>
++    struct __is_fast_hash<slow_stateful_hash> : public std::false_type
++    { };
++}
++
++void
++test10()
++{
++  using map_type = std::unordered_map<int, int, slow_stateful_hash>;
++  map_type c1({ {1, 1}, {3, 3}, {5, 5} }, 0, slow_stateful_hash{1});
++  map_type c2({ {2, 2}, {4, 4}, {6, 6} }, 0, slow_stateful_hash{2});
++  const auto c3 = c2;
++
++  c1.merge(c2);
++  VERIFY( c1.size() == 6 );
++  VERIFY( c2.empty() );
++
++  c2 = c3;
++  c1.clear();
++  c1.merge(std::move(c2));
++  VERIFY( c1 == c3 );
++  VERIFY( c2.empty() );
++
++  c2.merge(std::move(c1));
++  VERIFY( c1.empty() );
++  VERIFY( c2 == c3 );
++
++  c2.merge(c1);
++  VERIFY( c1.empty() );
++  VERIFY( c2 == c3 );
++
++  c2.merge(c2);
++  VERIFY( c2 == c3 );
++}
++
++
++int main() { test10(); }

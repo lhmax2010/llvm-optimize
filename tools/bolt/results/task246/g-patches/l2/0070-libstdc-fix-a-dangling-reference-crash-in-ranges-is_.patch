@@ -1,0 +1,78 @@
+From c2fb9f6723b3942cebdadccfa350f11b5bc89633 Mon Sep 17 00:00:00 2001
+From: Giuseppe D'Angelo <giuseppe.dangelo@kdab.com>
+Date: Thu, 6 Feb 2025 14:24:17 +0000
+Subject: [PATCH v2 70/77] libstdc++: fix a dangling reference crash in
+ ranges::is_permutation [PR118160]
+
+Problem: Permutation checks can use a dangling reference.
+
+Root cause: A projection returns a reference into a temporary dereference
+result.
+
+Reproducer: The constrained is_permutation test exercises the adapted
+callable.
+
+Fix: Extend the lifetime of the dereference result before projecting it.
+
+Upstream: 2a2bd96d0d2
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+2a2bd96d0d2109384a0eedde843ba811d2e18738 libstdc++: fix a dangling reference crash in ranges::is_permutation [PR118160]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index 18ad519c3..b0a067d08 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -562,9 +562,12 @@ namespace ranges
+ 
+ 	for (auto __scan = __first1; __scan != __last1; ++__scan)
+ 	  {
+-	    auto&& __proj_scan = std::__invoke(__proj1, *__scan);
++	    auto&& __scan_deref = *__scan;
++	    auto&& __proj_scan =
++	      std::__invoke(__proj1, std::forward<decltype(__scan_deref)>(__scan_deref));
+ 	    auto __comp_scan = [&] <typename _Tp> (_Tp&& __arg) -> bool {
+-	      return std::__invoke(__pred, __proj_scan,
++	      return std::__invoke(__pred,
++				   std::forward<decltype(__proj_scan)>(__proj_scan),
+ 				   std::forward<_Tp>(__arg));
+ 	    };
+ 	    if (__scan != ranges::find_if(__first1, __scan,
+diff --git a/libstdc++-v3/testsuite/25_algorithms/is_permutation/constrained.cc b/libstdc++-v3/testsuite/25_algorithms/is_permutation/constrained.cc
+index 2fbebe376..7266aff5b 100644
+--- a/libstdc++-v3/testsuite/25_algorithms/is_permutation/constrained.cc
++++ b/libstdc++-v3/testsuite/25_algorithms/is_permutation/constrained.cc
+@@ -19,6 +19,7 @@
+ 
+ #include <algorithm>
+ #include <iterator>
++#include <ranges>
+ #include <testsuite_hooks.h>
+ #include <testsuite_iterators.h>
+ 
+@@ -76,10 +77,22 @@ test03()
+   while (std::next_permutation(std::begin(cx), std::end(cx)));
+ }
+ 
++constexpr
++bool
++test04() // PR118160, do not create dangling references
++{
++  int x[] = { 4, 3, 2, 1 };
++  auto y = std::views::iota(1, 5);
++  return ranges::is_permutation(x, y) && ranges::is_permutation(y, x);
++}
++
++static_assert(test04());
++
+ int
+ main()
+ {
+   test01();
+   test02();
+   test03();
++  VERIFY( test04() );
+ }

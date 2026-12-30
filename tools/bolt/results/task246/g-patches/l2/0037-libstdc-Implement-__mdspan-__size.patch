@@ -1,0 +1,93 @@
+From d1bb8fbe80644f994debb4de40fdae1b25c1fc7c Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Fri, 4 Jul 2025 10:29:46 +0200
+Subject: [PATCH v2 37/77] libstdc++: Implement __mdspan::__size.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Dimension products use repeated expressions.
+
+Root cause: No common size helper exists for mappings and views.
+
+Reproducer: 23_containers/mdspan/headers-37.cc
+
+Fix: Implement __mdspan::__size. Update std/mdspan.
+
+Upstream: aa961cae42e23461887a6cf38aa47413b8425243
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+The current code uses __mdspan::__fwd_prod(__exts, __rank) to express
+computing the size of an extent. This commit adds an function __mdspan::
+__size(__exts) to express the idea more directly.
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/mdspan (__mdspan::__size): New function.
+
+Reviewed-by: Tomasz Kamiński <tkaminsk@redhat.com>
+Signed-off-by: Luc Grosheintz <luc.grosheintz@gmail.com>
+(cherry picked from commit aa961cae42e23461887a6cf38aa47413b8425243)
+
+Upstream titles
+aa961cae42e23461887a6cf38aa47413b8425243 libstdc++: Implement __mdspan::__size.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index a07c1d7c3..274a7faae 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -400,6 +400,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       __rev_prod(const _Extents& __exts, size_t __r) noexcept
+       { return __exts_prod(__exts, __r + 1, __exts.rank()); }
+ 
++    template<typename _Extents>
++      constexpr typename _Extents::index_type
++      __size(const _Extents& __exts) noexcept
++      { return __fwd_prod(__exts, __exts.rank()); }
++
+     template<typename _IndexType, size_t... _Counts>
+       auto __build_dextents_type(integer_sequence<size_t, _Counts...>)
+ 	-> extents<_IndexType, ((void) _Counts, dynamic_extent)...>;
+@@ -593,7 +598,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       constexpr index_type
+       required_span_size() const noexcept
+-      { return __mdspan::__fwd_prod(_M_extents, extents_type::rank()); }
++      { return __mdspan::__size(_M_extents); }
+ 
+       template<__mdspan::__valid_index_type<index_type>... _Indices>
+ 	requires (sizeof...(_Indices) == extents_type::rank())
+@@ -732,7 +737,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       constexpr index_type
+       required_span_size() const noexcept
+-      { return __mdspan::__fwd_prod(_M_extents, extents_type::rank()); }
++      { return __mdspan::__size(_M_extents); }
+ 
+       template<__mdspan::__valid_index_type<index_type>... _Indices>
+ 	requires (sizeof...(_Indices) == extents_type::rank())
+@@ -988,8 +993,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       {
+ 	if constexpr (!is_always_exhaustive())
+ 	  {
+-	    constexpr auto __rank = extents_type::rank();
+-	    auto __size = __mdspan::__fwd_prod(_M_extents, __rank);
++	    auto __size = __mdspan::__size(_M_extents);
+ 	    if(__size > 0)
+ 	      return __size == required_span_size();
+ 	  }
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/headers-37.cc b/libstdc++-v3/testsuite/23_containers/mdspan/headers-37.cc
+new file mode 100644
+index 000000000..7453ccd85
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/headers-37.cc
+@@ -0,0 +1,6 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>
++#ifdef __glibcxx_mdspan
++static_assert(std::__mdspan::__size(std::extents<int,3,4>{}) == 12);
++#endif

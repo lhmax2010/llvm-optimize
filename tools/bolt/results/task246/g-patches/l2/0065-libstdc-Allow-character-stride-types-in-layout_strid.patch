@@ -1,0 +1,50 @@
+From 497171df75899384916939b0492bba82c26f4542 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 09:00:37 -0800
+Subject: [PATCH v2 65/77] libstdc++: Allow character stride types in
+ layout_stride
+
+Problem: Legal character strides fail with a narrow index type.
+
+Root cause: The integer comparison helper excludes character types.
+
+Reproducer: character-stride.cc maps char16_t and wchar_t strides with an
+unsigned char index.
+
+Fix: In the branch where the source maximum exceeds the destination
+maximum, convert the bound to the source type before comparison. Keep the
+non-negative check.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index eb3c7f7c0..773625558 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -67,7 +67,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	      = __gnu_cxx::__int_traits<_OIndexType>::__max;
+ 
+ 	    if constexpr (__index_type_max < __oindex_type_max)
+-	      __glibcxx_assert(cmp_less_equal(__other, __index_type_max));
++	      __glibcxx_assert(__other <= static_cast<_OIndexType>(__index_type_max));
+ 
+ 	    if constexpr (std::is_signed_v<_OIndexType>)
+ 	      __glibcxx_assert(__other >= 0);
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/layouts/character-stride.cc b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/character-stride.cc
+new file mode 100644
+index 000000000..64119931f
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/character-stride.cc
+@@ -0,0 +1,10 @@
++// { dg-do run { target c++23 } }
++
++#include <mdspan>
++#include <array>
++template<class T> bool test() {
++  using E = std::extents<unsigned char,3>;
++  std::layout_stride::mapping<E> m(E{},std::array<T,1>{1});
++  return m.stride(0)==1;
++}
++int main(){return !test<char16_t>() || !test<wchar_t>();}

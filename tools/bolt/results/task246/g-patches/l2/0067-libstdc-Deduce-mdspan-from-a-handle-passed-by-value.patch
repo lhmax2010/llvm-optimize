@@ -1,0 +1,75 @@
+From 26774ec9276854b864b92c816457d179c6184392 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Wed, 22 Apr 2026 09:23:37 +0200
+Subject: [PATCH v2 67/77] libstdc++: Deduce mdspan from a handle passed by
+ value
+
+Problem: A volatile pointer object cannot bind to the old deduction guide.
+
+Root cause: The handle parameter is a const reference although the
+constructor takes a value.
+
+Reproducer: The accessor regression passes a volatile pointer object.
+
+Fix: Match the constructor parameter as required by LWG 4511.
+
+Upstream: 20d0b35cc75aa20731d6b48c90a8490cf9427539
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+20d0b35cc75aa20731d6b48c90a8490cf9427539 libstdc++: Accept data_handle_type by value in mdspan deduction guide.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 763664a34..16a050e60 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -1477,8 +1477,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+     -> mdspan<_ElementType, typename _MappingType::extents_type,
+ 	      typename _MappingType::layout_type>;
+ 
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 4511. Inconsistency between the deduction guide of std::mdspan taking...
+   template<typename _MappingType, typename _AccessorType>
+-    mdspan(const typename _AccessorType::data_handle_type&, const _MappingType&,
++    mdspan(typename _AccessorType::data_handle_type, const _MappingType&,
+ 	   const _AccessorType&)
+     -> mdspan<typename _AccessorType::element_type,
+ 	      typename _MappingType::extents_type,
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+index 787758139..64176f8ee 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+@@ -677,6 +677,24 @@ template<typename Layout, bool Expected>
+     static_assert(noexcept(std::declval<MDSpan>().is_strided()) == Expected);
+   }
+ 
++void
++test_from_volatile_ptr_and_accessor()
++{
++  constexpr size_t n = 3*5*7;
++  std::array<double, n> storage{};
++  double* volatile vptr = storage.data();
++  using Extents = std::extents<int, 3, 5, 7>;
++
++  auto exts = Extents{};
++  auto m = std::layout_left::mapping(exts);
++  auto a = std::default_accessor<double>{};
++  auto md = std::mdspan(vptr, m, a);
++
++  assert_deduced_typedefs<double, Extents, std::layout_left>(md);
++  VERIFY(md.data_handle() == storage.data());
++  VERIFY(md.mapping() == m);
++}
++
+ int
+ main()
+ {
+@@ -723,6 +741,7 @@ main()
+   test_from_int_like<MutatingInt, true, false>();
+   test_from_int_like<RValueInt, true, false>();
+ 
++  test_from_volatile_ptr_and_accessor();
+   test_from_opaque_accessor();
+   test_from_base_class_accessor();
+   test_from_mapping_like();

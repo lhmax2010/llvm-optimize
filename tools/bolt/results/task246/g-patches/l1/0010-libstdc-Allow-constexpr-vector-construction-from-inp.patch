@@ -1,0 +1,63 @@
+From 18facea4e471c01a3fac5278cbba7230a902bc8c Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Fri, 14 Mar 2025 16:10:35 -0400
+Subject: [PATCH v2 10/29] libstdc++: Allow constexpr vector construction from
+ input ranges [PR119282]
+
+Problem: A joined range cannot be collected at compile time.
+
+Root cause: The local cleanup guard lacks a constexpr destructor.
+
+Reproducer: The ranges conversion test joins transformed arrays.
+
+Fix: Make the destructor constexpr.
+
+Upstream: 2f03a8d7be9775312c50abdc99109aaf8641bda3
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+2f03a8d7be9775312c50abdc99109aaf8641bda3 libstdc++: Missing 'constexpr' in vector's from_range ctor [PR119282]
+
+diff --git a/libstdc++-v3/include/bits/stl_vector.h b/libstdc++-v3/include/bits/stl_vector.h
+index d03bab6fb..aa0a9b3b2 100644
+--- a/libstdc++-v3/include/bits/stl_vector.h
++++ b/libstdc++-v3/include/bits/stl_vector.h
+@@ -781,7 +781,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	      // but will not destroy elements. This RAII type destroys them.
+ 	      struct _Clear
+ 	      {
+-		~_Clear() { if (_M_this) _M_this->clear(); }
++		constexpr ~_Clear() { if (_M_this) _M_this->clear(); }
+ 		vector* _M_this;
+ 	      } __guard{this};
+ 
+diff --git a/libstdc++-v3/testsuite/std/ranges/conv/1.cc b/libstdc++-v3/testsuite/std/ranges/conv/1.cc
+index 4d331faa4..872258f7e 100644
+--- a/libstdc++-v3/testsuite/std/ranges/conv/1.cc
++++ b/libstdc++-v3/testsuite/std/ranges/conv/1.cc
+@@ -487,6 +487,18 @@ test_lwg2713()
+   VERIFY( m4.get_allocator() == alloc );
+ }
+ 
++constexpr bool
++test_pr119282()
++{
++  // PR libstdc++/119282
++  auto v = std::array{1, 2, 3}
++    | std::views::transform([](auto x) { return std::array{x}; })
++    | std::views::join
++    | std::ranges::to<std::vector>();
++  VERIFY( std::ranges::size(v) == 3 );
++  return true;
++}
++
+ int main()
+ {
+   test_p1206r7_examples();
+@@ -502,4 +514,5 @@ int main()
+   test_constexpr();
+   test_sfinae();
+   test_composition();
++  static_assert(test_pr119282());
+ }

@@ -1,0 +1,63 @@
+上游提交	分支	对应用例	是否适用	结论及理由
+ae1c59c8de4/04f2be72b1d	releases/gcc-15	G1	YES	L1-0011 分配守卫与基类重复释放。委托构造并先建立空前缀。 | libstdc++: Fix vector(from_range_t, R&&) for exceptions [PR120367]
+3e1d760bf49	master	G1	YES	L1-0011 合入委托构造前置修改并保留本树单遍循环。 | libstdc++: Simplify std::vector::vector(from_range_t, const Alloc&)
+dfc15010eda/2fd8866591b	releases/gcc-15	G2	YES	L1-0013 字长取整前缺 max_size 检查。 | libstdc++: Fix overflow in std::vector<bool> constructors (CVE-2026-114691)
+334324b8936/cc54f2f47e6	releases/gcc-15	G3	YES	L1-0017 空插入仍移动已有元素。 | libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]
+d4f7d18b3ed	master	G4	YES	L1-0018 扩容使输入失效。先构造后缀。 | libstdc++: Fix std::vector::append_range for overlapping ranges
+2848b8dabca	master	G4	YES	L1-0018 调试包装器改为比较容量。 | libstdc++: Adjust how __gnu_debug::vector detects invalidation
+2f03a8d7be9	master	G5a	YES	L1-0010 单遍构造守卫析构缺 constexpr。 | libstdc++: Missing 'constexpr' in vector's from_range ctor [PR119282]
+3b32473d3e4	master	G5b	YES	L1-0014 重哈希计数需要显式转换。 | libstdc++: Cast difference_type for insert_range unordered non-unique containers [PR119358]
+ee797739606	master	G6a	YES	L1-0016 从第二层前移插入返回值修复。 | libstdc++: Fix return value of vector::insert_range
+f1c844be520	master	G6b	YES	L1-0015 从第二层前移位向量参数转发。 | libstdc++: Fix std::vector<bool>::emplace to forward parameter
+e320846fe	master	G7a,G12	YES	L1-0011/L1-0016 added by g2 sweep. 修正构造测试及 constexpr 插入调用。 | libstdc++: Fix tests for std::vector range operations
+62dc2d24f	master	G7b	YES	L1-0012 added by g2 sweep. 补 priority_queue 测试依赖。 | libstdc++: Include missing algorithm header in priority_queue tests.
+1ecd95ea1e0	master	H5	YES	L1-0023 普通和调试无序容器缺分配器构造及推导指引。 | libstdc++: Implement missing allocator-aware constructors for unordered containers.
+36d81ec717c/892451e7b6a	releases/gcc-16	PR124463	YES	L1-0024 裸存储重构后缺 deque 分块传输。 | libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]
+51c8f33686	master	PR124463	YES	L1-0024 added by g2 sweep. 删除分块循环中未使用的输出指针。 | libstdc++: Remove unused variable
+3af71d4ac80	master	PR120397	YES	L1-0022 C++17 守卫未递归析构数组。 | libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
+fcbedcae9b6/82d2d12da93	releases/gcc-15	PR119754	NOT-APPLICABLE	- 本树 __uninitialized_default 并非 constexpr，未引入 C++26 裸存储实现。_n 路径另有处理。 | libstdc++: Fix __uninitialized_default for constexpr case [PR119754]
+7b99d184bc9	master	PR121890-L1	NOT-APPLICABLE	- ranges_base.h 中没有两处裸整数零的 advance 路径。 | libstdc++: Fix algorithms to use iterators' difference_type for arithmetic [PR121890]
+9332dfd4523/2e9bed79a2	releases/gcc-15	PR122661	YES	L1-0025 两版本实现相同。旧 tag dispatch 同样误判赋值左值。 | libstdc++: Fix std::forward_list::assign assignable check [PR122661]
+4598d7fcbde	master	CTAD	YES	L1-0020 普通和调试 vector/deque 推导缺分配器约束。 | libstdc++: Add missing constraints to vector and deque deduction guides
+bcc8dea6a45	master	hash	YES	L1-0027 跨表比较沿用了来源表缓存哈希值。目的表重新计算。merge 已检查无状态条件。 | libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor
+f1309dbc7c2	master	local_iterator	YES	L1-0026 两种缓存策略都遗漏桶索引初始化。 | libstdc++: Initialize all members of hashtable local iterators
+b273e25e11c	master	PR118035	YES	L1-0021 common forward range 能到达零距离中间插入分支。 | libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]
+05d3aebe24b	master	PR119748	NOT-APPLICABLE	- 缺 648d5c26e25。_S_copy_chars 仍分指针重载。 | libstdc++: Fix std::string construction from volatile char* [PR119748]
+f4409fd7946	master	diagnostics	YES	L1-0028 三处优化的裸存储算法仍在，复用成对诊断作用域。 | libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+47ebad54abc	master	string	YES	L1-0029 长度写入仍先于终止字符。 | libstdc++: store the length after the store of the null character
+e36fef054c0	master	PR126949	NOT-APPLICABLE	- 缺 689d4abc0b8。仍为旧继承层次。 | libstdc++: Value-initialize _Hashtable_ebo_helper members [PR126949]
+56c6612598a	master	debug	NOT-APPLICABLE	- 缺 8a2e6590cc4，未引入调试 inplace_vector。 | libstdc++: Fix debug mode for unordered containers.
+83884812c5b	master	debug	NOT-APPLICABLE	- 缺 8a2e6590cc4 及相关调试基类变动。 | libstdc++: Fix node-base containers copy and move constructor in debug mode.
+1f3bf202355	master	debug	NOT-APPLICABLE	- 缺 2fd6f42c17a，安全迭代器序列指针类型未变。 | libstdc++: Fix _GLIBCXX_DEBUG std::forward_list build regression
+4484945c5	master	PR117686	YES	L1-0019 added by g2 sweep. PR115285 快速路径误匹配 pair 键的集合。 | libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
+5f44b1776e7	master	PR90389	YES	L1-0003 上游完整差异含 90389.cc，另以 0006 覆盖范围插入。 | libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+630c1bfbb5b	master	H1	YES	L2-0057 空缓冲区走错稳定排序分支。 | libstdc++: Fix ranges::stable_sort handling of null buffer [PR123180]
+349affa42c9	master	H2	YES	L2-0058 shuffle 优化错误假设有 sized sentinel。 | libstdc++: Fix ranges::shuffle for non-sized range [PR121917]
+0067696c677	master	H2	YES	L2-0058 指针偏移改用 ranges::distance。独立 format 改动不属本次算法回移。 | libstdc++: Fix more missing uses of iter_difference_t [PR119820]
+1eee8430794	master	H3	YES	L2-0064 数组与 span 需要匹配常量引用。 | libstdc++: Fix constraint for custom integer types in mdspan [PR121061]
+29d53f6213e	master	H3	YES	L2-0064 移动按值索引并覆盖仅右值转换。 | libstdc++: Fix forwarding of custom IndexType in mdspan [PR121061]
+df7beaccef	master	H3	YES	L2-0064 added by g2 sweep. 采用自定义索引测试公共定义。 | libstdc++: Refactor mdspan tests [PR121061]
+3866ca796d5	master	H4	YES	L2-0060 双向 move 循环绕过 iter_move。 | libstdc++: Fix ranges::move and ranges::move_backward to use iter_move [PR105609]
+17e9ae215f9	master	H4	YES	L2-0062 remove_if 压缩循环直接移动代理。 | libstdc++: Use ranges::iter_move in ranges::remove_if [PR120789]
+6f69a68998f	master	H4	YES	L2-0060 unique 绕过 iter_move。 | libstdc++: Use ranges::iter_move in ranges::unique [PR120789]
+7801236069a	master	H4	YES	L2-0063 rotate 两个捷径直接移动代理。 | libstdc++: ranges::rotate should use ranges::iter_move [PR121913]
+412a1f78b53	master	H4	YES	L2-0063 旋转临时对象须为迭代器值类型。 | libstdc++: ranges::rotate should not use 'auto' with ranges::iter_move [PR121913]
+3268c47c087	master	H4	YES	L2-0073 heap、unique_copy 与极值路径保留引用代理。 | libstdc++/ranges: Fix more wrong value type init from reference type [PR111861]
+76ad28b1126	master	H4	NOT-APPLICABLE	- 缺 aaeca77a79a9 的下标重写。两类堆算法均解引用偏移后的迭代器。 | libstdc++: Fix handling iterators with proxy subscript in heap algorithms.
+b2d37021acb	master	H6	YES	L2-0040 移入的函数已有 remove_cvref 和 forward，补转发测试，0065 另处理字符上界。 | libstdc++: Properly handle forwarding references in __mdspan::__index_type_cast.
+6d39e1b4e86/f46eccc9409	releases/gcc-16	H9	YES	L2-0069 初版 flat 容器缺有序插入及异常守卫，适配 C++23。 | libstdc++: Implement P3567R2 flat_meow fixes
+7b99d184bc9	master	PR121890-L2	YES	L2-0056 直接实现的 ranges 算法使用裸整数偏移，仅回移对应路径。 | libstdc++: Fix algorithms to use iterators' difference_type for arithmetic [PR121890]
+0a19c6cbabd/0a2b9dc9655	releases/gcc-16	PR121919	YES	L2-0059 生成器可以没有 result_type，修正 sample、shuffle 和分布。 | libstdc++: Do not assume URBG::result_type exists [PR121919]
+8618618b466/a4ceb702480	releases/gcc-16	PR125981	NOT-APPLICABLE	- 本树迭代器谓词包装与投影比较器均返回 bool。0074 仅保留上游回归测试。 | libstdc++: Don't dereference past-the-end iterator with overloaded operator&& [PR125981]
+2a2bd96d0d2	master	PR118160	YES	L2-0070 扫描投影引用临时解引用结果。 | libstdc++: fix a dangling reference crash in ranges::is_permutation [PR118160]
+1bb7a195e7c	master	PR120384	YES	L2-0071 概念检查作用到包装后的谓词。 | libstdc++: Fix concept checks for std::unique_copy [PR120384]
+ff2e49f444e	master	PR120386	YES	L2-0072 单遍路径读取转换后的输出，谓词操作数反序。 | libstdc++: Implement LWG 2439 for std::unique_copy [PR120386]
+03437196942	master	mdspan	YES	L2-0066 默认构造遗漏组件异常保证。 | libstdc++: Strengthen exception guarantee for mdspan methods.
+dfab6593b05	master	mdspan	YES	L2-0066 传递映射的异常保证。 | libstdc++: Make the default ctor of mdspan conditionally noexcept.
+e0dd9c0a604	master	LWG4272	YES	L2-0068 零秩不保证 extent 可隐式转换。 | libstdc++: Convertibility of rank == 0 layouts, LWG4272.
+9c600a7e6cc	master	PR120914	YES	L2-0075 指针推导无条件使用动态长度。 | libstdc++: Better CTAD for span and mdspan [PR120914].
+20d0b35cc75	master	LWG4511	YES	L2-0067 句柄推导使用常量引用，构造实为按值。 | libstdc++: Accept data_handle_type by value in mdspan deduction guide.
+9e64aa0ab23/c345d6afd9a	releases/gcc-16	H9	YES	L2-0069 派生类隐藏列表赋值。 | libstdc++: Fix availability of flat_meow::operator=(initializer_list)
+3297bc3a244/f052dcf8699	releases/gcc-16	H9	YES	L2-0069 修正比较器与容器交换次序。 | libstdc++: Adjust flat_set::swap swapping order
+4d24612a2	master	mdspan	YES	L2-0076 added by g2 sweep. 转换构造约束缺从属模板消歧。 | libstdc++: Add more template keywords to <mdspan> for Clang
+64d5e1eb9	master	mdspan	YES	L2-0077 added by g2 sweep. 动态子区间以起点和长度表示。 | libstdc++: Silence warning in mdspan.

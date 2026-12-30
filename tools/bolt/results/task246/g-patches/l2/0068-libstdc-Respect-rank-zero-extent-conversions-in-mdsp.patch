@@ -1,0 +1,131 @@
+From a52efa6a1e561052ceb1ae711e9a4df89bbfc032 Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Tue, 9 Sep 2025 17:04:05 +0200
+Subject: [PATCH v2 68/77] libstdc++: Respect rank-zero extent conversions in
+ mdspan
+
+Problem: A rank-zero mapping implicitly accepts a narrowing conversion.
+
+Root cause: The constructor checks only rank.
+
+Reproducer: ctors.cc checks conversions among the three C++23 layouts.
+
+Fix: Require implicit extent conversion as well as rank zero for the two
+layout_stride constructors (LWG 4272).
+
+Upstream: e0dd9c0a604d5ee9aa365cef3522e8b69b365ed3
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+e0dd9c0a604d5ee9aa365cef3522e8b69b365ed3 libstdc++: Convertibility of rank == 0 layouts, LWG4272.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 16a050e60..135e7ced1 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -620,7 +620,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       // noexcept for consistency with other layouts.
+       template<typename _OExtents>
+ 	requires is_constructible_v<extents_type, _OExtents>
+-	constexpr explicit(extents_type::rank() > 0)
++	constexpr explicit(extents_type::rank() > 0
++			   || !is_convertible_v<_OExtents, extents_type>)
+ 	mapping(const layout_stride::mapping<_OExtents>& __other) noexcept
+ 	: mapping(__other.extents(), __mdspan::__internal_ctor{})
+ 	{ __glibcxx_assert(*this == __other); }
+@@ -759,7 +760,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       template<typename _OExtents>
+ 	requires is_constructible_v<extents_type, _OExtents>
+-	constexpr explicit(extents_type::rank() > 0)
++	constexpr explicit(extents_type::rank() > 0
++			   || !is_convertible_v<_OExtents, extents_type>)
+ 	mapping(const layout_stride::mapping<_OExtents>& __other) noexcept
+ 	: mapping(__other.extents(), __mdspan::__internal_ctor{})
+ 	{ __glibcxx_assert(*this == __other); }
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/layouts/ctors.cc b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/ctors.cc
+index 23c0a55da..7a45d5d7d 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/layouts/ctors.cc
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/ctors.cc
+@@ -322,6 +322,62 @@ namespace from_left_or_right
+ }
+ 
+ // ctor: mapping(layout_stride::mapping<OExtents>)
++// checks: convertibility of rank == 0 mappings.
++namespace from_rank0
++{
++  template<typename SLayout, typename OLayout, typename SExtents,
++	   typename OExtents>
++    constexpr void
++    verify_ctor()
++    {
++      using SMapping = typename SLayout::mapping<SExtents>;
++      using OMapping = typename OLayout::mapping<OExtents>;
++
++      constexpr bool expected = std::is_convertible_v<OExtents, SExtents>;
++      if constexpr (expected)
++	verify_nothrow_convertible<SMapping>(OMapping{});
++      else
++	verify_nothrow_constructible<SMapping>(OMapping{});
++    }
++
++  template<typename Layout, typename OLayout>
++    constexpr void
++    test_rank0_convertibility()
++    {
++      using E1 = std::extents<int>;
++      using E2 = std::extents<unsigned int>;
++
++      verify_ctor<Layout, OLayout, E1, E2>();
++      verify_ctor<Layout, OLayout, E2, E1>();
++
++      verify_ctor<Layout, OLayout, E2, E2>();
++      verify_ctor<Layout, OLayout, E1, E1>();
++    }
++
++  constexpr void
++  test_all()
++  {
++    auto run = []<typename Layout>(Layout)
++      {
++	test_rank0_convertibility<Layout, std::layout_left>();
++	test_rank0_convertibility<Layout, std::layout_right>();
++	test_rank0_convertibility<Layout, std::layout_stride>();
++      };
++
++    auto run_all = [run]()
++      {
++	run(std::layout_left{});
++	run(std::layout_right{});
++	run(std::layout_stride{});
++
++	return true;
++      };
++
++    run_all();
++    static_assert(run_all());
++  }
++}
++
+ namespace from_stride
+ {
+   template<typename Mapping>
+@@ -381,8 +437,7 @@ namespace from_stride
+       verify_nothrow_convertible<Layout, std::extents<unsigned int>>(
+ 	std::extents<int>{});
+ 
+-      // Rank ==  0 doesn't check IndexType for convertibility.
+-      verify_nothrow_convertible<Layout, std::extents<int>>(
++      verify_nothrow_constructible<Layout, std::extents<int>>(
+ 	std::extents<unsigned int>{});
+ 
+       verify_nothrow_constructible<Layout, std::extents<int, 3>>(
+@@ -430,6 +485,7 @@ main()
+   test_all<std::layout_left>();
+   test_all<std::layout_right>();
+ 
++  from_rank0::test_all();
+   from_left_or_right::test_all<std::layout_left, std::layout_right>();
+   from_left_or_right::test_all<std::layout_right, std::layout_left>();
+   return 0;
