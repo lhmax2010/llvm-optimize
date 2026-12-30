@@ -1,0 +1,21 @@
+set -eu
+source scripts/g3-env
+P=$O/g3-patches
+verify_layer(){
+  git -C "$w" am -q --whitespace=nowarn "$P/$1/"*.patch
+  git -C "$w" update-ref refs/verify/g3-$2 HEAD
+  test "$(git -C "$w" rev-parse HEAD^{tree})" = "$(git -C data/gcc rev-parse "$3^{tree}")"
+}
+for group in L2F3opt L2F3;do
+ w=$D/$group
+ git -C data/gcc worktree add --detach -q "$w" S0
+ verify_layer l1 l1 refs/g3/l1
+ if [ "$group" = L2F3opt ];then
+   verify_layer l1-opt opt refs/g3/l1-opt
+   verify_layer l2 l2opt refs/g2/l2
+ else
+   verify_layer l2 l2 refs/g3/l2
+ fi
+done
+for pair in L1F3:l1 L1F3opt:opt;do git -C data/gcc worktree add -q --detach "$D/${pair%:*}" "refs/verify/g3-${pair#*:}";done
+python3 scripts/i-verify.py

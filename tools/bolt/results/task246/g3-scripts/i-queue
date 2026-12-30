@@ -1,0 +1,19 @@
+set -eu
+source scripts/g3-env
+exec >>"$L/queue.log" 2>&1
+scripts/g2-nice python3 scripts/i-replay.py L1F3 L1F3opt >"$L/replay2.log" 2>&1 || echo 'replay2 1' >>$D/status
+scripts/g2-nice python3 scripts/i-replay.py >"$L/replay-check.log" 2>&1 || echo 'replay-check 1' >>$D/status
+rc=0
+scripts/g2-nice bash scripts/i-h-build L1F3 >"$L/h-L1F3.log" 2>&1 || rc=$?
+echo "h-build $rc" >>$D/status
+bash scripts/g3-run 'cases before S0F S1F S0 olda oldb R' 'cases final L1F3 L1F3opt L2F3 L2F3opt' 'exports' 'layout' 'feature L2F3' 'more-probes' 'flat-moves' 'regressions' 'link L1F3 L1F3opt L2F3 L2F3opt' 'probes R L1F3 L2F3'
+for pair in L1F3:l1 L2F3:l2 L1F3opt:opt L2F3opt:l2opt;do
+ bash scripts/g3-run "suite ${pair%:*} refs/verify/g3-${pair#*:} S0 4"
+done
+bash scripts/g3-run 'd1 l1 4' 'd1 l1-opt 4' 'd1 l2 4' 'headers'
+for job in 'regress L1F3' 'regress L1F3opt' 'regress L2F3' 'gcc15 L1F3' 'gcc15 L2F3' 'gcc16 L2F3';do
+ bash scripts/g3-run "tests $job 4" "again $job 4"
+ if [[ $job == gcc* ]];then bash scripts/g3-run "control $job 4";fi
+ if [[ $job == gcc15* ]];then bash scripts/g3-run "adjusted $job 4";fi
+done
+bash scripts/g3-run compare
