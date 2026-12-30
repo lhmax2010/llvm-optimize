@@ -1,0 +1,8 @@
+set -euo pipefail
+source scripts/h-env
+tag=$1
+if [ "$(df -B1 --output=avail .|tail -1)" -lt 64424509440 ];then
+ python3 scripts/h-state.py "$tag UNVERIFIED disk below 60 GiB"
+ exit 3
+fi
+scripts/g2-nice bash scripts/h-build "$tag" >"$L/h-$tag.log" 2>&1

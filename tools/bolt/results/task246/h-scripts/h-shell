@@ -1,0 +1,3 @@
+#!/bin/bash
+while [[ $(awk '/MemAvailable/{print $2}' /proc/meminfo) -lt 8388608 ]];do sleep 20;done
+exec /bin/bash "$@"
