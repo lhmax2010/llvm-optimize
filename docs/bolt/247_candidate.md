@@ -79,3 +79,19 @@ L6 在本机按 D 工程做了完整的插桩、合并、PGO 构建、BOLT 插�
 原 `llvm-opt-task245-run-diag-ablation-tizen177-1798544183` 已标为 **INTERRUPTED**。在上一轮启动期间，用户管理器于 12 月 29 日 03:36:28 启动单元，03:37:42 在停止 default.target 的同时停止该单元。旧日志仅有校准成功，缺少轮次和 summary。当前 systemctl 查不到该临时单元。依据为 [status 与 journal](../../tools/bolt/results/task247/logs/readunit.log)、[旧日志](../../tools/bolt/results/task247/logs/diag245.log) 和 [原记录](../../tools/bolt/results/task245/state.json)。
 
 以原参数 `timing.py --defer-on-noise 243 tizen177 L3 A D` 重跑，[严格准入](../../tools/bolt/results/task247/logs/diag-original.log)因 governor 返回 75。另用与本轮 E/L6 相同的电源策略完成独立诊断。CPU 1–7，预热后 10 轮，A/L3 为 0.99945，D/L3 为 0.99868，D/A 为 1.00007，三个 95% 区间都包含 1。详见[诊断汇总](../../tools/bolt/results/task247/task243/epp-diagnostic/tizen177-L3-A-D/summary.json)。不把诊断结果记作旧单元成功。
+
+## Chromium 全量构建
+
+**G 的构建有效，COMPILE_O 恰为 40977 步，三个要求的链接产物齐全。** 本次完成一次 G 全量构建，没有成对的候选整包计时，不能据此推断 L6 的整包加速。245 旧的四对象结果仍为 INVALID。
+
+从本机对象库检出 `d51652eb47a2e10766135ae5bc6e4e3df2304a34`，使用全新工作树和空 out 目录。GN 后检查无历史 .ninja_log。按 QB 的目标集合、symbol_level=0、-j6 运行，Ninja 成功退出。构建图预检数为 40775，验收数取实际 .ninja_log 的 COMPILE_O，允许区间为 40158–41796。详见[启动参数和图](../../tools/bolt/results/task247/task245/epp-diagnostic/full-clean247-G-graph.json)、[原始 Ninja 记录](../../tools/bolt/results/task247/task245/epp-diagnostic/full-clean247-G-ninja_log.gz)和[分类明细](../../tools/bolt/results/task247/task245/epp-diagnostic/full-clean247-G-ninja-timing.txt)。
+
+| 链接产物 | 字节 | 链接用时，毫秒 |
+|---|---:|---:|
+| libchromium-impl.so | 521027648 | 413800 |
+| libchromium-ewk.so | 267944 | 511 |
+| chrome_tizen | 10688 | 196 |
+
+各文件都有实际链接记录。本地保留三个文件，逐一复核 ELF 类型、字节数和 SHA-256。单独移除验证目录中任一产物的引用都会触发 REQUIRED_LINK_MISSING。见[构建及产物清单](../../tools/bolt/results/task247/task245/epp-diagnostic/full-clean247-G.json)与[独立复核](../../tools/bolt/results/task247/task245/epp-diagnostic/full-clean247-G-independent-check.json)。
+
+同一清单记录 GN/预检和 Ninja 合计 13040.15 秒，Ninja 为 12966.18 秒。和 TU 诊断一样，governor 为 powersave，计时标记 controlled=false。用户级 performance 请求已释放。此次全量构建的 [systemd 日志](../../tools/bolt/results/task247/logs/full-1798647398.log)记录峰值 20.0 GiB、单元交换空间峰值 0。后续同规模构建按此次实测值需要至少 27 GiB 可用内存，当前 245 单元上限只有 20 GiB，未继续启动下一份整包。恢复整包对照前需先解决内存准入和 governor 条件。

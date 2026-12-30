@@ -17,6 +17,11 @@ if __name__=='__main__':
   cap=sample['memory_max']
   jobs=6 if cap>=16*gib else 4 if cap>=14*gib else 2
   peak=max(peaks[kind],chromium_job_memory*jobs if phase=='full' else 0)
+  if (out/'runs.jsonl').is_file():
+   for line in (out/'runs.jsonl').read_text().splitlines():
+    previous=json.loads(line)
+    if previous['unit'].startswith('llvm-opt-task247-'+phase+'-'):
+     peak=max(peak,previous['peak_sampled'])
   state=load(out.parent/'task246/state.json')['246l']['status']
   load1=os.getloadavg()[0]
   ok=cap>=max(math.ceil(peak*1.15),floor*gib) and sample['free']>=watchdog+space*gib and (phase=='corpus' or (state=='done' and load1<2))
