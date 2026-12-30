@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+while [ "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -lt 8388608 ]; do sleep 30; done
+ulimit -c 0
+exec nice -n 19 ionice -c3 "$@"

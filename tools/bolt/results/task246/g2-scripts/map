@@ -1,0 +1,62 @@
+ae1c59c8de4/04f2be72b1d 15 G1 11 分配守卫与基类重复释放。委托构造并先建立空前缀。
+3e1d760bf49 m G1 11 合入委托构造前置修改并保留本树单遍循环。
+dfc15010eda/2fd8866591b 15 G2 13 字长取整前缺 max_size 检查。
+334324b8936/cc54f2f47e6 15 G3 17 空插入仍移动已有元素。
+d4f7d18b3ed m G4 18 扩容使输入失效。先构造后缀。
+2848b8dabca m G4 18 调试包装器改为比较容量。
+2f03a8d7be9 m G5a 10 单遍构造守卫析构缺 constexpr。
+3b32473d3e4 m G5b 14 重哈希计数需要显式转换。
+ee797739606 m G6a 16 从第二层前移插入返回值修复。
+f1c844be520 m G6b 15 从第二层前移位向量参数转发。
+e320846fe m G7a,G12 11/16 added by g2 sweep. 修正构造测试及 constexpr 插入调用。
+62dc2d24f m G7b 12 added by g2 sweep. 补 priority_queue 测试依赖。
+1ecd95ea1e0 m H5 23 普通和调试无序容器缺分配器构造及推导指引。
+36d81ec717c/892451e7b6a 16 PR124463 24 裸存储重构后缺 deque 分块传输。
+51c8f33686 m PR124463 24 added by g2 sweep. 删除分块循环中未使用的输出指针。
+3af71d4ac80 m PR120397 22 C++17 守卫未递归析构数组。
+fcbedcae9b6/82d2d12da93 15 PR119754 - 本树 __uninitialized_default 并非 constexpr，未引入 C++26 裸存储实现。_n 路径另有处理。
+7b99d184bc9 m PR121890-L1 - ranges_base.h 中没有两处裸整数零的 advance 路径。
+9332dfd4523/2e9bed79a2 15 PR122661 25 两版本实现相同。旧 tag dispatch 同样误判赋值左值。
+4598d7fcbde m CTAD 20 普通和调试 vector/deque 推导缺分配器约束。
+bcc8dea6a45 m hash 27 跨表比较沿用了来源表缓存哈希值。目的表重新计算。merge 已检查无状态条件。
+f1309dbc7c2 m local_iterator 26 两种缓存策略都遗漏桶索引初始化。
+b273e25e11c m PR118035 21 common forward range 能到达零距离中间插入分支。
+05d3aebe24b m PR119748 - 缺 648d5c26e25。_S_copy_chars 仍分指针重载。
+f4409fd7946 m diagnostics 28 三处优化的裸存储算法仍在，复用成对诊断作用域。
+47ebad54abc m string 29 长度写入仍先于终止字符。
+e36fef054c0 m PR126949 - 缺 689d4abc0b8。仍为旧继承层次。
+56c6612598a m debug - 缺 8a2e6590cc4，未引入调试 inplace_vector。
+83884812c5b m debug - 缺 8a2e6590cc4 及相关调试基类变动。
+1f3bf202355 m debug - 缺 2fd6f42c17a，安全迭代器序列指针类型未变。
+4484945c5 m PR117686 19 added by g2 sweep. PR115285 快速路径误匹配 pair 键的集合。
+5f44b1776e7 m PR90389 3 上游完整差异含 90389.cc，另以 0006 覆盖范围插入。
+630c1bfbb5b m H1 57 空缓冲区走错稳定排序分支。
+349affa42c9 m H2 58 shuffle 优化错误假设有 sized sentinel。
+0067696c677 m H2 58 指针偏移改用 ranges::distance。独立 format 改动不属本次算法回移。
+1eee8430794 m H3 64 数组与 span 需要匹配常量引用。
+29d53f6213e m H3 64 移动按值索引并覆盖仅右值转换。
+df7beaccef m H3 64 added by g2 sweep. 采用自定义索引测试公共定义。
+3866ca796d5 m H4 60 双向 move 循环绕过 iter_move。
+17e9ae215f9 m H4 62 remove_if 压缩循环直接移动代理。
+6f69a68998f m H4 60 unique 绕过 iter_move。
+7801236069a m H4 63 rotate 两个捷径直接移动代理。
+412a1f78b53 m H4 63 旋转临时对象须为迭代器值类型。
+3268c47c087 m H4 73 heap、unique_copy 与极值路径保留引用代理。
+76ad28b1126 m H4 - 缺 aaeca77a79a9 的下标重写。两类堆算法均解引用偏移后的迭代器。
+b2d37021acb m H6 40 移入的函数已有 remove_cvref 和 forward，补转发测试，0065 另处理字符上界。
+6d39e1b4e86/f46eccc9409 16 H9 69 初版 flat 容器缺有序插入及异常守卫，适配 C++23。
+7b99d184bc9 m PR121890-L2 56 直接实现的 ranges 算法使用裸整数偏移，仅回移对应路径。
+0a19c6cbabd/0a2b9dc9655 16 PR121919 59 生成器可以没有 result_type，修正 sample、shuffle 和分布。
+8618618b466/a4ceb702480 16 PR125981 - 本树迭代器谓词包装与投影比较器均返回 bool。0074 仅保留上游回归测试。
+2a2bd96d0d2 m PR118160 70 扫描投影引用临时解引用结果。
+1bb7a195e7c m PR120384 71 概念检查作用到包装后的谓词。
+ff2e49f444e m PR120386 72 单遍路径读取转换后的输出，谓词操作数反序。
+03437196942 m mdspan 66 默认构造遗漏组件异常保证。
+dfab6593b05 m mdspan 66 传递映射的异常保证。
+e0dd9c0a604 m LWG4272 68 零秩不保证 extent 可隐式转换。
+9c600a7e6cc m PR120914 75 指针推导无条件使用动态长度。
+20d0b35cc75 m LWG4511 67 句柄推导使用常量引用，构造实为按值。
+9e64aa0ab23/c345d6afd9a 16 H9 69 派生类隐藏列表赋值。
+3297bc3a244/f052dcf8699 16 H9 69 修正比较器与容器交换次序。
+4d24612a2 m mdspan 76 added by g2 sweep. 转换构造约束缺从属模板消歧。
+64d5e1eb9 m mdspan 77 added by g2 sweep. 动态子区间以起点和长度表示。
