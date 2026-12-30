@@ -1,0 +1,77 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v4 00/25] libstdc++: Corrections to the C++23 container range backport
+
+Apply to 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4. This series
+repairs range constructors, modifiers, deduction guides and their
+supporting changes to raw storage, hash tables and diagnostics.
+
+Changes since v3
+
+Patches 0001 and 0007 now exercise list assignment in all four
+unordered containers. Patch 0002 restores the GNU++98 test option.
+Patch 0003 supplies the deque helper used by single-pass insertion
+and L2 patch 0043. Patch 0006 adds coverage for that fix.
+
+Patch 0004 now includes the four non-flat map deduction tests and the
+allocator constructors they require. Patch 0022 completes LWG 2713
+for sets and updates the remaining allocator tests. The flat cases
+remain in L2. Patch 0008 corrects the diagnostic scope after emplace_hint
+and protects initializer-list assignment. Patch 0009 exposes the
+allocator traits feature macro in all required container headers.
+
+Patches 0011 and 0016 split the vector test updates. Patch 0015
+preserves rvalue conversions used by single-pass packed-vector ranges.
+Patch 0018 restores the ASan boundary after reallocation and tests
+overlapping copies without relying on the sanitizer. Patch 0024
+adapts the range parts of PR119748 for both string ABIs. Patch 0025
+moves the empty deque insertion fix out of the optional series.
+
+Compatibility and testing
+
+Patch 0004 also affects C++17 and C++20 iterator deduction. Supplying
+an allocator for the previous pair type may fail. A mapped reference
+now deduces a value, so writes may cease to alias the input. Specify
+the intended container type where that matters.
+
+The fix in patch 0013 (CVE-2026-114691) is in inline functions.
+All packages using std::vector<bool> must be rebuilt with the new
+headers for the fix to take effect. Replacing the shared library alone
+does not update code already compiled into those packages.
+
+Set GLIBCXX_TESTSUITE_STDS to run the tests in multiple language
+standards. The pre-existing experimental socket acceptor
+close(error_code&) issue remains open.
+
+Patches
+
+0001 libstdc++: Keep equivalent keys together on list assignment
+0002 libstdc++: Fix regression in std::uninitialized_fill for C++98 [PR120931]
+0003 libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+0004 libstdc++: Support maps deduction from_range of tuples.
+0005 libstdc++: Preserve the including file's pedantic diagnostics
+0006 libstdc++: Exercise both deque range insertion paths
+0007 libstdc++: Guard reused nodes during unique-key list assignment
+0008 libstdc++: Balance diagnostic state in hashtable.h
+0009 libstdc++: Limit container header requests to intended features
+0010 libstdc++: Missing 'constexpr' in vector's from_range ctor [PR119282]
+0011 libstdc++: Fix vector(from_range_t, R&&) for exceptions [PR120367]
+0012 libstdc++: Include missing algorithm header in priority_queue tests.
+0013 libstdc++: Fix overflow in std::vector<bool> constructors (CVE-2026-114691)
+0014 libstdc++: Cast difference_type for insert_range unordered non-unique containers [PR119358]
+0015 libstdc++: Fix std::vector<bool>::emplace to forward parameter
+0016 libstdc++: Fix return value of vector::insert_range
+0017 libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]
+0018 libstdc++: Fix std::vector::append_range for overlapping ranges
+0019 libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
+0020 libstdc++: Add missing constraints to vector and deque deduction guides
+0021 libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
+0022 libstdc++: Implement missing allocator-aware constructors for unordered containers.
+0023 libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+0024 libstdc++: Fix std::string construction from volatile char* [PR119748]
+0025 libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]
+
+Remaining verification
+
+Run full Base and Unified QB builds on all three target architectures,
+including llvm in each build. Run the complete libstdc++ make check
+suite with DejaGnu.

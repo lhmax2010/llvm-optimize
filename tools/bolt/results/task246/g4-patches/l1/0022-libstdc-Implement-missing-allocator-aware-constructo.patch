@@ -1,0 +1,438 @@
+From f3025e3b7d8d951ae9ff95f97c52a804a0eceb4d Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Tue, 18 Mar 2025 16:10:48 +0100
+Subject: [PATCH v4 22/25] libstdc++: Implement missing allocator-aware
+ constructors for unordered containers.
+
+Problem: Iterator pairs plus an allocator are rejected despite matching
+guides.
+
+Root cause: The LWG 2713 implementation covers only part of the overload
+set.
+
+Reproducer: 66055.cc and deduction.cc cover maps, sets and their multi
+variants.
+
+Fix: Add the missing delegating constructors and corresponding guides
+including debug wrappers.
+
+Upstream: 1ecd95ea1e0b36e289061262639460d6dc5fd209
+
+The unordered map overloads and deduction tests from this change
+are already included in patch 0004. Complete the set overloads here
+and update the remaining allocator tests.
+
+Verification: Compile the allocator and deduction tests in C++17 and C++20.
+
+Upstream titles
+1ecd95ea1e0b36e289061262639460d6dc5fd209 libstdc++: Implement missing allocator-aware constructors for unordered containers.
+
+diff --git a/libstdc++-v3/include/bits/unordered_set.h b/libstdc++-v3/include/bits/unordered_set.h
+index 0e3cfcd3b..0d6861259 100644
+--- a/libstdc++-v3/include/bits/unordered_set.h
++++ b/libstdc++-v3/include/bits/unordered_set.h
+@@ -245,6 +245,14 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       : unordered_set(__n, __hf, key_equal(), __a)
+       { }
+ 
++      // _GLIBCXX_RESOLVE_LIB_DEFECTS
++      // 2713. More missing allocator-extended constructors for unordered container
++      template<typename _InputIterator>
++	unordered_set(_InputIterator __first, _InputIterator __last,
++		      const allocator_type& __a)
++	: unordered_set(__first, __last, 0, hasher(), key_equal(), __a)
++	{ }
++
+       template<typename _InputIterator>
+ 	unordered_set(_InputIterator __first, _InputIterator __last,
+ 		      size_type __n,
+@@ -259,6 +267,14 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	: unordered_set(__first, __last, __n, __hf, key_equal(), __a)
+ 	{ }
+ 
++
++      // _GLIBCXX_RESOLVE_LIB_DEFECTS
++      // 2713. More missing allocator-extended constructors for unordered container
++      unordered_set(initializer_list<value_type> __l,
++		    const allocator_type& __a)
++      : unordered_set(__l, 0, hasher(), key_equal(), __a)
++      { }
++
+       unordered_set(initializer_list<value_type> __l,
+ 		    size_type __n,
+ 		    const allocator_type& __a)
+@@ -980,6 +996,19 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 		       typename iterator_traits<_InputIterator>::value_type>,
+ 		     _Allocator>;
+ 
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 2713. More missing allocator-extended constructors for unordered container
++  template<typename _InputIterator, typename _Allocator,
++	   typename = _RequireInputIter<_InputIterator>,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_set(_InputIterator, _InputIterator, _Allocator)
++    -> unordered_set<typename iterator_traits<_InputIterator>::value_type,
++		     hash<
++		       typename iterator_traits<_InputIterator>::value_type>,
++		     equal_to<
++		       typename iterator_traits<_InputIterator>::value_type>,
++		     _Allocator>;
++
+   template<typename _InputIterator, typename _Hash, typename _Allocator,
+ 	   typename = _RequireInputIter<_InputIterator>,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+@@ -999,6 +1028,13 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 		  unordered_set<int>::size_type, _Allocator)
+     -> unordered_set<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
+ 
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 2713. More missing allocator-extended constructors for unordered container
++  template<typename _Tp, typename _Allocator,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_set(initializer_list<_Tp>, _Allocator)
++    -> unordered_set<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
++
+   template<typename _Tp, typename _Hash, typename _Allocator,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+ 	   typename = _RequireAllocator<_Allocator>>
+@@ -1216,6 +1252,14 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       : unordered_multiset(__n, __hf, key_equal(), __a)
+       { }
+ 
++      // _GLIBCXX_RESOLVE_LIB_DEFECTS
++      // 2713. More missing allocator-extended constructors for unordered container
++      template<typename _InputIterator>
++	unordered_multiset(_InputIterator __first, _InputIterator __last,
++			   const allocator_type& __a)
++	: unordered_multiset(__first, __last, 0, hasher(), key_equal(), __a)
++	{ }
++
+       template<typename _InputIterator>
+ 	unordered_multiset(_InputIterator __first, _InputIterator __last,
+ 			   size_type __n,
+@@ -1230,6 +1274,13 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	: unordered_multiset(__first, __last, __n, __hf, key_equal(), __a)
+ 	{ }
+ 
++      // _GLIBCXX_RESOLVE_LIB_DEFECTS
++      // 2713. More missing allocator-extended constructors for unordered container
++      unordered_multiset(initializer_list<value_type> __l,
++			 const allocator_type& __a)
++      : unordered_multiset(__l, 0, hasher(), key_equal(), __a)
++      { }
++
+       unordered_multiset(initializer_list<value_type> __l,
+ 			 size_type __n,
+ 			 const allocator_type& __a)
+@@ -1934,6 +1985,19 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 				   iterator_traits<_InputIterator>::value_type>,
+ 			  _Allocator>;
+ 
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 2713. More missing allocator-extended constructors for unordered container
++  template<typename _InputIterator, typename _Allocator,
++	   typename = _RequireInputIter<_InputIterator>,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_multiset(_InputIterator, _InputIterator, _Allocator)
++    -> unordered_multiset<typename iterator_traits<_InputIterator>::value_type,
++			  hash<typename
++			       iterator_traits<_InputIterator>::value_type>,
++			  equal_to<typename
++				   iterator_traits<_InputIterator>::value_type>,
++			  _Allocator>;
++
+   template<typename _InputIterator, typename _Hash, typename _Allocator,
+ 	   typename = _RequireInputIter<_InputIterator>,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+@@ -1955,6 +2019,13 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 		       unordered_multiset<int>::size_type, _Allocator)
+     -> unordered_multiset<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
+ 
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 2713. More missing allocator-extended constructors for unordered container
++  template<typename _Tp, typename _Allocator,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_multiset(initializer_list<_Tp>, _Allocator)
++    -> unordered_multiset<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
++
+   template<typename _Tp, typename _Hash, typename _Allocator,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+ 	   typename = _RequireAllocator<_Allocator>>
+diff --git a/libstdc++-v3/include/debug/unordered_set b/libstdc++-v3/include/debug/unordered_set
+index cc625e948..466d366ca 100644
+--- a/libstdc++-v3/include/debug/unordered_set
++++ b/libstdc++-v3/include/debug/unordered_set
+@@ -166,6 +166,12 @@ namespace __debug
+       : unordered_set(__n, __hf, key_equal(), __a)
+       { }
+ 
++      template<typename _InputIterator>
++	unordered_set(_InputIterator __first, _InputIterator __last,
++		      const allocator_type& __a)
++	: unordered_set(__first, __last, 0, hasher(), key_equal(), __a)
++	{ }
++
+       template<typename _InputIterator>
+ 	unordered_set(_InputIterator __first, _InputIterator __last,
+ 		      size_type __n,
+@@ -180,6 +186,11 @@ namespace __debug
+ 	: unordered_set(__first, __last, __n, __hf, key_equal(), __a)
+ 	{ }
+ 
++      unordered_set(initializer_list<value_type> __l,
++		    const allocator_type& __a)
++      : unordered_set(__l, 0, hasher(), key_equal(), __a)
++      { }
++
+       unordered_set(initializer_list<value_type> __l,
+ 		    size_type __n,
+ 		    const allocator_type& __a)
+@@ -711,6 +722,17 @@ namespace __debug
+ 		       typename iterator_traits<_InputIterator>::value_type>,
+ 		     _Allocator>;
+ 
++  template<typename _InputIterator, typename _Allocator,
++	   typename = _RequireInputIter<_InputIterator>,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_set(_InputIterator, _InputIterator, _Allocator)
++    -> unordered_set<typename iterator_traits<_InputIterator>::value_type,
++		     hash<
++		       typename iterator_traits<_InputIterator>::value_type>,
++		     equal_to<
++		       typename iterator_traits<_InputIterator>::value_type>,
++		     _Allocator>;
++
+   template<typename _InputIterator, typename _Hash, typename _Allocator,
+ 	   typename = _RequireInputIter<_InputIterator>,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+@@ -730,6 +752,11 @@ namespace __debug
+ 		  unordered_set<int>::size_type, _Allocator)
+     -> unordered_set<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
+ 
++  template<typename _Tp, typename _Allocator,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_set(initializer_list<_Tp>, _Allocator)
++    -> unordered_set<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
++
+   template<typename _Tp, typename _Hash, typename _Allocator,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+ 	   typename = _RequireAllocator<_Allocator>>
+@@ -874,6 +901,12 @@ namespace __debug
+       : unordered_multiset(__n, __hf, key_equal(), __a)
+       { }
+ 
++      template<typename _InputIterator>
++	unordered_multiset(_InputIterator __first, _InputIterator __last,
++			   const allocator_type& __a)
++	: unordered_multiset(__first, __last, 0, hasher(), key_equal(), __a)
++	{ }
++
+       template<typename _InputIterator>
+ 	unordered_multiset(_InputIterator __first, _InputIterator __last,
+ 			   size_type __n,
+@@ -888,6 +921,11 @@ namespace __debug
+ 	: unordered_multiset(__first, __last, __n, __hf, key_equal(), __a)
+ 	{ }
+ 
++      unordered_multiset(initializer_list<value_type> __l,
++			 const allocator_type& __a)
++      : unordered_multiset(__l, 0, hasher(), key_equal(), __a)
++      { }
++
+       unordered_multiset(initializer_list<value_type> __l,
+ 			 size_type __n,
+ 			 const allocator_type& __a)
+@@ -1414,6 +1452,17 @@ namespace __debug
+ 				   iterator_traits<_InputIterator>::value_type>,
+ 			  _Allocator>;
+ 
++  template<typename _InputIterator, typename _Allocator,
++	   typename = _RequireInputIter<_InputIterator>,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_multiset(_InputIterator, _InputIterator, _Allocator)
++    -> unordered_multiset<typename iterator_traits<_InputIterator>::value_type,
++			  hash<typename
++			       iterator_traits<_InputIterator>::value_type>,
++			  equal_to<typename
++				   iterator_traits<_InputIterator>::value_type>,
++			  _Allocator>;
++
+   template<typename _InputIterator, typename _Hash, typename _Allocator,
+ 	   typename = _RequireInputIter<_InputIterator>,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+@@ -1435,6 +1484,11 @@ namespace __debug
+ 		       unordered_multiset<int>::size_type, _Allocator)
+     -> unordered_multiset<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
+ 
++  template<typename _Tp, typename _Allocator,
++	   typename = _RequireAllocator<_Allocator>>
++    unordered_multiset(initializer_list<_Tp>, _Allocator)
++    -> unordered_multiset<_Tp, hash<_Tp>, equal_to<_Tp>, _Allocator>;
++
+   template<typename _Tp, typename _Hash, typename _Allocator,
+ 	   typename = _RequireNotAllocatorOrIntegral<_Hash>,
+ 	   typename = _RequireAllocator<_Allocator>>
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/66055.cc b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/66055.cc
+index d6754927e..8fe77c62f 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/66055.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/66055.cc
+@@ -27,7 +27,9 @@ using alloc_type = test_type::allocator_type;
+ 
+ test_type h1(10, alloc_type());
+ test_type h2(10, hasher_type(), alloc_type());
+-test_type h3(h1.begin(), h1.end(), 10, alloc_type());
+-test_type h4(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
+-test_type h5({ { 1, 1 } }, 10, alloc_type());
+-test_type h6({ { 1, 1 } }, 10, hasher_type(), alloc_type());
++test_type h3(h1.begin(), h1.end(), alloc_type());
++test_type h4(h1.begin(), h1.end(), 10, alloc_type());
++test_type h5(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
++test_type h6({ { 1, 1 } }, alloc_type());
++test_type h7({ { 1, 1 } }, 10, alloc_type());
++test_type h8({ { 1, 1 } }, 10, hasher_type(), alloc_type());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/66055.cc b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/66055.cc
+index f1aabf80e..5f4f3db16 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/66055.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/66055.cc
+@@ -27,7 +27,9 @@ using alloc_type = test_type::allocator_type;
+ 
+ test_type h1(10, alloc_type());
+ test_type h2(10, hasher_type(), alloc_type());
+-test_type h3(h1.begin(), h1.end(), 10, alloc_type());
+-test_type h4(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
+-test_type h5({ { 1, 1 } }, 10, alloc_type());
+-test_type h6({ { 1, 1 } }, 10, hasher_type(), alloc_type());
++test_type h3(h1.begin(), h1.end(), alloc_type());
++test_type h4(h1.begin(), h1.end(), 10, alloc_type());
++test_type h5(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
++test_type h6({ { 1, 1 } }, alloc_type());
++test_type h7({ { 1, 1 } }, 10, alloc_type());
++test_type h8({ { 1, 1 } }, 10, hasher_type(), alloc_type());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/66055.cc b/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/66055.cc
+index 64060b1d8..ad5ca5e75 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/66055.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/66055.cc
+@@ -27,7 +27,9 @@ using alloc_type = test_type::allocator_type;
+ 
+ test_type h1(10, alloc_type());
+ test_type h2(10, hasher_type(), alloc_type());
+-test_type h3(h1.begin(), h1.end(), 10, alloc_type());
+-test_type h4(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
+-test_type h5({ 1, 1 }, 10, alloc_type());
+-test_type h6({ 1, 1 }, 10, hasher_type(), alloc_type());
++test_type h3(h1.begin(), h1.end(), alloc_type());
++test_type h4(h1.begin(), h1.end(), 10, alloc_type());
++test_type h5(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
++test_type h6({ 1, 1 }, alloc_type());
++test_type h7({ 1, 1 }, 10, alloc_type());
++test_type h9({ 1, 1 }, 10, hasher_type(), alloc_type());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/deduction.cc
+index 22b729749..46cd2105a 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multiset/cons/deduction.cc
+@@ -19,6 +19,22 @@ static_assert(std::is_same_v<
+ 		    0, std::hash<int>{}, std::allocator<int>{}}),
+ 	      std::unordered_multiset<int>>);
+ 
++static_assert(std::is_same_v<
++	      decltype(std::unordered_multiset{{1, 2, 3}}),
++	      std::unordered_multiset<int>>);
++
++static_assert(std::is_same_v<
++	      decltype(std::unordered_multiset{{1, 2, 3},
++		    std::allocator<int>{}}),
++	      std::unordered_multiset<int>>);
++
++static_assert(std::is_same_v<
++	      decltype(std::unordered_multiset{{1, 2, 3},
++		    SimpleAllocator<int>{}}),
++	      std::unordered_multiset<int, std::hash<int>,
++	      std::equal_to<int>,
++	      SimpleAllocator<int>>>);
++
+ static_assert(std::is_same_v<
+ 	      decltype(std::unordered_multiset{{1, 2, 3},
+ 		    {}}),
+@@ -86,6 +102,18 @@ void f()
+ 		      {}, std::hash<int>{}, std::equal_to<int>{}}),
+ 		std::unordered_multiset<int>>);
+ 
++  static_assert(std::is_same_v<
++		decltype(std::unordered_multiset{x.begin(), x.end(),
++		      std::allocator<int>{}}),
++		std::unordered_multiset<int>>);
++
++  static_assert(std::is_same_v<
++		decltype(std::unordered_multiset{x.begin(), x.end(),
++		      SimpleAllocator<int>{}}),
++		std::unordered_multiset<int, std::hash<int>,
++		std::equal_to<int>,
++		SimpleAllocator<int>>>);
++
+   static_assert(std::is_same_v<
+ 		decltype(std::unordered_multiset{x.begin(), x.end(),
+ 		      {}, std::hash<int>{}, std::allocator<int>{}}),
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/cons/66055.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/cons/66055.cc
+index 6ef863fd6..b7a040cd5 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_set/cons/66055.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/cons/66055.cc
+@@ -27,7 +27,9 @@ using alloc_type = test_type::allocator_type;
+ 
+ test_type h1(10, alloc_type());
+ test_type h2(10, hasher_type(), alloc_type());
+-test_type h3(h1.begin(), h1.end(), 10, alloc_type());
+-test_type h4(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
+-test_type h5({ 1, 1 }, 10, alloc_type());
+-test_type h6({ 1, 1 }, 10, hasher_type(), alloc_type());
++test_type h3(h1.begin(), h1.end(), alloc_type());
++test_type h4(h1.begin(), h1.end(), 10, alloc_type());
++test_type h5(h1.begin(), h1.end(), 10, hasher_type(), alloc_type());
++test_type h6({ 1, 1 }, alloc_type());
++test_type h7({ 1, 1 }, 10, alloc_type());
++test_type h9({ 1, 1 }, 10, hasher_type(), alloc_type());
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/cons/deduction.cc
+index db5858132..9558d7050 100644
+--- a/libstdc++-v3/testsuite/23_containers/unordered_set/cons/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/cons/deduction.cc
+@@ -19,6 +19,22 @@ static_assert(std::is_same_v<
+ 		    0, std::hash<int>{}, std::allocator<int>{}}),
+ 	      std::unordered_set<int>>);
+ 
++static_assert(std::is_same_v<
++	      decltype(std::unordered_set{{1, 2, 3}}),
++	      std::unordered_set<int>>);
++
++static_assert(std::is_same_v<
++	      decltype(std::unordered_set{{1, 2, 3},
++		    std::allocator<int>{}}),
++	      std::unordered_set<int>>);
++
++static_assert(std::is_same_v<
++	      decltype(std::unordered_set{{1, 2, 3},
++		    SimpleAllocator<int>{}}),
++	      std::unordered_set<int, std::hash<int>,
++	      std::equal_to<int>,
++	      SimpleAllocator<int>>>);
++
+ static_assert(std::is_same_v<
+ 	      decltype(std::unordered_set{{1, 2, 3},
+ 		    {}}),
+@@ -91,6 +107,18 @@ void f()
+ 		      {})),
+ 		std::unordered_set<int>>);
+ 
++  static_assert(std::is_same_v<
++		decltype(std::unordered_set{x.begin(), x.end(),
++		      std::allocator<int>{}}),
++		std::unordered_set<int>>);
++
++  static_assert(std::is_same_v<
++		decltype(std::unordered_set{x.begin(), x.end(),
++		      SimpleAllocator<int>{}}),
++		std::unordered_set<int, std::hash<int>,
++		std::equal_to<int>,
++		SimpleAllocator<int>>>);
++
+   static_assert(std::is_same_v<
+ 		decltype(std::unordered_set{x.begin(), x.end(), 1}),
+ 		std::unordered_set<int>>);

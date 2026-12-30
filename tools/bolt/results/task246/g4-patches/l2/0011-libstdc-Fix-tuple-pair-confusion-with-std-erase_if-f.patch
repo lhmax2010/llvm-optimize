@@ -1,0 +1,94 @@
+From 2b645ca8230cfeab08b547f75694620eb4777d98 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Thu, 29 May 2025 10:11:57 -0400
+Subject: [PATCH v4 11/77] libstdc++: Fix tuple/pair confusion with
+ std::erase_if(flat_map) [PR120465]
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: An erase predicate receives a tuple.
+
+Root cause: The implementation forwards the zipped reference instead of a pair.
+
+Reproducer: 23_containers/flat_map/1.cc, 23_containers/flat_multimap/1.cc
+
+Fix: Fix tuple/pair confusion with std::erase_if(flat_map) [PR120465]. Update std/flat_map.
+
+Upstream: 589b27ec5769410e036df57645ff1eb7c765f692
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+std::erase_if for flat_map/multimap is implemented via ranges::erase_if
+over a zip_view of the keys and values, the value_type of which is a
+tuple, but the given predicate needs to be called with a pair (flat_map's
+value_type).  So use a projection to convert the tuple into a suitable
+pair.
+
+	PR libstdc++/120465
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_map (_Flat_map_impl::_M_erase_if): Use a
+	projection with ranges::remove_if to pass a pair instead of
+	a tuple to the predicate.
+	* testsuite/23_containers/flat_map/1.cc (test07): Strengthen
+	to expect the argument passed to the predicate is a pair.
+	* testsuite/23_containers/flat_multimap/1.cc (test07): Likewise.
+
+Co-authored-by: Jonathan Wakely <jwakely@redhat.com>
+Reviewed-by: Tomasz Kamiński <tkaminsk@redhat.com>
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit 589b27ec5769410e036df57645ff1eb7c765f692)
+
+Upstream titles
+589b27ec5769410e036df57645ff1eb7c765f692 libstdc++: Fix tuple/pair confusion with std::erase_if(flat_map) [PR120465]
+
+diff --git a/libstdc++-v3/include/std/flat_map b/libstdc++-v3/include/std/flat_map
+index 6593988d2..cec7f36cf 100644
+--- a/libstdc++-v3/include/std/flat_map
++++ b/libstdc++-v3/include/std/flat_map
+@@ -895,7 +895,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	{
+ 	  auto __guard = _M_make_clear_guard();
+ 	  auto __zv = views::zip(_M_cont.keys, _M_cont.values);
+-	  auto __sr = ranges::remove_if(__zv, __pred);
++	  auto __sr = ranges::remove_if(__zv, __pred,
++					[](const auto& __e) {
++					  return const_reference(__e);
++					});
+ 	  auto __erased = __sr.size();
+ 	  erase(end() - __erased, end());
+ 	  __guard._M_disable();
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index a9690208b..1b593135f 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -247,8 +247,9 @@ void
+ test07()
+ {
+   // PR libstdc++/119427 - std::erase_if(std::flat_foo) does not work
++  // PR libstdc++/120465 - erase_if for flat_map calls predicate with incorrect type
+   std::flat_map<int, int> m = {std::pair{1, 2}, {3, 4}, {5, 6}};
+-  auto n = std::erase_if(m, [](auto x) { auto [k,v] = x; return k == 1 || v == 6; });
++  auto n = std::erase_if(m, [](auto x) { return x.first == 1 || x.second == 6; });
+   VERIFY( n == 2 );
+   VERIFY( std::ranges::equal(m, (std::pair<int,int>[]){{3,4}}) );
+ }
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+index 1c5c9a88a..d74661440 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+@@ -225,8 +225,9 @@ void
+ test07()
+ {
+   // PR libstdc++/119427 - std::erase_if(std::flat_foo) does not work
++  // PR libstdc++/120465 - erase_if for flat_map calls predicate with incorrect type
+   std::flat_multimap<int, int> m = {std::pair{1, 2}, {3, 4}, {3, 3}, {5, 6}, {6, 6}};
+-  auto n = std::erase_if(m, [](auto x) { auto [k,v] = x; return k == 1 || v == 6; });
++  auto n = std::erase_if(m, [](auto x) { return x.first == 1 || x.second == 6; });
+   VERIFY( n == 3 );
+   VERIFY( std::ranges::equal(m, (std::pair<int,int>[]){{3,4},{3,3}}) );
+ }

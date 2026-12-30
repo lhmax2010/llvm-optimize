@@ -1,0 +1,114 @@
+From 94d03ec1599487b88628d7f59d529bb1d9a04d54 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 21 May 2026 18:58:14 +0100
+Subject: [PATCH v4 20/25] libstdc++: Add missing constraints to vector and
+ deque deduction guides
+
+Problem: Invalid allocators can cause hard errors in C++23 deduction.
+
+Root cause: The range guides accept arbitrary third arguments.
+
+Reproducer: Both deduction_c++23.cc tests use an integer allocator
+candidate.
+
+Fix: Require an allocator-like type in normal and debug containers.
+
+Upstream: 4598d7fcbde6dd87274a91a247134ba3c12be0cd
+
+Verification: Compile both constraint tests with and without debug mode.
+
+Upstream titles
+4598d7fcbde6dd87274a91a247134ba3c12be0cd libstdc++: Add missing constraints to vector and deque deduction guides
+
+diff --git a/libstdc++-v3/include/bits/stl_deque.h b/libstdc++-v3/include/bits/stl_deque.h
+index 5a7e3ed13..9cb05bbcb 100644
+--- a/libstdc++-v3/include/bits/stl_deque.h
++++ b/libstdc++-v3/include/bits/stl_deque.h
+@@ -2383,7 +2383,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 
+ #if __glibcxx_containers_ranges // C++ >= 23
+   template<ranges::input_range _Rg,
+-	   typename _Alloc = allocator<ranges::range_value_t<_Rg>>>
++	   __allocator_like _Alloc = allocator<ranges::range_value_t<_Rg>>>
+     deque(from_range_t, _Rg&&, _Alloc = _Alloc())
+       -> deque<ranges::range_value_t<_Rg>, _Alloc>;
+ #endif
+diff --git a/libstdc++-v3/include/bits/stl_vector.h b/libstdc++-v3/include/bits/stl_vector.h
+index dc67aebf7..fd3be869f 100644
+--- a/libstdc++-v3/include/bits/stl_vector.h
++++ b/libstdc++-v3/include/bits/stl_vector.h
+@@ -2297,7 +2297,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 
+ #if __glibcxx_containers_ranges // C++ >= 23
+   template<ranges::input_range _Rg,
+-	   typename _Alloc = allocator<ranges::range_value_t<_Rg>>>
++	   __allocator_like _Alloc = allocator<ranges::range_value_t<_Rg>>>
+     vector(from_range_t, _Rg&&, _Alloc = _Alloc())
+       -> vector<ranges::range_value_t<_Rg>, _Alloc>;
+ #endif
+diff --git a/libstdc++-v3/include/debug/deque b/libstdc++-v3/include/debug/deque
+index e277c18e6..812ce1a38 100644
+--- a/libstdc++-v3/include/debug/deque
++++ b/libstdc++-v3/include/debug/deque
+@@ -712,7 +712,7 @@ namespace __debug
+ 
+ #if __glibcxx_containers_ranges // C++ >= 23
+   template<ranges::input_range _Rg,
+-	   typename _Alloc = allocator<ranges::range_value_t<_Rg>>>
++	   __allocator_like _Alloc = allocator<ranges::range_value_t<_Rg>>>
+     deque(from_range_t, _Rg&&, _Alloc = _Alloc())
+       -> deque<ranges::range_value_t<_Rg>, _Alloc>;
+ #endif
+diff --git a/libstdc++-v3/include/debug/vector b/libstdc++-v3/include/debug/vector
+index 6a2c7a18c..71a0e75b9 100644
+--- a/libstdc++-v3/include/debug/vector
++++ b/libstdc++-v3/include/debug/vector
+@@ -999,7 +999,7 @@ namespace __debug
+ 
+ #if __glibcxx_containers_ranges // C++ >= 23
+   template<ranges::input_range _Rg,
+-	   typename _Alloc = allocator<ranges::range_value_t<_Rg>>>
++	   __allocator_like _Alloc = allocator<ranges::range_value_t<_Rg>>>
+     vector(from_range_t, _Rg&&, _Alloc = _Alloc())
+       -> vector<ranges::range_value_t<_Rg>, _Alloc>;
+ #endif
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/cons/deduction_c++23.cc b/libstdc++-v3/testsuite/23_containers/deque/cons/deduction_c++23.cc
+new file mode 100644
+index 000000000..5893de92d
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/cons/deduction_c++23.cc
+@@ -0,0 +1,14 @@
++// { dg-do compile { target c++23 } }
++
++#include <deque>
++#include <testsuite_iterators.h>
++
++using Range = __gnu_test::test_input_range<int>;
++
++template<typename Alloc>
++concept can_deduce_deque = requires(Range r, Alloc a) {
++  std::deque(std::from_range, r, a);
++};
++
++// Deduction should fail because int does not qualify as an allocator.
++static_assert( ! can_deduce_deque<int> );
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/cons/deduction_c++23.cc b/libstdc++-v3/testsuite/23_containers/vector/cons/deduction_c++23.cc
+new file mode 100644
+index 000000000..1a442a8ed
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/vector/cons/deduction_c++23.cc
+@@ -0,0 +1,14 @@
++// { dg-do compile { target c++23 } }
++
++#include <vector>
++#include <testsuite_iterators.h>
++
++using Range = __gnu_test::test_input_range<int>;
++
++template<typename Alloc>
++concept can_deduce_vector = requires(Range r, Alloc a) {
++  std::vector(std::from_range, r, a);
++};
++
++// Deduction should fail because int does not qualify as an allocator.
++static_assert( ! can_deduce_vector<int> );

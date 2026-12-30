@@ -1,0 +1,116 @@
+From 57aec8274bc6fdce3f44196a8fb0694e7d9fd8a8 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Tue, 17 Dec 2024 17:38:43 +0000
+Subject: [PATCH v4 03/25] libstdc++: Fix std::deque::emplace calling wrong
+ _M_insert_aux [PR90389]
+
+Problem: Valid multi-argument emplacement fails or inserts the wrong number
+of elements.
+
+Root cause: The variadic overload shares the name of the fill and range
+helpers.
+
+Reproducer: The complete upstream 90389.cc checks both PR90389 and
+PR118079. A separate test covers insert_range.
+
+Fix: Rename the variadic helper to _M_emplace_aux and update its callers.
+
+Upstream: 5f44b1776e748a7528020557036740905a11b1df
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+5f44b1776e748a7528020557036740905a11b1df libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+
+diff --git a/libstdc++-v3/include/bits/deque.tcc b/libstdc++-v3/include/bits/deque.tcc
+index 17e49ec77..247e8e7a3 100644
+--- a/libstdc++-v3/include/bits/deque.tcc
++++ b/libstdc++-v3/include/bits/deque.tcc
+@@ -200,8 +200,8 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	    return __tmp;
+ 	  }
+ 	else
+-	  return _M_insert_aux(__position._M_const_cast(),
+-			       std::forward<_Args>(__args)...);
++	  return _M_emplace_aux(__position._M_const_cast(),
++				std::forward<_Args>(__args)...);
+       }
+ #endif
+ 
+@@ -659,7 +659,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+     template<typename... _Args>
+       typename deque<_Tp, _Alloc>::iterator
+       deque<_Tp, _Alloc>::
+-      _M_insert_aux(iterator __pos, _Args&&... __args)
++      _M_emplace_aux(iterator __pos, _Args&&... __args)
+       {
+ 	value_type __x_copy(std::forward<_Args>(__args)...); // XXX copy
+ #else
+diff --git a/libstdc++-v3/include/bits/stl_deque.h b/libstdc++-v3/include/bits/stl_deque.h
+index 7f490a8a9..5a7e3ed13 100644
+--- a/libstdc++-v3/include/bits/stl_deque.h
++++ b/libstdc++-v3/include/bits/stl_deque.h
+@@ -2158,9 +2158,13 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       iterator
+       _M_insert_aux(iterator __pos, const value_type& __x);
+ #else
++      iterator
++      _M_insert_aux(iterator __pos, const value_type& __x)
++      { return _M_emplace_aux(__pos, __x); }
++
+       template<typename... _Args>
+ 	iterator
+-	_M_insert_aux(iterator __pos, _Args&&... __args);
++	_M_emplace_aux(iterator __pos, _Args&&... __args);
+ #endif
+ 
+       // called by insert(p,n,x) via fill_insert
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc b/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+new file mode 100644
+index 000000000..b49324987
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/modifiers/emplace/90389.cc
+@@ -0,0 +1,43 @@
++// { dg-do run { target c++11 } }
++
++// Bug 90389 - std::deque::emplace tries to call wrong overload internally
++
++#include <deque>
++#include <testsuite_hooks.h>
++
++struct X
++{
++  X() = default;
++  X(void*, void*, std::size_t) { }
++};
++
++void
++test_pr90389()
++{
++  const int n = 3;
++  std::deque<X> d(n);
++  d.emplace(d.begin(), nullptr, nullptr, d.size());
++  VERIFY( d.size() == n+1 );
++}
++
++struct Y
++{
++  Y() = default;
++  Y(std::size_t, const Y&) { }
++};
++
++void
++test_pr118079()
++{
++  const int n = 3;
++  std::deque<Y> d(n);
++  const Y y{};
++  d.emplace(d.begin(), d.size(), y);
++  VERIFY( d.size() == n+1 );
++}
++
++int main()
++{
++  test_pr90389();
++  test_pr118079();
++}

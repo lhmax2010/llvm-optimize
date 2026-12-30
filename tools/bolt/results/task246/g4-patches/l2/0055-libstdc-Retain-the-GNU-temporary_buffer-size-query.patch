@@ -1,0 +1,44 @@
+From 3266eafe3aaeb140a61b8f33052f1a7b7b62b39b Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 09:00:33 -0800
+Subject: [PATCH v4 55/77] libstdc++: Retain the GNU temporary_buffer size
+ query
+
+Problem: The extension loses its documented requested_size member.
+
+Root cause: The implementation member was renamed to avoid macro collisions
+in standard headers.
+
+Reproducer: requested-size.cc queries a three-element buffer.
+
+Fix: Provide a forwarding member in the extension only.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/include/ext/memory b/libstdc++-v3/include/ext/memory
+index ebbebb673..1af497514 100644
+--- a/libstdc++-v3/include/ext/memory
++++ b/libstdc++-v3/include/ext/memory
+@@ -193,6 +193,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       
+       /// Destroys objects and frees storage.
+       ~temporary_buffer() { }
++
++      std::ptrdiff_t
++      requested_size() const
++      { return this->_M_requested_size(); }
+     };
+ 
+ _GLIBCXX_END_NAMESPACE_VERSION
+diff --git a/libstdc++-v3/testsuite/ext/memory/requested-size.cc b/libstdc++-v3/testsuite/ext/memory/requested-size.cc
+new file mode 100644
+index 000000000..0c506a959
+--- /dev/null
++++ b/libstdc++-v3/testsuite/ext/memory/requested-size.cc
+@@ -0,0 +1,4 @@
++// { dg-do run { target c++11 } }
++
++#include <ext/memory>
++int main(){int v[3]{}; __gnu_cxx::temporary_buffer<int*> b(v,v+3); return b.requested_size()!=3;}

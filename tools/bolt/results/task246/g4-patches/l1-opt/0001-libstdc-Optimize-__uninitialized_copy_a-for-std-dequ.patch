@@ -1,0 +1,192 @@
+From 08f1ce2b30adccfa17128c7ffb30126e767c25f9 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Fri, 13 Mar 2026 17:11:04 +0000
+Subject: [PATCH v4 1/5] libstdc++: Optimize __uninitialized_copy_a for
+ std::deque iterators [PR124463]
+
+Problem: Deque copies lose block transfers after the raw storage rewrite.
+
+Root cause: Generic dispatch walks segmented iterators element by element.
+
+Reproducer: block-copy.cc crosses multiple unequal source and destination
+blocks.
+
+Fix: Split nonthrowing copies and moves at block ends. Use generic cleanup
+for throwing constructors and omit the unused pointer.
+
+Upstream: 36d81ec717c, 51c8f33686
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+36d81ec717cbcf42fa06b4daa3f3f5f40174316f libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]
+51c8f33686071ce874915a6cfeb85f337071d45d libstdc++: Remove unused variable
+
+diff --git a/libstdc++-v3/include/bits/deque.tcc b/libstdc++-v3/include/bits/deque.tcc
+index 09431a7aa..aa06f46b2 100644
+--- a/libstdc++-v3/include/bits/deque.tcc
++++ b/libstdc++-v3/include/bits/deque.tcc
+@@ -1533,6 +1533,99 @@ _GLIBCXX_END_NAMESPACE_CONTAINER
+       return __last2 != __first2;
+     }
+ 
++#if __cplusplus >= 201103L
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wc++17-extensions" // if constexpr
++  template<typename _ITp, typename _IRef, typename _IPtr, typename _OTp,
++	   typename _Tp>
++    _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>
++    __uninitialized_copy_a(
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __first,
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&)
++    {
++      // In order to unwind all initialized elements, we just use the default
++      // implementation if construction can throw.
++      if constexpr (!__is_nothrow_constructible(_OTp, _IRef))
++	return std::__do_uninit_copy(__first, __last, __result);
++      else
++	while (__first != __last)
++	  {
++	    auto __from = __first._M_cur;
++	    ptrdiff_t __n;
++	    if (__first._M_node == __last._M_node)
++	      __n = __last._M_cur - __from;
++	    else
++	      __n = __first._M_last - __from;
++	    __n = std::min<ptrdiff_t>(__n, __result._M_last - __result._M_cur);
++	    std::uninitialized_copy(__from, __from + __n, __result._M_cur);
++	    __first += __n;
++	    __result += __n;
++	  }
++      return __result;
++    }
++
++  template<typename _Iter, typename _OTp, typename _Tp>
++    __enable_if_t<__is_random_access_iter<_Iter>::value,
++		  _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>>
++    __uninitialized_copy_a(_Iter __first, _Iter __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&)
++    {
++      // In order to unwind all initialized elements, we just use the default
++      // implementation if construction can throw.
++      if constexpr (!__is_nothrow_constructible(_OTp, decltype(*__first)))
++	return std::__do_uninit_copy(__first, __last, __result);
++      else
++	while (__first != __last)
++	  {
++	    auto __n = std::min<ptrdiff_t>(__last - __first,
++					   __result._M_last - __result._M_cur);
++	    std::uninitialized_copy(__first, __first + __n, __result._M_cur);
++	    __first += __n;
++	    __result += __n;
++	  }
++      return __result;
++    }
++
++  template<typename _ITp, typename _IRef, typename _IPtr, typename _OTp,
++	   typename _Tp>
++    _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>
++    __uninitialized_move_a(
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __first,
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&)
++    {
++      // In order to unwind all initialized elements, we just use the default
++      // implementation if construction can throw.
++      if constexpr (!__is_nothrow_constructible(_OTp,
++						decltype(std::move(*__first))))
++	return std::uninitialized_copy(std::make_move_iterator(__first),
++				       std::make_move_iterator(__last),
++				       __result);
++      else
++	while (__first != __last)
++	  {
++	    auto __from = __first._M_cur;
++	    ptrdiff_t __n;
++	    if (__first._M_node == __last._M_node)
++	      __n = __last._M_cur - __from;
++	    else
++	      __n = __first._M_last - __from;
++	    __n = std::min<ptrdiff_t>(__n, __result._M_last - __result._M_cur);
++	    std::uninitialized_copy(std::make_move_iterator(__from),
++				    std::make_move_iterator(__from + __n),
++				    __result._M_cur);
++	    __first += __n;
++	    __result += __n;
++	  }
++      return __result;
++    }
++#pragma GCC diagnostic pop
++#endif // C++11
++
+ _GLIBCXX_END_NAMESPACE_VERSION
+ } // namespace std
+ 
+diff --git a/libstdc++-v3/include/bits/stl_uninitialized.h b/libstdc++-v3/include/bits/stl_uninitialized.h
+index 8c6dd2511..daf402f48 100644
+--- a/libstdc++-v3/include/bits/stl_uninitialized.h
++++ b/libstdc++-v3/include/bits/stl_uninitialized.h
+@@ -646,6 +646,33 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+     }
+ #endif
+ 
++#if __cplusplus >= 201103L
++  template<typename _ITp, typename _IRef, typename _IPtr, typename _OTp,
++	   typename _Tp>
++    _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>
++    __uninitialized_copy_a(
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __first,
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&);
++
++  template<typename _Iter, typename _OTp, typename _Tp>
++    __enable_if_t<__is_random_access_iter<_Iter>::value,
++		  _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>>
++    __uninitialized_copy_a(_Iter __first, _Iter __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&);
++
++  template<typename _ITp, typename _IRef, typename _IPtr, typename _OTp,
++	   typename _Tp>
++    _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*>
++    __uninitialized_move_a(
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __first,
++      _GLIBCXX_STD_C::_Deque_iterator<_ITp, _IRef, _IPtr> __last,
++      _GLIBCXX_STD_C::_Deque_iterator<_OTp, _OTp&, _OTp*> __result,
++      allocator<_Tp>&);
++#endif
++
+   template<typename _InputIterator, typename _ForwardIterator,
+ 	   typename _Allocator>
+     _GLIBCXX20_CONSTEXPR
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/cons/block-copy.cc b/libstdc++-v3/testsuite/23_containers/deque/cons/block-copy.cc
+new file mode 100644
+index 000000000..bec4e84f6
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/cons/block-copy.cc
+@@ -0,0 +1,17 @@
++// { dg-do run { target c++11 } }
++
++#include <deque>
++#include <vector>
++#include <testsuite_hooks.h>
++int main()
++{
++  std::vector<int> v(2049);
++  for (unsigned i = 0; i < v.size(); ++i)
++    v[i] = i;
++  std::deque<int> a(v.begin(), v.end());
++  const auto b = a;
++  std::deque<long> c(b.begin() + 7, b.end() - 5);
++  VERIFY( a == b && c.size() == 2037 );
++  for (unsigned i = 0; i < c.size(); ++i)
++    VERIFY( c[i] == long(i + 7) );
++}

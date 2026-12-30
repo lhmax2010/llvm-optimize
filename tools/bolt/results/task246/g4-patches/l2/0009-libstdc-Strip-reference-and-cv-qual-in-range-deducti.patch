@@ -1,0 +1,126 @@
+From 5cc731ceae6a94168e0dbe427056978e917bd74a Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Thu, 20 Mar 2025 09:02:03 +0100
+Subject: [PATCH v4 09/77] libstdc++: Strip reference and cv-qual in range
+ deduction guides for maps.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Range guides need cv-ref coverage.
+
+Root cause: The earlier deduction fix could not exercise flat adaptors before their introduction.
+
+Reproducer: The flat map and flat multimap tests exercise deduction.
+
+Fix: Exercise the deduction changes for both flat adaptors. The four
+non-flat deduction tests are already in L1 patch 0004.
+
+Upstream: 4794340cd257ece0d197f041812c34c5ac5d50a1
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+This implements part of LWG4223 that adjust the deduction guides for maps types
+(map, unordered_map, flat_map and non-unique equivalent) from "range"
+(std::from_range, iterator pair), such that referience and cv qualification are
+stripped from the element of the pair-like value_type.
+
+In combination with r15-8296-gd50171bc07006d, the LWG4223 is fully implemented now.
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/ranges_base.h (__detail::__range_key_type):
+	Replace remove_const_t with remove_cvref_t.
+	(__detail::__range_mapped_type): Apply remove_cvref_t.
+	* include/bits/stl_iterator.h: (__detail::__iter_key_t):
+	Replace remove_const_t with __remove_cvref_t.
+	(__detail::__iter_val_t): Apply __remove_cvref_t.
+	* testsuite/23_containers/flat_map/1.cc: New tests.
+	* testsuite/23_containers/flat_multimap/1.cc: New tests.
+	* testsuite/23_containers/map/cons/deduction.cc: New tests.
+	* testsuite/23_containers/map/cons/from_range.cc: New tests.
+	* testsuite/23_containers/multimap/cons/deduction.cc: New tests.
+	* testsuite/23_containers/multimap/cons/from_range.cc: New tests.
+	* testsuite/23_containers/unordered_map/cons/deduction.cc: New tests.
+	* testsuite/23_containers/unordered_map/cons/from_range.cc: New tests.
+	* testsuite/23_containers/unordered_multimap/cons/deduction.cc:
+	New tests.
+	* testsuite/23_containers/unordered_multimap/cons/from_range.cc:
+	New tests.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+Signed-off-by: Tomasz Kamiński <tkaminsk@redhat.com>
+(cherry picked from commit 4794340cd257ece0d197f041812c34c5ac5d50a1)
+
+Upstream titles
+4794340cd257ece0d197f041812c34c5ac5d50a1 libstdc++: Strip reference and cv-qual in range deduction guides for maps.
+
+Note: L1 patch 0004 implements the deduction changes. This patch
+retains the tests that require the flat containers.
+
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+index 4fd33f616..a4e0d867c 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/1.cc
+@@ -56,16 +56,17 @@ test_deduction_guide()
+ 		   std::vector<long, __gnu_test::SimpleAllocator<long>>,
+ 		   std::vector<float, __gnu_test::SimpleAllocator<float>>>>);
+ 
+-  // LWG4223: deduces flat_map<long, float const>, which in turn instantiates
+-  // std::vector<cosnt float> that is ill-formed.
+-  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+-  // std::flat_map it5(r2.begin(), r2.begin());
+-  // std::flat_map fr5(std::from_range, r2);
+-
+-  // LWG4223: deduces flat_map<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::flat_map it6(r3.begin(), r3.begin());
+-  // std::flat_map fr6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
++  std::flat_map it5(r2.begin(), r2.begin());
++  static_assert(std::is_same_v<decltype(it5), std::flat_map<long, float>>);
++  std::flat_map fr5(std::from_range, r2);
++  static_assert(std::is_same_v<decltype(fr5), std::flat_map<long, float>>);
++
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::flat_map it6(r3.begin(), r3.begin());
++  static_assert(std::is_same_v<decltype(it6), std::flat_map<long, float>>);
++  std::flat_map fr6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(fr6), std::flat_map<long, float>>);
+ 
+   __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+   std::flat_map it7(r4.begin(), r4.begin());
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+index ea0d4b41e..1e7053528 100644
+--- a/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
++++ b/libstdc++-v3/testsuite/23_containers/flat_multimap/1.cc
+@@ -54,16 +54,17 @@ test_deduction_guide()
+ 		   std::vector<long, __gnu_test::SimpleAllocator<long>>,
+ 		   std::vector<float, __gnu_test::SimpleAllocator<float>>>>);
+ 
+-  // LWG4223: deduces flat_multimap<long, float const>, which in turn instantiates
+-  // std::vector<cosnt float> that is ill-formed.
+-  // __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
+-  // std::flat_multimap it5(r2.begin(), r2.begin());
+-  // std::flat_multimap fr5(std::from_range, r2);
+-
+-  // LWG4223: deduces flat_multimap<const long&, float&>
+-  //__gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
+-  // std::flat_multimap it6(r3.begin(), r3.begin());
+-  // std::flat_multimap fr6(std::from_range, r3);
++  __gnu_test::test_input_range<std::pair<const long, const float>> r2(0, 0);
++  std::flat_multimap it5(r2.begin(), r2.begin());
++  static_assert(std::is_same_v<decltype(it5), std::flat_multimap<long, float>>);
++  std::flat_multimap fr5(std::from_range, r2);
++  static_assert(std::is_same_v<decltype(fr5), std::flat_multimap<long, float>>);
++
++  __gnu_test::test_input_range<std::pair<const long&, float&>> r3(0, 0);
++  std::flat_multimap it6(r3.begin(), r3.begin());
++  static_assert(std::is_same_v<decltype(it6), std::flat_multimap<long, float>>);
++  std::flat_multimap fr6(std::from_range, r3);
++  static_assert(std::is_same_v<decltype(fr6), std::flat_multimap<long, float>>);
+ 
+   __gnu_test::test_input_range<std::tuple<long, float>> r4(0, 0);
+   std::flat_multimap it7(r4.begin(), r4.begin());

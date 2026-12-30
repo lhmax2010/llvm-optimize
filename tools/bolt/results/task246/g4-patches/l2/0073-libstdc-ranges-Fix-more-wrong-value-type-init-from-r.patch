@@ -1,0 +1,91 @@
+From e13d67ca961b32adcf9d3dc7ef04d69052d72334 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Wed, 17 Sep 2025 14:14:37 -0400
+Subject: [PATCH v4 73/77] libstdc++/ranges: Fix more wrong value type init
+ from reference type [PR111861]
+
+Problem: Proxy temporaries can still refer to elements that are overwritten.
+
+Root cause: The algorithms deduce a reference proxy instead of the iterator
+value.
+
+Reproducer: value-proxy.cc checks extrema without modifying packed bits and
+exercises push_heap.
+
+Fix: Materialize values for push_heap, unique_copy, min and max.
+
+Upstream: 3268c47c087
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+3268c47c08782efe7fb1dd9a110bebe018e7d59c libstdc++/ranges: Fix more wrong value type init from reference type [PR111861]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index b1e846ef6..a4b4d4fc2 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -1213,7 +1213,7 @@ namespace ranges
+ 	  }
+ 	else // indirectly_copyable_storable<_Iter, _Out>
+ 	  {
+-	    auto __value = *__first;
++	    iter_value_t<_Iter> __value(*__first);
+ 	    *__result = __value;
+ 	    while (++__first != __last)
+ 	      {
+@@ -1759,9 +1759,9 @@ namespace ranges
+ 	else
+ 	  {
+ 	    auto __comp_proj = __detail::__make_comp_proj(__comp, __proj);
++	    iter_value_t<_Iter> __value(ranges::iter_move(ranges::prev(__last)));
+ 	    __detail::__push_heap(__first, (__last - __first) - 1,
+-				  0, ranges::iter_move(ranges::prev(__last)),
+-				  __comp_proj);
++				  0, std::move(__value), __comp_proj);
+ 	    return __last;
+ 	  }
+       }
+@@ -3883,7 +3883,7 @@ namespace ranges
+ 	auto __first = ranges::begin(__r);
+ 	auto __last = ranges::end(__r);
+ 	__glibcxx_assert(__first != __last);
+-	auto __result = *__first;
++	range_value_t<_Range> __result(*__first);
+ 	while (++__first != __last)
+ 	  {
+ 	    auto __tmp = *__first;
+diff --git a/libstdc++-v3/include/bits/ranges_util.h b/libstdc++-v3/include/bits/ranges_util.h
+index 9b79c3a22..b83f24a53 100644
+--- a/libstdc++-v3/include/bits/ranges_util.h
++++ b/libstdc++-v3/include/bits/ranges_util.h
+@@ -727,7 +727,7 @@ namespace ranges
+ 	auto __first = ranges::begin(__r);
+ 	auto __last = ranges::end(__r);
+ 	__glibcxx_assert(__first != __last);
+-	auto __result = *__first;
++	range_value_t<_Range> __result(*__first);
+ 	while (++__first != __last)
+ 	  {
+ 	    auto __tmp = *__first;
+diff --git a/libstdc++-v3/testsuite/25_algorithms/push_heap/value-proxy.cc b/libstdc++-v3/testsuite/25_algorithms/push_heap/value-proxy.cc
+new file mode 100644
+index 000000000..a70ff5b9c
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/push_heap/value-proxy.cc
+@@ -0,0 +1,14 @@
++// { dg-do run { target c++20 } }
++
++#include <algorithm>
++#include <vector>
++#include <testsuite_hooks.h>
++int main()
++{
++  std::vector<bool> v{false, true, false};
++  VERIFY( std::ranges::max(v) && !v.front() );
++  VERIFY( !std::ranges::min(v) && v[1] );
++  int a[]{2,1,3};
++  std::ranges::push_heap(a);
++  VERIFY( a[0] == 3 && std::ranges::is_heap(a) );
++}

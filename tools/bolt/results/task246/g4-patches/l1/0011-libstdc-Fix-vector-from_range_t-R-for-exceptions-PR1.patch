@@ -1,0 +1,139 @@
+From dcb759ec1c22bcdf059d8d0c88d055643550fd8e Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 20 Mar 2025 09:52:35 +0000
+Subject: [PATCH v4 11/25] libstdc++: Fix vector(from_range_t, R&&) for
+ exceptions [PR120367]
+
+Problem: Throwing element construction releases storage twice on this
+branch.
+
+Root cause: The allocation guard and the base both own the same block.
+
+Reproducer: The GCC 15 from_range.cc checks throwing construction and calls
+the rvalue and constexpr helpers with allocators.
+
+Fix: Delegate to the allocator constructor, set finish to start before
+copying and let vector clean up. Keep the single-pass loop to avoid
+recursion.
+
+Upstream: 3e1d760bf49d0e9a89dcfa0450a6d1ae5ceb756e,
+ae1c59c8de43a2cae494ce2212f44be08a629216,
+e320846fec00aaa3ca1f93790bc41dbc08503814
+
+Only the ordinary vector constructor test is taken from
+e320846fec00aaa3ca1f93790bc41dbc08503814 in this patch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+3e1d760bf49d0e9a89dcfa0450a6d1ae5ceb756e libstdc++: Simplify std::vector::vector(from_range_t, const Alloc&)
+ae1c59c8de43a2cae494ce2212f44be08a629216 libstdc++: Fix vector(from_range_t, R&&) for exceptions [PR120367]
+e320846fec00aaa3ca1f93790bc41dbc08503814 libstdc++: Fix tests for std::vector range operations
+
+diff --git a/libstdc++-v3/include/bits/stl_vector.h b/libstdc++-v3/include/bits/stl_vector.h
+index aa0a9b3b2..d04bc7c4a 100644
+--- a/libstdc++-v3/include/bits/stl_vector.h
++++ b/libstdc++-v3/include/bits/stl_vector.h
+@@ -761,7 +761,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+       template<__detail::__container_compatible_range<_Tp> _Rg>
+ 	constexpr
+ 	vector(from_range_t, _Rg&& __rg, const _Alloc& __a = _Alloc())
+-	: _Base(__a)
++	: vector(__a)
+ 	{
+ 	  if constexpr (ranges::forward_range<_Rg> || ranges::sized_range<_Rg>)
+ 	    {
+@@ -769,27 +769,16 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	      pointer __start =
+ 		this->_M_allocate(_S_check_init_len(__n,
+ 						    _M_get_Tp_allocator()));
+-	      _Guard_alloc __guard(__start, __n, *this);
+ 	      this->_M_impl._M_finish = this->_M_impl._M_start = __start;
+ 	      this->_M_impl._M_end_of_storage = __start + __n;
+ 	      _Base::_M_append_range(__rg);
+-	      (void) __guard._M_release();
+ 	    }
+ 	  else
+ 	    {
+-	      // If an exception is thrown ~_Base() will deallocate storage,
+-	      // but will not destroy elements. This RAII type destroys them.
+-	      struct _Clear
+-	      {
+-		constexpr ~_Clear() { if (_M_this) _M_this->clear(); }
+-		vector* _M_this;
+-	      } __guard{this};
+-
+ 	      auto __first = ranges::begin(__rg);
+ 	      const auto __last = ranges::end(__rg);
+ 	      for (; __first != __last; ++__first)
+ 		emplace_back(*__first);
+-	      __guard._M_this = nullptr;
+ 	    }
+ 	}
+ #endif
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/cons/from_range.cc b/libstdc++-v3/testsuite/23_containers/vector/cons/from_range.cc
+index 5645be21e..3784b9cd6 100644
+--- a/libstdc++-v3/testsuite/23_containers/vector/cons/from_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/vector/cons/from_range.cc
+@@ -1,4 +1,4 @@
+-// { dg-do compile { target c++23 } }
++// { dg-do run { target c++23 } }
+ 
+ #include <vector>
+ 
+@@ -85,7 +85,7 @@ test_ranges()
+   do_test_a<test_forward_range<short>>();
+   do_test_a<test_input_range<short>>();
+ 
+-  // Not lvalue-convertible to bool
++  // Not lvalue-convertible to int
+   struct C {
+     C(int v) : val(v) { }
+     operator int() && { return val; }
+@@ -93,7 +93,7 @@ test_ranges()
+     int val;
+   };
+   using rvalue_input_range = test_range<C, input_iterator_wrapper_rval>;
+-  do_test<rvalue_input_range, std::allocator<int>>();
++  do_test<rvalue_input_range>(std::allocator<int>());
+ 
+   return true;
+ }
+@@ -102,12 +102,34 @@ constexpr bool
+ test_constexpr()
+ {
+   // XXX: this doesn't test the non-forward_range code paths are constexpr.
+-  do_test<std::span<short>, std::allocator<int>>;
++  do_test<std::span<short>>(std::allocator<int>());
+   return true;
+ }
+ 
++void
++test_pr120367()
++{
++#ifdef __cpp_exceptions
++  struct X
++  {
++    X(int) { throw 1; }     // Cannot successfully construct an X.
++    ~X() { VERIFY(false); } // So should never need to destroy one.
++  };
++
++  try
++  {
++    int i[1]{};
++    std::vector<X> v(std::from_range, i);
++  }
++  catch (int)
++  {
++  }
++#endif
++}
++
+ int main()
+ {
+   test_ranges();
+   static_assert( test_constexpr() );
++  test_pr120367();
+ }

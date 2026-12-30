@@ -1,0 +1,17 @@
+set -eu
+source scripts/l-h-env
+mkdir -p "$D/host"/{tools,tmp,debs}
+cd "$D/host/debs"
+for p in m4 flex bison libhiredis1.1.0 ccache; do
+ if ! ls "$p"_*.deb >/dev/null 2>&1; then
+  apt-get -o Acquire::Retries=1 download "$p" || {
+   f=$(apt-cache show "$p" | awk '/^Filename: /{print $2;exit}')
+   sha=$(apt-cache show "$p" | awk '/^SHA256: /{print $2;exit}')
+   curl -fLsS --retry 2 -o "${f##*/}" "https://archive.ubuntu.com/ubuntu/$f"
+   echo "$sha  ${f##*/}"|sha256sum -c -
+  }
+ fi
+ dpkg-deb -x "$p"_*.deb "$D/host/tools"
+done
+sha256sum *.deb >"$O/l-h-host-tools.sha256"
+for name in flex m4 bison ccache;do "$U/bin/$name" --version;done

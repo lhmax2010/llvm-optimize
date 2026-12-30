@@ -1,0 +1,19 @@
+set -eu
+source scripts/l-env
+exec >>"$L/queue.log" 2>&1
+scripts/g2-nice python3 scripts/l-replay.py preString withString L1F4 L1F4opt >"$L/replay2.log" 2>&1 || echo 'replay2 1' >>$D/status
+scripts/g2-nice python3 scripts/l-replay.py >"$L/replay-check.log" 2>&1 || echo 'replay-check 1' >>$D/status
+rc=0
+scripts/g2-nice bash scripts/l-h-build L1F4 >"$L/h-L1F4.log" 2>&1 || rc=$?
+echo "h-build $rc" >>$D/status
+bash scripts/l-run 'cases before S0F S1F S0 olda oldb R' 'cases final L1F4 L1F4opt L2F4 L2F4opt' 'exports' 'layout' 'feature L2F4' 'more-probes' 'flat-moves' 'regressions' 'link L1F4 L1F4opt L2F4 L2F4opt' 'probes R L1F4 L2F4'
+for pair in L1F4:l1 L2F4:l2 L1F4opt:opt L2F4opt:l2opt;do
+ bash scripts/l-run "suite ${pair%:*} refs/verify/g4-${pair#*:} S0 4"
+done
+bash scripts/l-run 'd1 l1 4' 'd1 l1-opt 4' 'd1 l2 4' 'headers'
+for job in 'regress L1F4' 'regress L1F4opt' 'regress L2F4' 'gcc15 L1F4' 'gcc15 L2F4' 'gcc16 L2F4';do
+ bash scripts/l-run "tests $job 4" "again $job 4"
+ if [[ $job == gcc* ]];then bash scripts/l-run "control $job 4";fi
+ if [[ $job == gcc15* ]];then bash scripts/l-run "adjusted $job 4";fi
+done
+bash scripts/l-run compare

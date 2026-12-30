@@ -1,0 +1,13 @@
+set -eu
+source scripts/l-env
+for step in "$@";do
+ set -- $step
+ export RUNID=$(echo "$step"|tr ' /' '__')
+ file=$L/$RUNID.log
+ name=$1;shift
+ rc=0
+ scripts/g2-nice python3 scripts/l-$name.py "$@" >"$file" 2>&1 || rc=$?
+ echo "$RUNID $rc" >>$D/status
+ echo "$rc"
+ if [ "$name" = apply ] && [ "$rc" != 0 ];then exit "$rc";fi
+done

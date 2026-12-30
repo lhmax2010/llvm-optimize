@@ -1,0 +1,143 @@
+From ccb2caef7f8bcd6364f57176065e58f5164db2ef Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:19 -0800
+Subject: [PATCH v4 01/25] libstdc++: Keep equivalent keys together on list
+ assignment
+
+Problem: Regression from GCC 14.2. Initializer-list assignment to unordered_multiset and unordered_multimap can make count and equal_range miss keys in C++11 and later.
+
+Root cause: _Hashtable::operator=(initializer_list) calls _M_insert_unique_node even for equivalent-key containers. That puts colliding, unequal keys between equivalent keys.
+
+Reproducer: initializer-list-key-groups.cc covers collision, identical and distinct keys for all four unordered containers, including duplicate suppression for unique keys.
+
+Fix: Use the equivalent-key insertion primitive for multi containers, retaining node reuse and guarding acquired nodes if insertion throws. Keep unique-key insertion unchanged.
+
+Upstream: Local change for the equivalent-key path. Adaptation (not a cherry-pick), using the existing equivalent-key insertion primitive.
+
+Verification: Run the new test across C++11 through C++26, with and without debug containers, before and after the change.
+
+diff --git a/libstdc++-v3/include/bits/hashtable.h b/libstdc++-v3/include/bits/hashtable.h
+index b391eb50c..90e1c5a32 100644
+--- a/libstdc++-v3/include/bits/hashtable.h
++++ b/libstdc++-v3/include/bits/hashtable.h
+@@ -622,13 +622,19 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 		}
+ 
+ 	    __hash_code __code = this->_M_hash_code(__k);
+-	    size_type __bkt = _M_bucket_index(__code);
+-
+ 	    if constexpr (__unique_keys::value)
+-	      if (_M_find_node(__bkt, __k, __code))
+-		continue; // Found existing element with equivalent key
+-
+-	    _M_insert_unique_node(__bkt, __code, __roan(__e));
++	      {
++		size_type __bkt = _M_bucket_index(__code);
++		if (_M_find_node(__bkt, __k, __code))
++		  continue; // Found existing element with equivalent key
++		_M_insert_unique_node(__bkt, __code, __roan(__e));
++	      }
++	    else
++	      {
++		_Scoped_node __node { __roan(__e), this };
++		_M_insert_multi_node(nullptr, __code, __node._M_node);
++		__node._M_node = nullptr;
++	      }
+ 	  }
+ 
+ 	return *this;
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multimap/modifiers/initializer-list-key-groups.cc b/libstdc++-v3/testsuite/23_containers/unordered_multimap/modifiers/initializer-list-key-groups.cc
+new file mode 100644
+index 000000000..0d1cd1b04
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_multimap/modifiers/initializer-list-key-groups.cc
+@@ -0,0 +1,89 @@
++// { dg-do run { target c++11 } }
++
++#include <iterator>
++#include <unordered_map>
++#include <unordered_set>
++#include <testsuite_hooks.h>
++
++struct collide
++{
++  unsigned operator()(int) const { return 0; }
++};
++
++int key(int x) { return x; }
++int key(const std::pair<const int, int>& x) { return x.first; }
++
++template<typename C>
++void
++check(C& c, std::initializer_list<typename C::value_type> values)
++{
++  c = values;
++  VERIFY( c.size() == values.size() );
++  for (int k : {0, 1, 2, 3, 4})
++    {
++      unsigned n = 0;
++      for (const auto& v : values)
++	if (key(v) == k)
++	  ++n;
++
++      VERIFY( c.count(k) == n );
++      const auto r = c.equal_range(k);
++      VERIFY( std::distance(r.first, r.second) == n );
++      for (auto i = r.first; i != r.second; ++i)
++	VERIFY( key(*i) == k );
++
++      bool seen = false;
++      bool ended = false;
++      for (const auto& v : c)
++	if (key(v) == k)
++	  {
++	    VERIFY( !ended );
++	    seen = true;
++	  }
++	else if (seen)
++	  ended = true;
++    }
++}
++
++
++template<typename C>
++void
++check_unique(C& c, std::initializer_list<typename C::value_type> values)
++{
++  c = values;
++  VERIFY( c.size() == 2 );
++  for (int k : {1, 2})
++    {
++      VERIFY( c.count(k) == 1 );
++      auto p = c.equal_range(k);
++      VERIFY( std::distance(p.first, p.second) == 1 );
++      VERIFY( key(*p.first) == k );
++    }
++  c = {};
++  VERIFY( c.empty() );
++}
++
++void
++test_unique()
++{
++  std::unordered_set<int, collide> s;
++  check_unique(s, {1, 2, 1});
++  std::unordered_map<int, int, collide> m;
++  check_unique(m, {{1, 10}, {2, 20}, {1, 11}});
++}
++
++int main()
++{
++  test_unique();
++  std::unordered_multiset<int, collide> s;
++  check(s, {1, 2, 1});
++  check(s, {2, 2, 2});
++  check(s, {1, 2, 3});
++  check(s, {});
++
++  std::unordered_multimap<int, int, collide> m;
++  check(m, {{1, 10}, {2, 20}, {1, 11}});
++  check(m, {{2, 10}, {2, 20}, {2, 30}});
++  check(m, {{1, 10}, {2, 20}, {3, 30}});
++  check(m, {});
++}

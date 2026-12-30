@@ -1,0 +1,147 @@
+From ac92f3c9030000cdddd76e9adfc600ab928c8876 Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Tue, 29 Apr 2025 14:46:08 +0200
+Subject: [PATCH v4 18/77] libstdc++: Add header mdspan to the build-system.
+
+Problem: The public mdspan header cannot be installed.
+
+Root cause: The header and its build rules are missing.
+
+Reproducer: 23_containers/mdspan/headers-18.cc
+
+Fix: Add header mdspan to the build-system. Update Makefile.am, Makefile.in, precompiled/stdc++.h.
+
+Upstream: 4c9eef71db5e8e693c44ac4090247541e5a43063
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+Creates a nearly empty header mdspan and adds it to the build-system and
+Doxygen config file.
+
+libstdc++-v3/ChangeLog:
+
+	* doc/doxygen/user.cfg.in: Add <mdspan>.
+	* include/Makefile.am: Ditto.
+	* include/Makefile.in: Ditto.
+	* include/precompiled/stdc++.h: Ditto.
+	* include/std/mdspan: New file.
+
+Signed-off-by: Luc Grosheintz <luc.grosheintz@gmail.com>
+(cherry picked from commit 4c9eef71db5e8e693c44ac4090247541e5a43063)
+
+Upstream titles
+4c9eef71db5e8e693c44ac4090247541e5a43063 libstdc++: Add header mdspan to the build-system.
+
+diff --git a/libstdc++-v3/doc/doxygen/user.cfg.in b/libstdc++-v3/doc/doxygen/user.cfg.in
+index 8fe337adf..62a0499c9 100644
+--- a/libstdc++-v3/doc/doxygen/user.cfg.in
++++ b/libstdc++-v3/doc/doxygen/user.cfg.in
+@@ -878,6 +878,7 @@ INPUT                  = @srcdir@/doc/doxygen/doxygroups.cc \
+                          include/list \
+                          include/locale \
+                          include/map \
++                         include/mdspan \
+                          include/memory \
+                          include/memory_resource \
+                          include/mutex \
+diff --git a/libstdc++-v3/include/Makefile.am b/libstdc++-v3/include/Makefile.am
+index e49cdb23c..10e1e99b7 100644
+--- a/libstdc++-v3/include/Makefile.am
++++ b/libstdc++-v3/include/Makefile.am
+@@ -38,6 +38,7 @@ std_freestanding = \
+ 	${std_srcdir}/generator \
+ 	${std_srcdir}/iterator \
+ 	${std_srcdir}/limits \
++	${std_srcdir}/mdspan \
+ 	${std_srcdir}/memory \
+ 	${std_srcdir}/numbers \
+ 	${std_srcdir}/numeric \
+diff --git a/libstdc++-v3/include/Makefile.in b/libstdc++-v3/include/Makefile.in
+index 8e6ee44cc..4cd93b2f8 100644
+--- a/libstdc++-v3/include/Makefile.in
++++ b/libstdc++-v3/include/Makefile.in
+@@ -396,6 +396,7 @@ std_freestanding = \
+ 	${std_srcdir}/generator \
+ 	${std_srcdir}/iterator \
+ 	${std_srcdir}/limits \
++	${std_srcdir}/mdspan \
+ 	${std_srcdir}/memory \
+ 	${std_srcdir}/numbers \
+ 	${std_srcdir}/numeric \
+diff --git a/libstdc++-v3/include/precompiled/stdc++.h b/libstdc++-v3/include/precompiled/stdc++.h
+index 420ad8372..ac8434747 100644
+--- a/libstdc++-v3/include/precompiled/stdc++.h
++++ b/libstdc++-v3/include/precompiled/stdc++.h
+@@ -225,6 +225,7 @@
+ #include <flat_map>
+ #include <flat_set>
+ #include <generator>
++#include <mdspan>
+ #include <print>
+ #include <spanstream>
+ #if __has_include(<stacktrace>)
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+new file mode 100644
+index 000000000..78a00a5aa
+--- /dev/null
++++ b/libstdc++-v3/include/std/mdspan
+@@ -0,0 +1,48 @@
++// <mdspan> -*- C++ -*-
++
++// Copyright The GNU Toolchain Authors.
++//
++// This file is part of the GNU ISO C++ Library.  This library is free
++// software; you can redistribute it and/or modify it under the
++// terms of the GNU General Public License as published by the
++// Free Software Foundation; either version 3, or (at your option)
++// any later version.
++
++// This library is distributed in the hope that it will be useful,
++// but WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++// GNU General Public License for more details.
++
++// Under Section 7 of GPL version 3, you are granted additional
++// permissions described in the GCC Runtime Library Exception, version
++// 3.1, as published by the Free Software Foundation.
++
++// You should have received a copy of the GNU General Public License and
++// a copy of the GCC Runtime Library Exception along with this program;
++// see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
++// <http://www.gnu.org/licenses/>.
++
++/** @file mdspan
++ *  This is a Standard C++ Library header.
++ */
++
++#ifndef _GLIBCXX_MDSPAN
++#define _GLIBCXX_MDSPAN 1
++
++#ifdef _GLIBCXX_SYSHDR
++#pragma GCC system_header
++#endif
++
++#define __glibcxx_want_mdspan
++#include <bits/version.h>
++
++#ifdef __glibcxx_mdspan
++
++namespace std _GLIBCXX_VISIBILITY(default)
++{
++_GLIBCXX_BEGIN_NAMESPACE_VERSION
++
++_GLIBCXX_END_NAMESPACE_VERSION
++}
++#endif
++#endif
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/headers-18.cc b/libstdc++-v3/testsuite/23_containers/mdspan/headers-18.cc
+new file mode 100644
+index 000000000..dcedad5a8
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/headers-18.cc
+@@ -0,0 +1,3 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>

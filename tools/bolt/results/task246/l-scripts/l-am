@@ -1,0 +1,21 @@
+set -eu
+source scripts/l-env
+P=$O/g4-patches
+layer(){
+ git -C "$w" -c am.threeWay=false am -q --whitespace=nowarn "$P/$1/"*.patch
+ git -C "$w" update-ref refs/verify/g4-$2 HEAD
+ if [ -n "$3" ];then test "$(git -C "$w" rev-parse HEAD^{tree})" = "$(git -C data/gcc rev-parse "$3^{tree}")";fi
+}
+for t in L2F4opt L2F4;do
+ w=$D/$t
+ git -C data/gcc worktree add -q --detach "$w" S0
+ layer l1 l1 refs/g4/l1
+ if [ "$t" = L2F4opt ];then
+  layer l1-opt opt refs/g4/l1-opt
+  layer l2 l2opt ''
+ else
+  layer l2 l2 refs/g4/l2
+ fi
+done
+for pair in L1F4:l1 L1F4opt:opt;do git -C data/gcc worktree add -q --detach "$D/${pair%:*}" "refs/verify/g4-${pair#*:}";done
+python3 scripts/l-verify.py

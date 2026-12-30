@@ -1,0 +1,44 @@
+From 00ed6d03d61a9a74611f06d0ea0e5ad88febfde4 Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Mon, 8 Dec 2025 21:23:40 +0100
+Subject: [PATCH v4 77/77] libstdc++: Silence warning in mdspan.
+
+Problem: The dynamic extent span can trigger pointer diagnostics.
+
+Root cause: The iterator pair constructor forms an unnecessary end pointer.
+
+Reproducer: dynamic-subrange.cc computes a mixed static and dynamic product.
+
+Fix: Use the length of the dynamic portion with the existing index table.
+
+Upstream: 64d5e1eb9
+
+Verification: Compile in C++23.
+
+Upstream titles
+64d5e1eb97f198c9377c393d648c8db2617a80d0 libstdc++: Silence warning in mdspan.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index d154de6b7..94b240017 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -203,7 +203,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	requires (_Extents.size() > 0)
+ 	{
+ 	  return {_M_dyn_exts + _S_dynamic_index[__begin],
+-		  _M_dyn_exts + _S_dynamic_index[__end]};
++		  _S_dynamic_index[__end] - _S_dynamic_index[__begin]};
+ 	}
+ 
+       private:
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/dynamic-subrange.cc b/libstdc++-v3/testsuite/23_containers/mdspan/dynamic-subrange.cc
+new file mode 100644
+index 000000000..6a9aca0c0
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/dynamic-subrange.cc
+@@ -0,0 +1,5 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>
++constexpr std::extents<int, 2, std::dynamic_extent, 3> e(4);
++static_assert(std::layout_right::mapping(e).required_span_size() == 24);

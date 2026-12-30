@@ -1,0 +1,334 @@
+From 6b1b8329a58d1814cd5da38e889db0037325d12b Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Wed, 21 May 2025 20:12:50 +0100
+Subject: [PATCH v4 72/77] libstdc++: Implement LWG 2439 for std::unique_copy
+ [PR120386]
+
+Problem: Single-pass unique_copy may compare a converted output value or
+reverse the operands.
+
+Root cause: Dispatch relies only on the output category.
+
+Reproducer: lwg2439.cc uses matching and different output types.
+
+Fix: Use forward output only when value types match and preserve predicate
+order.
+
+Upstream: ff2e49f444e
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+ff2e49f444e851b005ba8abcf610a85bc1d7ae3a libstdc++: Implement LWG 2439 for std::unique_copy [PR120386]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index b0a067d08..b1e846ef6 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -1183,6 +1183,9 @@ namespace ranges
+ 	if (__first == __last)
+ 	  return {std::move(__first), std::move(__result)};
+ 
++	// _GLIBCXX_RESOLVE_LIB_DEFECTS
++	// 4269. unique_copy passes arguments to its predicate backwards
++
+ 	// TODO: perform a closer comparison with reference implementations
+ 	if constexpr (forward_iterator<_Iter>)
+ 	  {
+@@ -1215,8 +1218,8 @@ namespace ranges
+ 	    while (++__first != __last)
+ 	      {
+ 		if (!(bool)std::__invoke(__comp,
+-					 std::__invoke(__proj, *__first),
+-					 std::__invoke(__proj, __value)))
++					 std::__invoke(__proj, __value),
++					 std::__invoke(__proj, *__first)))
+ 		  {
+ 		    __value = *__first;
+ 		    *++__result = __value;
+diff --git a/libstdc++-v3/include/bits/stl_algo.h b/libstdc++-v3/include/bits/stl_algo.h
+index 19858c734..119191c82 100644
+--- a/libstdc++-v3/include/bits/stl_algo.h
++++ b/libstdc++-v3/include/bits/stl_algo.h
+@@ -934,52 +934,45 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 			   __gnu_cxx::__ops::__iter_comp_iter(__binary_pred));
+     }
+ 
+-  /**
+-   *  This is an uglified
+-   *  unique_copy(_InputIterator, _InputIterator, _OutputIterator,
+-   *              _BinaryPredicate)
+-   *  overloaded for forward iterators and output iterator as result.
+-  */
++  // _GLIBCXX_RESOLVE_LIB_DEFECTS
++  // 4269. unique_copy passes arguments to its predicate backwards
++
++  // Implementation of std::unique_copy for forward iterators.
++  // This case is easy, just compare *i with *(i-1).
+   template<typename _ForwardIterator, typename _OutputIterator,
+ 	   typename _BinaryPredicate>
+     _GLIBCXX20_CONSTEXPR
+     _OutputIterator
+     __unique_copy(_ForwardIterator __first, _ForwardIterator __last,
+ 		  _OutputIterator __result, _BinaryPredicate __binary_pred,
+-		  forward_iterator_tag, output_iterator_tag)
++		  forward_iterator_tag)
+     {
+-      _ForwardIterator __next = __first;
++      _ForwardIterator __prev = __first;
+       *__result = *__first;
+-      while (++__next != __last)
+-	if (!__binary_pred(__first, __next))
++      while (++__first != __last)
++	if (!__binary_pred(__prev, __first))
+ 	  {
+-	    __first = __next;
+ 	    *++__result = *__first;
++	    __prev = __first;
+ 	  }
+       return ++__result;
+     }
+ 
+-  /**
+-   *  This is an uglified
+-   *  unique_copy(_InputIterator, _InputIterator, _OutputIterator,
+-   *              _BinaryPredicate)
+-   *  overloaded for input iterators and output iterator as result.
+-  */
++  // Implementation of std::unique_copy for non-forward iterators,
++  // where we cannot compare with elements written to the output.
+   template<typename _InputIterator, typename _OutputIterator,
+ 	   typename _BinaryPredicate>
+     _GLIBCXX20_CONSTEXPR
+     _OutputIterator
+-    __unique_copy(_InputIterator __first, _InputIterator __last,
+-		  _OutputIterator __result, _BinaryPredicate __binary_pred,
+-		  input_iterator_tag, output_iterator_tag)
++    __unique_copy_1(_InputIterator __first, _InputIterator __last,
++		    _OutputIterator __result, _BinaryPredicate __binary_pred,
++		    __false_type)
+     {
+-      typename iterator_traits<_InputIterator>::value_type __value = *__first;
+-      __decltype(__gnu_cxx::__ops::__iter_comp_val(__binary_pred))
+-	__rebound_pred
+-	= __gnu_cxx::__ops::__iter_comp_val(__binary_pred);
++      typedef typename iterator_traits<_InputIterator>::value_type _Val;
++      _Val __value = *__first;
+       *__result = __value;
+       while (++__first != __last)
+-	if (!__rebound_pred(__first, __value))
++	if (!__binary_pred(std::__addressof(__value), __first))
+ 	  {
+ 	    __value = *__first;
+ 	    *++__result = __value;
+@@ -987,19 +980,14 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       return ++__result;
+     }
+ 
+-  /**
+-   *  This is an uglified
+-   *  unique_copy(_InputIterator, _InputIterator, _OutputIterator,
+-   *              _BinaryPredicate)
+-   *  overloaded for input iterators and forward iterator as result.
+-  */
++  // Implementation of std::unique_copy for non-forward iterators,
++  // where we can compare with the last element written to the output.
+   template<typename _InputIterator, typename _ForwardIterator,
+ 	   typename _BinaryPredicate>
+-    _GLIBCXX20_CONSTEXPR
+     _ForwardIterator
+-    __unique_copy(_InputIterator __first, _InputIterator __last,
+-		  _ForwardIterator __result, _BinaryPredicate __binary_pred,
+-		  input_iterator_tag, forward_iterator_tag)
++    __unique_copy_1(_InputIterator __first, _InputIterator __last,
++		    _ForwardIterator __result, _BinaryPredicate __binary_pred,
++		    __true_type)
+     {
+       *__result = *__first;
+       while (++__first != __last)
+@@ -1008,6 +996,31 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       return ++__result;
+     }
+ 
++  // Implementation of std::unique_copy for non-forward iterators.
++  // We cannot compare *i to *(i-1) so we need to either make a copy
++  // or compare with the last element written to the output range.
++  template<typename _InputIterator, typename _OutputIterator,
++	   typename _BinaryPredicate>
++    _GLIBCXX20_CONSTEXPR
++    _OutputIterator
++    __unique_copy(_InputIterator __first, _InputIterator __last,
++		  _OutputIterator __result, _BinaryPredicate __binary_pred,
++		  input_iterator_tag)
++    {
++      // _GLIBCXX_RESOLVE_LIB_DEFECTS
++      // 2439. unique_copy() sometimes can't fall back to reading its output
++      typedef iterator_traits<_InputIterator> _InItTraits;
++      typedef iterator_traits<_OutputIterator> _OutItTraits;
++      typedef typename _OutItTraits::iterator_category _Cat;
++      const bool __output_is_fwd = __is_base_of(forward_iterator_tag, _Cat);
++      const bool __same_type = __is_same(typename _OutItTraits::value_type,
++					 typename _InItTraits::value_type);
++      typedef __truth_type<__output_is_fwd && __same_type> __cmp_with_output;
++      return std::__unique_copy_1(__first, __last, __result, __binary_pred,
++				  typename __cmp_with_output::__type());
++    }
++
++
+   /**
+    *  This is an uglified reverse(_BidirectionalIterator,
+    *                              _BidirectionalIterator)
+@@ -4410,8 +4423,7 @@ _GLIBCXX_BEGIN_NAMESPACE_ALGO
+ 	return __result;
+       return std::__unique_copy(__first, __last, __result,
+ 				__gnu_cxx::__ops::__iter_equal_to_iter(),
+-				std::__iterator_category(__first),
+-				std::__iterator_category(__result));
++				std::__iterator_category(__first));
+     }
+ 
+   /**
+@@ -4453,8 +4465,7 @@ _GLIBCXX_BEGIN_NAMESPACE_ALGO
+ 	return __result;
+       return std::__unique_copy(__first, __last, __result,
+ 			__gnu_cxx::__ops::__iter_comp_iter(__binary_pred),
+-				std::__iterator_category(__first),
+-				std::__iterator_category(__result));
++				std::__iterator_category(__first));
+     }
+ 
+ #if __cplusplus <= 201103L || _GLIBCXX_USE_DEPRECATED
+diff --git a/libstdc++-v3/testsuite/25_algorithms/unique_copy/lwg2439.cc b/libstdc++-v3/testsuite/25_algorithms/unique_copy/lwg2439.cc
+new file mode 100644
+index 000000000..f2ec3e368
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/unique_copy/lwg2439.cc
+@@ -0,0 +1,127 @@
++// { dg-do run }
++
++#include <algorithm>
++#include <testsuite_iterators.h>
++
++using namespace __gnu_test;
++
++int out[4];
++short out_shrt[4];
++short in[7] = { 1, 2, 2, 2, 3, 4, 4 };
++
++template<typename T>
++void
++check_and_reset(T* p)
++{
++  VERIFY( p[0] == 1 );
++  VERIFY( p[1] == 2 );
++  VERIFY( p[2] == 3 );
++  VERIFY( p[3] == 4 );
++  std::fill_n(p, 4, 0);
++}
++
++struct Eq
++{
++  bool operator()(short i, short j) const { return i == j; }
++  bool operator()(short, int) const { VERIFY(false); }
++  bool operator()(int, short) const { VERIFY(false); }
++};
++
++struct Eq2
++{
++  bool operator()(const short& i, const short& j) const
++  {
++    // Both arguments should be elements of the 'in' array.
++    VERIFY( in+0 <= &i && &i < in+7 );
++    VERIFY( in+0 <= &j && &j < in+7 );
++    VERIFY( &i < &j );
++    return i == j;
++  }
++  bool operator()(short, int) const { VERIFY(false); }
++  bool operator()(int, short) const { VERIFY(false); }
++};
++
++struct Eq3
++{
++  bool operator()(const short& i, const short& j) const
++  {
++    // First argument should be element of the 'out' array.
++    // Second argument should be element of the 'in' array.
++    VERIFY( out_shrt+0 <= &i && &i < out_shrt+4 );
++    VERIFY( in+0 <= &j && &j < in+7 );
++    return i == j;
++  }
++  bool operator()(short, int) const { VERIFY(false); }
++  bool operator()(int, short) const { VERIFY(false); }
++};
++
++void
++test_forward_source()
++{
++  // The input range uses forward iterators
++  test_container<short, forward_iterator_wrapper> inc(in);
++  test_container<int, output_iterator_wrapper> outc(out);
++  std::unique_copy(inc.begin(), inc.end(), outc.begin());
++  check_and_reset(out);
++
++  test_container<short, forward_iterator_wrapper> inc2(in);
++  test_container<int, output_iterator_wrapper> outc2(out);
++  std::unique_copy(inc2.begin(), inc2.end(), outc2.begin(), Eq2());
++  check_and_reset(out);
++}
++
++void
++test_output_dest()
++{
++  // The input range uses input iterators.
++  // The output range uses output iterators.
++  test_container<short, input_iterator_wrapper> inc(in);
++  test_container<int, output_iterator_wrapper> outc(out);
++  std::unique_copy(inc.begin(), inc.end(), outc.begin());
++  check_and_reset(out);
++
++  test_container<short, input_iterator_wrapper> inc2(in);
++  test_container<int, output_iterator_wrapper> outc2(out);
++  std::unique_copy(inc2.begin(), inc2.end(), outc2.begin(), Eq());
++  check_and_reset(out);
++}
++
++void
++test_forward_dest_diff_type()
++{
++  // The input range uses input iterators.
++  // The output range uses forward iterators, but with different value type.
++  test_container<short, input_iterator_wrapper> inc(in);
++  test_container<int, forward_iterator_wrapper> outc(out);
++  std::unique_copy(inc.begin(), inc.end(), outc.begin());
++  check_and_reset(out);
++
++  test_container<short, input_iterator_wrapper> inc2(in);
++  test_container<int, forward_iterator_wrapper> outc2(out);
++  std::unique_copy(inc2.begin(), inc2.end(), outc2.begin(), Eq());
++  check_and_reset(out);
++}
++
++void
++test_forward_dest_same_type()
++{
++  // The input range uses input iterators.
++  // The output range uses forward iterators, with same value type.
++  test_container<short, input_iterator_wrapper> inc(in);
++  test_container<short, forward_iterator_wrapper> outc(out_shrt);
++  std::unique_copy(inc.begin(), inc.end(), outc.begin());
++  check_and_reset(out_shrt);
++
++  test_container<short, input_iterator_wrapper> inc2(in);
++  test_container<short, forward_iterator_wrapper> outc2(out_shrt);
++  std::unique_copy(inc2.begin(), inc2.end(), outc2.begin(), Eq3());
++  check_and_reset(out_shrt);
++}
++
++int main()
++{
++  test_forward_source();
++  test_output_dest();
++  test_forward_dest_diff_type();
++  test_forward_dest_same_type();
++}

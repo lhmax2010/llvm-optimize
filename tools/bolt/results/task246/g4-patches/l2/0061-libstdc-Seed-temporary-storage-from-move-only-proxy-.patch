@@ -1,0 +1,72 @@
+From 26ac5f5c1b976a47e702de963e65716512f1f5af Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 09:00:34 -0800
+Subject: [PATCH v4 61/77] libstdc++: Seed temporary storage from move-only
+ proxy ranges
+
+Problem: Range insertion of move-only mapped values fails inside
+inplace_merge.
+
+Root cause: The first temporary is constructed from a moved tuple of lvalue
+references.
+
+Reproducer: insert-move-only.cc inserts a transformed range with duplicate
+keys.
+
+Fix: Fall back to iter_move for a seed whose moved reference cannot
+construct the buffer value. Preserve direct construction for legacy
+iterators.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/include/bits/stl_tempbuf.h b/libstdc++-v3/include/bits/stl_tempbuf.h
+index c629dcdb6..b53b6865e 100644
+--- a/libstdc++-v3/include/bits/stl_tempbuf.h
++++ b/libstdc++-v3/include/bits/stl_tempbuf.h
+@@ -59,6 +59,9 @@
+ #include <new>
+ #include <bits/exception_defines.h>
+ #include <bits/stl_construct.h>
++#if __cplusplus >= 202002L
++# include <bits/iterator_concepts.h>
++#endif
+ #include <bits/stl_pair.h>
+ #include <ext/numeric_traits.h>
+ 
+@@ -209,8 +212,15 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  _Pointer __cur = __first;
+ 	  __try
+ 	    {
+-	      std::_Construct(std::__addressof(*__first),
+-			      _GLIBCXX_MOVE(*__seed));
++#if __cplusplus >= 202002L
++	      if constexpr (!is_constructible_v<remove_pointer_t<_Pointer>,
++						 decltype(std::move(*__seed))>)
++		std::_Construct(std::__addressof(*__first),
++				ranges::iter_move(__seed));
++	      else
++#endif
++		std::_Construct(std::__addressof(*__first),
++				_GLIBCXX_MOVE(*__seed));
+ 	      _Pointer __prev = __cur;
+ 	      ++__cur;
+ 	      for(; __cur != __last; ++__cur, ++__prev)
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_map/insert-move-only.cc b/libstdc++-v3/testsuite/23_containers/flat_map/insert-move-only.cc
+new file mode 100644
+index 000000000..881449a14
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/flat_map/insert-move-only.cc
+@@ -0,0 +1,11 @@
++// { dg-do run { target c++23 } }
++
++#include <flat_map>
++#include <ranges>
++#include <memory>
++int main() {
++  std::flat_map<int,std::unique_ptr<int>> m;
++  int k[]{4,2,4};
++  m.insert_range(k | std::views::transform([](int i){return std::pair(i,std::make_unique<int>(i));}));
++  return m.size()!=2 || *m.at(2)!=2;
++}

@@ -1,0 +1,49 @@
+From 1fd04a2fa128d8603ee95875b5211333f5d6c25c Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Tue, 8 Jul 2025 22:04:29 +0100
+Subject: [PATCH v4 76/77] libstdc++: Add more template keywords to <mdspan>
+ for Clang
+
+Problem: Some compilers reject the converting constructor.
+
+Root cause: A dependent mapping name lacks the template disambiguator.
+
+Reproducer: mapping-dependent.cc parses the constructor constraints.
+
+Fix: Mark both dependent mapping template names.
+
+Upstream: 4d24612a2
+
+Verification: Compile in C++23.
+
+Upstream titles
+4d24612a2e453aa4755821a4d168bbc338a20036 libstdc++: Add more template keywords to <mdspan> for Clang
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index bf9a25c95..d154de6b7 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -1311,10 +1311,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       template<typename _OElementType, typename _OExtents, typename _OLayout,
+ 	       typename _OAccessor>
+ 	requires is_constructible_v<mapping_type,
+-	      const typename _OLayout::mapping<_OExtents>&>
++	      const typename _OLayout::template mapping<_OExtents>&>
+ 	  && is_constructible_v<accessor_type, const _OAccessor&>
+ 	constexpr explicit(!is_convertible_v<
+-	    const typename _OLayout::mapping<_OExtents>&, mapping_type>
++	    const typename _OLayout::template mapping<_OExtents>&, mapping_type>
+ 	  || !is_convertible_v<const _OAccessor&, accessor_type>)
+ 	mdspan(const mdspan<_OElementType, _OExtents, _OLayout, _OAccessor>&
+ 		 __other)
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/mapping-dependent.cc b/libstdc++-v3/testsuite/23_containers/mdspan/mapping-dependent.cc
+new file mode 100644
+index 000000000..3e261bc46
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/mapping-dependent.cc
+@@ -0,0 +1,5 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>
++using M = std::mdspan<int, std::extents<int, 3>>;
++static_assert(std::is_constructible_v<M, M const&>);

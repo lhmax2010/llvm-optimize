@@ -1,0 +1,112 @@
+From 1f35e1849aa55ce95180b5557d241466a82a30dd Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 22 May 2025 15:42:45 +0100
+Subject: [PATCH v4 21/25] libstdc++: Fix std::uninitialized_value_construct
+ for arrays [PR120397]
+
+Problem: Raw storage algorithms reject arrays of nontrivial elements.
+
+Root cause: The cleanup guard uses an array-unaware destroy operation
+before C++20.
+
+Reproducer: The two 120397.cc tests construct arrays with nontrivial
+destructors.
+
+Fix: Recursively destroy initialized arrays in the C++17 cleanup guard.
+
+Upstream: 3af71d4ac80751afc2f0ef7efdeb07dc18155689
+
+Verification: Compile both tests in C++17 and C++20.
+
+Upstream titles
+3af71d4ac80751afc2f0ef7efdeb07dc18155689 libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
+
+diff --git a/libstdc++-v3/include/bits/stl_uninitialized.h b/libstdc++-v3/include/bits/stl_uninitialized.h
+index 38cc81749..bfd6514be 100644
+--- a/libstdc++-v3/include/bits/stl_uninitialized.h
++++ b/libstdc++-v3/include/bits/stl_uninitialized.h
+@@ -120,7 +120,13 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       ~_UninitDestroyGuard()
+       {
+ 	if (__builtin_expect(_M_cur != 0, 0))
++#if __cplusplus == 201703L
++	  // std::uninitialized_{value,default}{,_n} can construct array types,
++	  // but std::_Destroy cannot handle them until C++20 (PR 120397).
++	  _S_destroy(_M_first, *_M_cur);
++#else
+ 	  std::_Destroy(_M_first, *_M_cur);
++#endif
+       }
+ 
+       _GLIBCXX20_CONSTEXPR
+@@ -131,6 +137,20 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+     private:
+       _UninitDestroyGuard(const _UninitDestroyGuard&);
++
++#if __cplusplus == 201703L
++      template<typename _Iter>
++	static void
++	_S_destroy(_Iter __first, _Iter __last)
++	{
++	  using _ValT = typename iterator_traits<_Iter>::value_type;
++	  if constexpr (is_array<_ValT>::value)
++	    for (; __first != __last; ++__first)
++	      _S_destroy(*__first, *__first + extent<_ValT>::value);
++	  else
++	    std::_Destroy(__first, __last);
++	}
++#endif
+     };
+ 
+   // This is the default implementation of std::uninitialized_copy.
+diff --git a/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_default_construct/120397.cc b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_default_construct/120397.cc
+new file mode 100644
+index 000000000..7aa05d7d1
+--- /dev/null
++++ b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_default_construct/120397.cc
+@@ -0,0 +1,19 @@
++// { dg-do compile { target c++17 } }
++
++#include <memory>
++
++// PR libstdc++/120397
++// std::uninitialized_value_construct cannot create arrays of non-trivially
++// destructible types
++
++struct X { X() { } ~X() { } };
++
++void def(X (*x)[1])
++{
++  std::uninitialized_default_construct(x, x+1);
++}
++
++void def_n(X (*x)[1])
++{
++  std::uninitialized_default_construct_n(x, 1);
++}
+diff --git a/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_value_construct/120397.cc b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_value_construct/120397.cc
+new file mode 100644
+index 000000000..f4d9fce20
+--- /dev/null
++++ b/libstdc++-v3/testsuite/20_util/specialized_algorithms/uninitialized_value_construct/120397.cc
+@@ -0,0 +1,19 @@
++// { dg-do compile { target c++17 } }
++
++#include <memory>
++
++// PR libstdc++/120397
++// std::uninitialized_value_construct cannot create arrays of non-trivially
++// destructible types
++
++struct X { X() { } ~X() { } };
++
++void val(X (*x)[1])
++{
++  std::uninitialized_value_construct(x, x+1);
++}
++
++void val_n(X (*x)[1])
++{
++  std::uninitialized_value_construct_n(x, 1);
++}

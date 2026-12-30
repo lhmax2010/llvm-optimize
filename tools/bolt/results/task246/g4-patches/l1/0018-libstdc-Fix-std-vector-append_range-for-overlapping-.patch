@@ -1,0 +1,670 @@
+From b773327d7a31061924a24c6120016cfd5e91e7d2 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Fri, 21 Mar 2025 23:21:42 +0000
+Subject: [PATCH v4 18/25] libstdc++: Fix std::vector::append_range for
+ overlapping ranges
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Appending a view of the vector can read invalidated elements.
+
+Root cause: Growing the destination first invalidates the input.
+
+Reproducer: Both append_range tests exercise overlapping sources.
+
+Fix: Construct the suffix before relocating the prefix, or stage remaining
+single-pass input. Preserve this branch’s allocation guard and prefer
+copying when movement can throw.
+
+Upstream: d4f7d18b3ed83a8265be913bb230f6efa395e527
+
+Local adaptation: bracket the storage change with the ASan reinit
+guard so unused capacity in the new allocation is poisoned. Check
+that boundary and test copy order separately without a sanitizer.
+
+Verification: Compile and run the regression on both sides of this change.
+
+Compare capacities in debug mode so the wrapper never compares an
+invalidated iterator after reallocation.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+d4f7d18b3ed83a8265be913bb230f6efa395e527 libstdc++: Fix std::vector::append_range for overlapping ranges
+2848b8dabcaca05563b92528206345f8f845daff libstdc++: Adjust how __gnu_debug::vector detects invalidation
+
+diff --git a/libstdc++-v3/include/bits/stl_bvector.h b/libstdc++-v3/include/bits/stl_bvector.h
+index 54dc8ce42..0a5ab0784 100644
+--- a/libstdc++-v3/include/bits/stl_bvector.h
++++ b/libstdc++-v3/include/bits/stl_bvector.h
+@@ -1026,8 +1026,25 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	assign_range(_Rg&& __rg)
+ 	{
+ 	  static_assert(assignable_from<bool&, ranges::range_reference_t<_Rg>>);
+-	  clear();
+-	  append_range(std::forward<_Rg>(__rg));
++	  if constexpr (ranges::forward_range<_Rg> || ranges::sized_range<_Rg>)
++	    {
++	      if (auto __n = size_type(ranges::distance(__rg)))
++		{
++		  reserve(__n);
++		  this->_M_impl._M_finish
++		      = ranges::copy(std::forward<_Rg>(__rg), begin()).out;
++		}
++	      else
++		clear();
++	    }
++	  else
++	    {
++	      clear();
++	      auto __first = ranges::begin(__rg);
++	      const auto __last = ranges::end(__rg);
++	      for (; __first != __last; ++__first)
++		emplace_back(*__first);
++	    }
+ 	}
+ #endif
+ 
+@@ -1354,24 +1371,53 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	constexpr void
+ 	append_range(_Rg&& __rg)
+ 	{
++	  // N.B. __rg may overlap with *this, so we must copy from __rg before
++	  // existing elements or iterators referring to *this are invalidated.
++	  // e.g. in v.append_range(views::concat(v, foo)) rg overlaps v.
+ 	  if constexpr (ranges::forward_range<_Rg> || ranges::sized_range<_Rg>)
+ 	    {
+-	      reserve(size() + size_type(ranges::distance(__rg)));
+-	      this->_M_impl._M_finish = ranges::copy(__rg, end()).out;
++	      const auto __n = size_type(ranges::distance(__rg));
++
++	      // If there is no existing storage, there are no iterators that
++	      // can be referring to our storage, so it's safe to allocate now.
++	      if (capacity() == 0)
++		reserve(__n);
++
++	      const auto __sz = size();
++	      const auto __capacity = capacity();
++	      if ((__capacity - __sz) >= __n)
++		{
++		  this->_M_impl._M_finish
++		      = ranges::copy(std::forward<_Rg>(__rg), end()).out;
++		  return;
++		}
++
++	      vector __tmp(get_allocator());
++	      __tmp.reserve(_M_check_len(__n, "vector::append_range"));
++	      __tmp._M_impl._M_finish
++		   = _M_copy_aligned(cbegin(), cend(), __tmp.begin());
++	      __tmp._M_impl._M_finish
++		   = ranges::copy(std::forward<_Rg>(__rg), __tmp.end()).out;
++	      swap(__tmp);
+ 	    }
+ 	  else
+ 	    {
+ 	      auto __first = ranges::begin(__rg);
+ 	      const auto __last = ranges::end(__rg);
+-	      size_type __n = size();
+-	      const size_type __cap = capacity();
+-	      for (; __first != __last && __n < __cap; ++__first, (void)++__n)
++
++	      // Fill up to the end of current capacity.
++	      for (auto __free = capacity() - size();
++		   __first != __last && __free > 0;
++		   ++__first, (void) --__free)
+ 		emplace_back(*__first);
+-	      if (__first != __last)
+-		{
+-		  ranges::subrange __rest(std::move(__first), __last);
+-		  append_range(vector(from_range, __rest, get_allocator()));
+-		}
++
++	      if (__first == __last)
++		return;
++
++	      // Copy the rest of the range to a new vector.
++	      ranges::subrange __rest(std::move(__first), __last);
++	      vector __tmp(from_range, __rest, get_allocator());
++	      insert(end(), __tmp.begin(), __tmp.end());
+ 	    }
+ 	}
+ #endif // containers_ranges
+diff --git a/libstdc++-v3/include/bits/stl_vector.h b/libstdc++-v3/include/bits/stl_vector.h
+index d04bc7c4a..dc67aebf7 100644
+--- a/libstdc++-v3/include/bits/stl_vector.h
++++ b/libstdc++-v3/include/bits/stl_vector.h
+@@ -1648,20 +1648,104 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	constexpr void
+ 	append_range(_Rg&& __rg)
+ 	{
++	  // N.B. __rg may overlap with *this, so we must copy from __rg before
++	  // existing elements or iterators referring to *this are invalidated.
++	  // e.g. in v.append_range(views::concat(v, foo)) rg overlaps v.
+ 	  if constexpr (ranges::forward_range<_Rg> || ranges::sized_range<_Rg>)
+ 	    {
+ 	      const auto __n = size_type(ranges::distance(__rg));
+-	      reserve(size() + __n);
+-	      _GLIBCXX_ASAN_ANNOTATE_GROW(__n);
+-	      _Base::_M_append_range(__rg);
+-	      _GLIBCXX_ASAN_ANNOTATE_GREW(__n);
++
++	      // If there is no existing storage, there are no iterators that
++	      // can be referring to our storage, so it's safe to allocate now.
++	      if (capacity() == 0)
++		reserve(__n);
++
++	      const auto __sz = size();
++	      const auto __capacity = capacity();
++	      if ((__capacity - __sz) >= __n)
++		{
++		  _GLIBCXX_ASAN_ANNOTATE_GROW(__n);
++		  _Base::_M_append_range(__rg);
++		  _GLIBCXX_ASAN_ANNOTATE_GREW(__n);
++		  return;
++		}
++
++	      const size_type __len = _M_check_len(__n, "vector::append_range");
++
++	      pointer __old_start = this->_M_impl._M_start;
++	      pointer __old_finish = this->_M_impl._M_finish;
++
++	      _Tp_alloc_type& __a = _M_get_Tp_allocator();
++	      const pointer __start = this->_M_allocate(__len);
++	      const pointer __mid = __start + __sz;
++	      const pointer __back = __mid + __n;
++	      _Guard_alloc __guard(__start, __len, *this);
++	      std::__uninitialized_copy_a(ranges::begin(__rg),
++					  ranges::end(__rg),
++					  __mid, __a);
++
++	      if constexpr (_S_use_relocate())
++		_S_relocate(__old_start, __old_finish, __start, __a);
++	      else
++		{
++		  // RAII type to destroy initialized elements.
++		  struct _Guard_elts
++		  {
++		    pointer _M_first, _M_last;  // Elements to destroy
++		    _Tp_alloc_type& _M_alloc;
++
++		    constexpr
++		    _Guard_elts(pointer __f, pointer __l, _Tp_alloc_type& __a)
++		    : _M_first(__f), _M_last(__l), _M_alloc(__a)
++		    { }
++
++		    constexpr
++		    ~_Guard_elts()
++		    { std::_Destroy(_M_first, _M_last, _M_alloc); }
++
++		    _Guard_elts(_Guard_elts&&) = delete;
++		  };
++		  _Guard_elts __guard_elts{__mid, __back, __a};
++
++		  std::__uninitialized_move_if_noexcept_a(__old_start, __old_finish,
++					      __start, __a);
++
++		  // Let old elements get destroyed by __guard_elts:
++		  __guard_elts._M_first = __old_start;
++		  __guard_elts._M_last = __old_finish;
++		}
++
++	      _GLIBCXX_ASAN_ANNOTATE_REINIT;
++	      // Now give ownership of old storage to __guard:
++	      __guard._M_storage = __old_start;
++	      __guard._M_len = __capacity;
++	      // Finally, take ownership of new storage:
++	      this->_M_impl._M_start = __start;
++	      this->_M_impl._M_finish = __back;
++	      this->_M_impl._M_end_of_storage = __start + __len;
+ 	    }
+ 	  else
+ 	    {
+ 	      auto __first = ranges::begin(__rg);
+ 	      const auto __last = ranges::end(__rg);
+-	      for (; __first != __last; ++__first)
++
++	      // Fill up to the end of current capacity.
++	      for (auto __free = capacity() - size();
++		   __first != __last && __free > 0;
++		   ++__first, (void) --__free)
+ 		emplace_back(*__first);
++
++	      if (__first == __last)
++		return;
++
++	      // Copy the rest of the range to a new vector.
++	      vector __tmp(_M_get_Tp_allocator());
++	      for (; __first != __last; ++__first)
++		__tmp.emplace_back(*__first);
++	      reserve(_M_check_len(__tmp.size(), "vector::append_range"));
++	      ranges::subrange __r(std::make_move_iterator(__tmp.begin()),
++				   std::make_move_iterator(__tmp.end()));
++	      append_range(__r); // This will take the fast path above.
+ 	    }
+ 	}
+ #endif // containers_ranges
+diff --git a/libstdc++-v3/include/bits/vector.tcc b/libstdc++-v3/include/bits/vector.tcc
+index c9576e8c7..965062d56 100644
+--- a/libstdc++-v3/include/bits/vector.tcc
++++ b/libstdc++-v3/include/bits/vector.tcc
+@@ -1097,7 +1097,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	    return begin() + __ins_idx;
+ 	  }
+ 	else
+-	  return insert_range(__pos, vector(from_range, std::move(__rg),
++	  return insert_range(__pos, vector(from_range, std::forward<_Rg>(__rg),
+ 					    _M_get_Tp_allocator()));
+       }
+ #endif // containers_ranges
+diff --git a/libstdc++-v3/include/debug/vector b/libstdc++-v3/include/debug/vector
+index 180e08e4d..6a2c7a18c 100644
+--- a/libstdc++-v3/include/debug/vector
++++ b/libstdc++-v3/include/debug/vector
+@@ -874,12 +874,12 @@ namespace __debug
+ 	constexpr void
+ 	assign_range(_Rg&& __rg)
+ 	{
+-	  auto __old_begin = _Base::begin();
++	  auto __old_capacity = _Base::capacity();
+ 	  auto __old_size = _Base::size();
+ 	  _Base::assign_range(__rg);
+ 	  if (!std::__is_constant_evaluated())
+ 	    {
+-	      if (_Base::begin() != __old_begin)
++	      if (_Base::capacity() != __old_capacity)
+ 		this->_M_invalidate_all();
+ 	      else if (_Base::size() < __old_size)
+ 		this->_M_invalidate_after_nth(_Base::size());
+@@ -891,12 +891,11 @@ namespace __debug
+ 	constexpr iterator
+ 	insert_range(const_iterator __pos, _Rg&& __rg)
+ 	{
+-	  auto __old_begin = _Base::begin();
+-	  auto __old_size = _Base::size();
++	  auto __old_capacity = _Base::capacity();
+ 	  auto __res = _Base::insert_range(__pos.base(), __rg);
+ 	  if (!std::__is_constant_evaluated())
+ 	    {
+-	      if (_Base::begin() != __old_begin)
++	      if (_Base::capacity() != __old_capacity)
+ 		this->_M_invalidate_all();
+ 	      this->_M_update_guaranteed_capacity();
+ 	    }
+@@ -907,12 +906,11 @@ namespace __debug
+ 	constexpr void
+ 	append_range(_Rg&& __rg)
+ 	{
+-	  auto __old_begin = _Base::begin();
+-	  auto __old_size = _Base::size();
++	  auto __old_capacity = _Base::capacity();
+ 	  _Base::append_range(__rg);
+ 	  if (!std::__is_constant_evaluated())
+ 	    {
+-	      if (_Base::begin() != __old_begin)
++	      if (_Base::capacity() != __old_capacity)
+ 		this->_M_invalidate_all();
+ 	      this->_M_update_guaranteed_capacity();
+ 	    }
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/append_range.cc b/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/append_range.cc
+index e811a1697..43a698f65 100644
+--- a/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/append_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/vector/bool/modifiers/insert/append_range.cc
+@@ -1,4 +1,4 @@
+-// { dg-do compile { target c++23 } }
++// { dg-do run { target c++23 } }
+ 
+ #include <vector>
+ #include <span>
+@@ -73,7 +73,7 @@ test_ranges()
+     bool val;
+   };
+   using rvalue_input_range = test_range<C, input_iterator_wrapper_rval>;
+-  do_test_a<rvalue_input_range>();
++  do_test<rvalue_input_range, std::allocator<bool>>();
+ 
+   return true;
+ }
+@@ -82,7 +82,58 @@ constexpr bool
+ test_constexpr()
+ {
+   // XXX: this doesn't test the non-forward_range code paths are constexpr.
+-  do_test<std::span<short>, std::allocator<bool>>;
++  do_test<std::span<short>, std::allocator<bool>>();
++
++  // Some basic tests for overlapping ranges in constant expressions.
++  using I = std::vector<bool>::iterator;
++
++  struct InputRange
++  {
++    struct Sent { I end; };
++
++    struct Iter
++    {
++      using value_type = bool;
++      using difference_type = int;
++      constexpr explicit Iter(I i) : i(i) { }
++      constexpr Iter& operator++() { ++i; return *this; }
++      constexpr Iter operator++(int) { auto i = *this; ++i; return i; }
++      constexpr int operator*() const { return *i; }
++      constexpr bool operator==(const Iter&) const = default;
++      constexpr bool operator==(const Sent& s) const { return i == s.end; }
++      I i;
++    };
++
++    Iter iter;
++    Sent sent;
++
++    constexpr InputRange(I f, I l) : iter{f}, sent{l} { }
++    constexpr Iter begin() const { return iter; }
++    constexpr Sent end() const { return sent; }
++  };
++  static_assert( std::ranges::input_range<InputRange> );
++  static_assert( ! std::ranges::forward_range<InputRange> );
++
++  std::vector<bool> vec(5);
++
++  // Test overlapping input ranges
++  vec.resize(vec.capacity());
++  vec.append_range(InputRange(vec.begin(), vec.begin() + 3)); // no capacity
++  vec.reserve(vec.capacity() + 2);
++  vec.append_range(InputRange(vec.begin(), vec.begin() + 4)); // some capacity
++  vec.reserve(vec.capacity() + 6);
++  vec.append_range(InputRange(vec.begin(), vec.begin() + 5)); // enough capacity
++
++  using R = std::ranges::subrange<I>;
++
++  // Test overlapping forward ranges
++  vec.resize(vec.capacity());
++  vec.append_range(R(vec.begin(), vec.begin() + 3)); // no capacity
++  vec.reserve(vec.size() + 2);
++  vec.append_range(R(vec.begin(), vec.begin() + 4)); // some capacity
++  vec.reserve(vec.size() + 6);
++  vec.append_range(R(vec.begin(), vec.begin() + 5)); // enough capacity
++
+   return true;
+ }
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/modifiers/append_range.cc b/libstdc++-v3/testsuite/23_containers/vector/modifiers/append_range.cc
+index ff86cb745..be097e2b1 100644
+--- a/libstdc++-v3/testsuite/23_containers/vector/modifiers/append_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/vector/modifiers/append_range.cc
+@@ -1,4 +1,4 @@
+-// { dg-do compile { target c++23 } }
++// { dg-do run { target c++23 } }
+ 
+ #include <vector>
+ #include <span>
+@@ -69,7 +69,7 @@ test_ranges()
+   do_test_a<test_forward_range<short>>();
+   do_test_a<test_input_range<short>>();
+ 
+-  // Not lvalue-convertible to bool
++  // Not lvalue-convertible to int
+   struct C {
+     C(int v) : val(v) { }
+     operator int() && { return val; }
+@@ -82,16 +82,181 @@ test_ranges()
+   return true;
+ }
+ 
++void
++test_overlapping()
++{
++  using __gnu_test::test_input_range;
++  using __gnu_test::test_forward_range;
++
++  struct X {
++    unsigned* p;
++    constexpr X(int i = 0) : p(new unsigned(i)) { }
++    constexpr X(const X& m) : p(new unsigned(*m.p)) { }
++    constexpr X(X&& m) noexcept : p(m.p) { m.p = nullptr; }
++    constexpr ~X() { delete p; }
++  };
++
++  std::vector<X> vec;
++  unsigned size = 5;
++  vec.reserve(size);
++  for (unsigned i = 0; i < size; ++i)
++    vec.emplace_back(i);
++
++  // Append an input range that overlaps with vec.
++  {
++    __gnu_test::test_input_range<X> r(vec.data(), vec.data() + size);
++    vec.append_range(r);
++    VERIFY( vec.size() == 2 * size );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      VERIFY( *vec[i+size].p == i );
++    }
++  }
++
++  size = vec.size() - 2;
++  vec.resize(size);
++  for (unsigned i = 0; i < size; ++i)
++    *vec[i].p = i;
++
++  // Repeat with unused capacity in the vector.
++  {
++    __gnu_test::test_input_range<X> r(vec.data(), vec.data() + size);
++    vec.append_range(r);
++    VERIFY( vec.size() == 2 * size );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      VERIFY( *vec[i+size].p == i );
++    }
++  }
++
++  size = vec.size() - 2;
++  vec.resize(size);
++  for (unsigned i = 0; i < size; ++i)
++    *vec[i].p = i;
++
++  // Repeat with input range that doesn't overlap full vector.
++  {
++    __gnu_test::test_input_range<X> r(vec.data() + 1, vec.data() + 4);
++    vec.append_range(r);
++    VERIFY( vec.size() == size + 3 );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      if (i < 3)
++	VERIFY( *vec[i+size].p == i+1 );
++    }
++  }
++
++  size = 5;
++  vec.resize(size);
++  for (unsigned i = 0; i < size; ++i)
++    *vec[i].p = i;
++
++  // Append a forward range that overlaps with vec.
++  {
++    __gnu_test::test_forward_range<X> r(vec.data(), vec.data() + size);
++    vec.append_range(r);
++    VERIFY( vec.size() == 2 * size );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      VERIFY( *vec[i+size].p == i );
++    }
++  }
++
++  size = vec.size() - 2;
++  vec.resize(size);
++  for (unsigned i = 0; i < size; ++i)
++    *vec[i].p = i;
++
++  // Repeat with insufficient unused capacity in the vector.
++  {
++    __gnu_test::test_forward_range<X> r(vec.data(), vec.data() + size);
++    vec.append_range(r);
++    VERIFY( vec.size() == 2 * size );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      VERIFY( *vec[i+size].p == i );
++    }
++  }
++
++  size = vec.size() / 2;
++  vec.resize(size);
++
++  // Repeat with sufficient unused capacity in the vector.
++  {
++    __gnu_test::test_forward_range<X> r(vec.data(), vec.data() + size);
++    vec.append_range(r);
++    VERIFY( vec.size() == 2 * size );
++    for (unsigned i = 0; i < size; ++i)
++    {
++      VERIFY( *vec[i].p == i );
++      VERIFY( *vec[i+size].p == i );
++    }
++  }
++}
++
+ constexpr bool
+ test_constexpr()
+ {
+   // XXX: this doesn't test the non-forward_range code paths are constexpr.
+-  do_test<std::span<short>, std::allocator<int>>;
++  do_test<std::span<short>, std::allocator<int>>();
++
++  // Some basic tests for overlapping ranges in constant expressions.
++  struct InputRange
++  {
++    struct Sent { const void* end; };
++
++    struct Iter
++    {
++      using value_type = int;
++      using difference_type = int;
++      constexpr explicit Iter(int* p) : ptr(p) { }
++      constexpr Iter& operator++() { ++ptr; return *this; }
++      constexpr Iter operator++(int) { auto i = *this; ++ptr; return i; }
++      constexpr int operator*() const { return *ptr; }
++      constexpr bool operator==(const Iter&) const = default;
++      constexpr bool operator==(const Sent& s) const { return ptr == s.end; }
++      int* ptr;
++    };
++
++    Iter iter;
++    Sent sent;
++
++    constexpr InputRange(int* f, int* l) : iter{f}, sent{l} { }
++    constexpr Iter begin() const { return iter; }
++    constexpr Sent end() const { return sent; }
++  };
++  static_assert( std::ranges::input_range<InputRange> );
++  static_assert( ! std::ranges::forward_range<InputRange> );
++
++  std::vector<int> vec(5);
++
++  // Test overlapping input ranges
++  vec.resize(vec.capacity());
++  vec.append_range(InputRange(vec.data(), vec.data() + 3)); // no capacity
++  vec.reserve(vec.capacity() + 2);
++  vec.append_range(InputRange(vec.data(), vec.data() + 4)); // some capacity
++  vec.reserve(vec.capacity() + 6);
++  vec.append_range(InputRange(vec.data(), vec.data() + 5)); // enough capacity
++
++  // Test overlapping forward ranges
++  vec.resize(vec.capacity());
++  vec.append_range(std::span<int>(vec));               // no capacity
++  vec.reserve(vec.size() + 2);
++  vec.append_range(std::span<int>(vec).subspan(1, 4)); // some capacity
++  vec.reserve(vec.size() + 6);
++  vec.append_range(std::span<int>(vec).subspan(1, 5)); // enough capacity
++
+   return true;
+ }
+ 
+ int main()
+ {
+   test_ranges();
++  test_overlapping();
+   static_assert( test_constexpr() );
+ }
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/modifiers/asan-append.cc b/libstdc++-v3/testsuite/23_containers/vector/modifiers/asan-append.cc
+new file mode 100644
+index 000000000..1f364a47d
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/vector/modifiers/asan-append.cc
+@@ -0,0 +1,31 @@
++// { dg-do run { target c++23 } }
++// { dg-options "-D_GLIBCXX_SANITIZE_VECTOR" }
++
++#include <vector>
++#include <span>
++#include <testsuite_hooks.h>
++
++// When running with -fsanitize=address, check both sides of the boundary.
++#if defined __SANITIZE_ADDRESS__ && _GLIBCXX_SANITIZE_STD_ALLOCATOR
++extern "C" int __asan_address_is_poisoned(const volatile void*);
++#endif
++
++int main()
++{
++  std::vector<int> v(8, 42);
++  v.resize(v.capacity(), 42);
++  const auto n = v.size();
++  int a[] = { 7 };
++  v.append_range(std::span(a));
++  VERIFY( v.size() == n + 1 && v.capacity() > v.size() );
++  VERIFY( v.back() == 7 );
++#if defined __SANITIZE_ADDRESS__ && _GLIBCXX_SANITIZE_STD_ALLOCATOR
++  VERIFY( !__asan_address_is_poisoned(&v.back()) );
++  VERIFY( __asan_address_is_poisoned(v.data() + v.size()) );
++#endif
++  v.push_back(9);
++  VERIFY( v.back() == 9 );
++#if defined __SANITIZE_ADDRESS__ && _GLIBCXX_SANITIZE_STD_ALLOCATOR
++  VERIFY( !__asan_address_is_poisoned(&v.back()) );
++#endif
++}
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/modifiers/debug-append.cc b/libstdc++-v3/testsuite/23_containers/vector/modifiers/debug-append.cc
+new file mode 100644
+index 000000000..ad558f4be
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/vector/modifiers/debug-append.cc
+@@ -0,0 +1,38 @@
++// { dg-do run { target c++23 } }
++
++#include <debug/vector>
++#include <ranges>
++#include <span>
++#include <testsuite_hooks.h>
++
++struct item
++{
++  int value;
++  bool relocated = false;
++  item(int n) : value(n) { }
++  item(const item&) = default;
++  item(item&& x) noexcept : value(x.value), relocated(true) { }
++};
++
++int main()
++{
++  __gnu_debug::vector<item> v;
++  v.reserve(4);
++  v.emplace_back(1);
++  v.emplace_back(2);
++  auto first = v.begin();
++  v.append_range(std::span(v.data(), 2));
++  VERIFY( first->value == 1 && v.size() == 4 && v.back().value == 2 );
++
++  // Look up each element by index so even a premature reallocation
++  // produces an observable result without reading a dangling pointer.
++  while (v.size() < v.capacity())
++    v.emplace_back(3);
++  const auto n = v.size();
++  auto src = std::views::iota(0, 2)
++    | std::views::transform([&](int i) -> const item& { return v[i]; });
++  v.append_range(src);
++  VERIFY( v.size() == n + 2 );
++  VERIFY( v[n].value == 1 && v[n+1].value == 2 );
++  VERIFY( !v[n].relocated && !v[n+1].relocated );
++}

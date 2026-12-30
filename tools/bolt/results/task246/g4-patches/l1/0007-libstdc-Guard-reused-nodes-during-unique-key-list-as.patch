@@ -1,0 +1,88 @@
+From 907d6bdbd94822ddfb0a7c93bb87b109e102569b Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:20 -0800
+Subject: [PATCH v4 07/25] libstdc++: Guard reused nodes during unique-key list
+ assignment
+
+Problem: A bucket allocation failure leaves an orphaned node.
+
+Root cause: Ownership was transferred before rehash could throw.
+
+Reproducer: assign-throw.cc counts outstanding allocations after a failed
+single-element assignment in each of the four unordered containers.
+
+Fix: Acquire a scoped node after duplicate detection and release it only
+after successful insertion.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/include/bits/hashtable.h b/libstdc++-v3/include/bits/hashtable.h
+index 90e1c5a32..3db8ba646 100644
+--- a/libstdc++-v3/include/bits/hashtable.h
++++ b/libstdc++-v3/include/bits/hashtable.h
+@@ -627,7 +627,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 		size_type __bkt = _M_bucket_index(__code);
+ 		if (_M_find_node(__bkt, __k, __code))
+ 		  continue; // Found existing element with equivalent key
+-		_M_insert_unique_node(__bkt, __code, __roan(__e));
++		_Scoped_node __node { __roan(__e), this };
++		_M_insert_unique_node(__bkt, __code, __node._M_node);
++		__node._M_node = nullptr;
+ 	      }
+ 	    else
+ 	      {
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/modifiers/assign-throw.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/modifiers/assign-throw.cc
+new file mode 100644
+index 000000000..17a44fcdb
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/modifiers/assign-throw.cc
+@@ -0,0 +1,47 @@
++// { dg-do run { target c++11 } }
++// { dg-require-effective-target exceptions_enabled }
++
++#include <unordered_set>
++#include <unordered_map>
++#include <new>
++int live;
++template<class T> struct counted : std::allocator<T> {
++  counted() = default;
++  template<class U> counted(const counted<U>&) {}
++  template<class U> struct rebind { using other = counted<U>; };
++  T* allocate(std::size_t n) {
++    if (n > 1) throw std::bad_alloc();
++    auto p = std::allocator<T>::allocate(n);
++    ++live;
++    return p;
++  }
++  void deallocate(T* p, std::size_t n) {
++    --live;
++    std::allocator<T>::deallocate(p,n);
++  }
++};
++template<typename Container>
++bool check(typename Container::value_type value)
++{
++  try
++    {
++      Container c;
++      c = {value};
++    }
++  catch (const std::bad_alloc&)
++    { return live == 0; }
++  return false;
++}
++
++int main()
++{
++  using h = std::hash<int>;
++  using eq = std::equal_to<int>;
++  using a = counted<int>;
++  using b = counted<std::pair<const int, int>>;
++  bool ok = check<std::unordered_set<int, h, eq, a>>(9);
++  ok &= check<std::unordered_multiset<int, h, eq, a>>(9);
++  ok &= check<std::unordered_map<int, int, h, eq, b>>({9, 1});
++  ok &= check<std::unordered_multimap<int, int, h, eq, b>>({9, 1});
++  return !ok;
++}

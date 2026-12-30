@@ -1,0 +1,166 @@
+From 2fa1fbd90179af2cc0b33bc606af85af6f50b7a0 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Sat, 13 Sep 2025 10:44:12 -0400
+Subject: [PATCH v4 58/77] libstdc++: Fix ranges::shuffle for non-sized range
+ [PR121917]
+
+Problem: Valid non-sized random access ranges are rejected.
+
+Root cause: The pair optimization subtracts the sentinel unconditionally.
+
+Reproducer: Shuffle a counted sequence and a take_while view.
+
+Fix: Gate the optimized path on sized_sentinel_for and use ranges::distance
+for sized ranges with unsized sentinels.
+
+Upstream: 349affa42c9fa47a12eb7f5f97f5650a77bbf014,
+0067696c6777f4917a262b7dadefa7fd110de26e
+
+Verification: Compile and run the regression on both sides of this change.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+349affa42c9fa47a12eb7f5f97f5650a77bbf014 libstdc++: Fix ranges::shuffle for non-sized range [PR121917]
+0067696c6777f4917a262b7dadefa7fd110de26e libstdc++: Fix more missing uses of iter_difference_t [PR119820]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index a24718f36..c6cbf842b 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -1646,40 +1646,43 @@ namespace ranges
+ 	using __uc_type
+ 	  = common_type_t<typename remove_reference_t<_Gen>::result_type, __ud_type>;
+ 
+-	const __uc_type __urngrange = __g.max() - __g.min();
+-	const __uc_type __urange = __uc_type(__last - __first);
+-
+-	if (__urngrange / __urange >= __urange)
+-	  // I.e. (__urngrange >= __urange * __urange) but without wrap issues.
++	if constexpr (sized_sentinel_for<_Sent, _Iter>)
+ 	  {
+-	    _Iter __i = ranges::next(__first);
+-
+-	    // Since we know the range isn't empty, an even number of elements
+-	    // means an uneven number of elements /to swap/, in which case we
+-	    // do the first one up front:
++	    const __uc_type __urngrange = __g.max() - __g.min();
++	    const __uc_type __urange = __uc_type(__last - __first);
+ 
+-	    if ((__urange % 2) == 0)
++	    if (__urngrange / __urange >= __urange)
++	      // I.e. (__urngrange >= __urange * __urange) but without wrap issues.
+ 	      {
+-		__distr_type __d{0, 1};
+-		ranges::iter_swap(__i++, ranges::next(__first, __d(__g)));
+-	      }
++		_Iter __i = ranges::next(__first);
+ 
+-	    // Now we know that __last - __i is even, so we do the rest in pairs,
+-	    // using a single distribution invocation to produce swap positions
+-	    // for two successive elements at a time:
++		// Since we know the range isn't empty, an even number of elements
++		// means an uneven number of elements /to swap/, in which case we
++		// do the first one up front:
+ 
+-	    while (__i != __last)
+-	      {
+-		const __uc_type __swap_range = __uc_type(__i - __first) + 1;
++		if ((__urange % 2) == 0)
++		  {
++		    __distr_type __d{0, 1};
++		    ranges::iter_swap(__i++, ranges::next(__first, __d(__g)));
++		  }
+ 
+-		const pair<_DistanceType, _DistanceType> __pospos =
+-		  __gen_two_uniform_ints(__swap_range, __swap_range + 1, __g);
++		// Now we know that __last - __i is even, so we do the rest in pairs,
++		// using a single distribution invocation to produce swap positions
++		// for two successive elements at a time:
+ 
+-		ranges::iter_swap(__i++, ranges::next(__first, __pospos.first));
+-		ranges::iter_swap(__i++, ranges::next(__first, __pospos.second));
+-	      }
++		while (__i != __last)
++		  {
++		    const __uc_type __swap_range = __uc_type(__i - __first) + 1;
+ 
+-	    return __i;
++		    const pair<_DistanceType, _DistanceType> __pospos =
++		      __gen_two_uniform_ints(__swap_range, __swap_range + 1, __g);
++
++		    ranges::iter_swap(__i++, ranges::next(__first, __pospos.first));
++		    ranges::iter_swap(__i++, ranges::next(__first, __pospos.second));
++		  }
++
++		return __i;
++	      }
+ 	  }
+ 
+ 	__distr_type __d;
+@@ -1699,8 +1702,15 @@ namespace ranges
+       borrowed_iterator_t<_Range>
+       operator()(_Range&& __r, _Gen&& __g) const
+       {
+-	return (*this)(ranges::begin(__r), ranges::end(__r),
+-		       std::forward<_Gen>(__g));
++	if constexpr (sized_range<_Range>
++		      && !sized_sentinel_for<sentinel_t<_Range>,
++					     iterator_t<_Range>>)
++	  return (*this)(ranges::begin(__r),
++			 ranges::begin(__r) + ranges::distance(__r),
++			 std::forward<_Gen>(__g));
++	else
++	  return (*this)(ranges::begin(__r), ranges::end(__r),
++			 std::forward<_Gen>(__g));
+       }
+   };
+ 
+diff --git a/libstdc++-v3/testsuite/25_algorithms/shuffle/constrained.cc b/libstdc++-v3/testsuite/25_algorithms/shuffle/constrained.cc
+index 63790cf3d..53add8d53 100644
+--- a/libstdc++-v3/testsuite/25_algorithms/shuffle/constrained.cc
++++ b/libstdc++-v3/testsuite/25_algorithms/shuffle/constrained.cc
+@@ -86,9 +86,27 @@ test02()
+   ranges::shuffle(w, g);
+ }
+ 
++struct non_default_sentinel_t { };
++
++template<std::input_or_output_iterator I>
++bool operator==(const I& i, non_default_sentinel_t)
++{ return i == std::default_sentinel; }
++
++void
++test03()
++{
++  // PR libstdc++/121917 - ranges::shuffle incorrectly requires its arguments
++  // to model sized_sentinel_for
++  int a[2]{};
++  std::counted_iterator iter(a, 2);
++  std::default_random_engine e;
++  std::ranges::shuffle(iter, non_default_sentinel_t{}, e);
++}
++
+ int
+ main()
+ {
+   test01();
+   test02();
++  test03();
+ }
+diff --git a/libstdc++-v3/testsuite/25_algorithms/shuffle/take-while.cc b/libstdc++-v3/testsuite/25_algorithms/shuffle/take-while.cc
+new file mode 100644
+index 000000000..91ae1eed2
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/shuffle/take-while.cc
+@@ -0,0 +1,10 @@
++// { dg-do run { target c++20 } }
++
++#include <algorithm>
++#include <random>
++#include <ranges>
++int main() {
++  int a[]{1,2,3,0};
++  auto r=a | std::views::take_while([](int n){return n!=0;});
++  return std::ranges::shuffle(r,std::minstd_rand{11})!=a+3;
++}
