@@ -1,0 +1,186 @@
+From 3a916a9411a338a1860239472c00315be76d71d6 Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Tue, 8 Jul 2025 11:49:21 +0200
+Subject: [PATCH v3 75/77] libstdc++: Better CTAD for span and mdspan
+ [PR120914].
+
+Problem: Constant extents are lost during class template argument deduction.
+
+Root cause: The pointer and size guides always choose dynamic extents.
+
+Reproducer: The deduction tests mix integral constants and run-time sizes.
+
+Fix: Use the integral-constant-like trait in span, extents and mdspan
+guides.
+
+Upstream: 9c600a7e6cc
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+9c600a7e6cc588d2ee79d764cbf69ad677b1bac5 libstdc++: Better CTAD for span and mdspan [PR120914].
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 135e7ced1..bf9a25c95 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -443,10 +443,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+     template<typename _IndexType, size_t... _Counts>
+       auto __build_dextents_type(integer_sequence<size_t, _Counts...>)
+ 	-> extents<_IndexType, ((void) _Counts, dynamic_extent)...>;
+-
+-    template<typename _Tp>
+-      consteval size_t
+-      __dynamic_extent() { return dynamic_extent; }
+   }
+ 
+   template<typename _IndexType, size_t _Rank>
+@@ -456,7 +452,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+   template<typename... _Integrals>
+     requires (is_convertible_v<_Integrals, size_t> && ...)
+     explicit extents(_Integrals...) ->
+-      extents<size_t, __mdspan::__dynamic_extent<_Integrals>()...>;
++      extents<size_t, __detail::__maybe_static_ext<_Integrals>...>;
+ 
+   struct layout_left
+   {
+@@ -1460,7 +1456,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	      && (sizeof...(_Integrals) > 0)
+     explicit mdspan(_ElementType*, _Integrals...)
+     -> mdspan<_ElementType,
+-	      extents<size_t, __mdspan::__dynamic_extent<_Integrals>()...>>;
++	      extents<size_t, __detail::__maybe_static_ext<_Integrals>...>>;
+ 
+   template<typename _ElementType, typename _OIndexType, size_t _Nm>
+     mdspan(_ElementType*, span<_OIndexType, _Nm>)
+diff --git a/libstdc++-v3/include/std/span b/libstdc++-v3/include/std/span
+index 00fc52791..664ffe1d1 100644
+--- a/libstdc++-v3/include/std/span
++++ b/libstdc++-v3/include/std/span
+@@ -447,6 +447,23 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+     };
+ 
+   // deduction guides
++  namespace __detail
++  {
++    template<typename _Tp>
++      concept __integral_constant_like = is_integral_v<decltype(_Tp::value)>
++	&& !is_same_v<bool, remove_const_t<decltype(_Tp::value)>>
++	&& convertible_to<_Tp, decltype(_Tp::value)>
++	&& equality_comparable_with<_Tp, decltype(_Tp::value)>
++	&& bool_constant<_Tp() == _Tp::value>::value
++	&& bool_constant<static_cast<decltype(_Tp::value)>(_Tp()) == _Tp::value>
++	     ::value;
++
++    template<typename _Tp>
++      constexpr size_t __maybe_static_ext = dynamic_extent;
++
++    template<__integral_constant_like _Tp>
++      constexpr size_t __maybe_static_ext<_Tp> = {_Tp::value};
++  }
+ 
+   template<typename _Type, size_t _ArrayExtent>
+     span(_Type(&)[_ArrayExtent]) -> span<_Type, _ArrayExtent>;
+@@ -460,7 +477,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+   template<contiguous_iterator _Iter, typename _End>
+     span(_Iter, _End)
+-      -> span<remove_reference_t<iter_reference_t<_Iter>>>;
++      -> span<remove_reference_t<iter_reference_t<_Iter>>,
++				 __detail::__maybe_static_ext<_End>>;
+ 
+   template<ranges::contiguous_range _Range>
+     span(_Range &&)
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/extents/misc.cc b/libstdc++-v3/testsuite/23_containers/mdspan/extents/misc.cc
+index e71fdc542..bca890168 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/extents/misc.cc
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/extents/misc.cc
+@@ -97,6 +97,25 @@ test_deduction(Extents... exts)
+   VERIFY(e == expected);
+ }
+ 
++constexpr bool
++test_integral_constant_deduction()
++{
++  auto verify = [](auto actual, auto expected)
++    {
++      static_assert(std::same_as<decltype(actual), decltype(expected)>);
++      VERIFY(actual == expected);
++    };
++
++  constexpr auto c1 = std::integral_constant<size_t, 1>{};
++  constexpr auto c2 = std::integral_constant<int, 2>{};
++
++  verify(std::extents(1), std::extents<size_t, dyn>{1});
++  verify(std::extents(c1), std::extents<size_t, 1>{});
++  verify(std::extents(c2), std::extents<size_t, 2>{});
++  verify(std::extents(c1, 2), std::extents<size_t, 1, dyn>{2});
++  return true;
++}
++
+ constexpr bool
+ test_deduction_all()
+ {
+@@ -104,6 +123,7 @@ test_deduction_all()
+   test_deduction<1>(1);
+   test_deduction<2>(1.0, 2.0f);
+   test_deduction<3>(int(1), short(2), size_t(3));
++  test_integral_constant_deduction();
+   return true;
+ }
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+index 64176f8ee..f0a4cc0f7 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+@@ -695,6 +695,28 @@ test_from_volatile_ptr_and_accessor()
+   VERIFY(md.mapping() == m);
+ }
+ 
++constexpr bool
++test_from_pointer_and_integral_constant()
++{
++  std::array<double, 6> buffer{};
++  double * ptr = buffer.data();
++
++  auto verify = [ptr](auto actual, auto exts)
++    {
++      auto expected = std::mdspan<double, decltype(exts)>(ptr, exts);
++      static_assert(std::same_as<decltype(actual), decltype(expected)>);
++      VERIFY(actual.extents() == expected.extents());
++    };
++
++  auto c3 = std::integral_constant<int, 3>{};
++  auto c6 = std::integral_constant<int, 6>{};
++
++  verify(std::mdspan(ptr, 6), std::extents(6));
++  verify(std::mdspan(ptr, c6), std::extents(c6));
++  verify(std::mdspan(ptr, 2, c3), std::extents(2, c3));
++  return true;
++}
++
+ int
+ main()
+ {
+@@ -722,6 +744,8 @@ main()
+   test_from_carray();
+   static_assert(test_from_carray());
+ 
++  test_from_pointer_and_integral_constant();
++  static_assert(test_from_pointer_and_integral_constant());
+   test_from_pointer_and_shape();
+   static_assert(test_from_pointer_and_shape());
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/span/deduction.cc b/libstdc++-v3/testsuite/23_containers/span/deduction.cc
+index 176804594..d148cf26f 100644
+--- a/libstdc++-v3/testsuite/23_containers/span/deduction.cc
++++ b/libstdc++-v3/testsuite/23_containers/span/deduction.cc
+@@ -80,4 +80,7 @@ test01()
+ 
+   std::span s12(const_cast<const std::span<int>&>(s5));
+   static_assert( is_dynamic_span<int>(s12) );
++
++  std::span s13(a.data(), std::integral_constant<size_t, 3>{});
++  static_assert( is_static_span<long, 3>(s13));
+ }

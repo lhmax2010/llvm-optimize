@@ -1,0 +1,60 @@
+From e0d3b817dc678d12455e3dc64ee2d5d774726cf2 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 13 Nov 2025 09:45:12 +0000
+Subject: [PATCH v3 5/8] libstdc++: Fix std::forward_list::assign assignable
+ check [PR122661]
+
+Problem: Assignment can select a deleted lvalue operation.
+
+Root cause: The dispatch checks an rvalue destination.
+
+Reproducer: 122661.cc deletes the lvalue assignment operator.
+
+Fix: Test assignment through a reference in the tag dispatch.
+
+Upstream: 9332dfd4523
+
+Verification: Compile with C++11 or newer.
+
+Upstream titles
+9332dfd4523ddb100668a7c11a144a2bd676da7e libstdc++: Fix std::forward_list::assign assignable check [PR122661]
+
+diff --git a/libstdc++-v3/include/bits/forward_list.h b/libstdc++-v3/include/bits/forward_list.h
+index 3b87483b1..2a4cb16ba 100644
+--- a/libstdc++-v3/include/bits/forward_list.h
++++ b/libstdc++-v3/include/bits/forward_list.h
+@@ -698,7 +698,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	void
+ 	assign(_InputIterator __first, _InputIterator __last)
+ 	{
+-	  typedef is_assignable<_Tp, decltype(*__first)> __assignable;
++	  typedef is_assignable<_Tp&, decltype(*__first)> __assignable;
+ 	  _M_assign(__first, __last, __assignable());
+ 	}
+ 
+diff --git a/libstdc++-v3/testsuite/23_containers/forward_list/modifiers/122661.cc b/libstdc++-v3/testsuite/23_containers/forward_list/modifiers/122661.cc
+new file mode 100644
+index 000000000..41ac32c7e
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/forward_list/modifiers/122661.cc
+@@ -0,0 +1,20 @@
++// { dg-do compile { target c++11 } }
++
++// Bug 122661 - Incorrect value category handling in forward_list::assign
++
++#include <forward_list>
++
++struct S
++{
++  S();
++  S& operator=(S const&) & = delete;
++  S& operator=(S const&) &&;
++};
++
++void
++test_pr122661()
++{
++  std::forward_list<S> fl;
++  S* iter = nullptr;
++  fl.assign(iter, iter);
++}

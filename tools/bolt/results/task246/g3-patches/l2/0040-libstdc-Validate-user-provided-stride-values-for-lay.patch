@@ -1,0 +1,160 @@
+From 793a2b07e855df75753589dea929bb7c37d01be4 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Fri, 3 Jul 2026 14:41:02 +0200
+Subject: [PATCH v3 40/77] libstdc++: Validate user-provided stride values for
+ layout_stride.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Problem: Invalid strides can be silently narrowed.
+
+Root cause: The stride constructor casts without validating representability.
+
+Reproducer: 23_containers/mdspan/forward-index.cc, 23_containers/mdspan/layouts/stride_neg.cc
+
+Fix: Validate user-provided stride values for layout_stride. Update std/mdspan.
+
+Upstream: 0bcb57a2294fbadfa8388bdc3a5be356ad3cf91c
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+Converting the __strides values using __index_type_cast asserts
+that they are non-negative and each value is representable as
+index_type.
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/mdspan
+	(layout_stride::mapping::mapping(const extent_type&, span<...>)):
+	Convert strides using __index_type_cast, which bring asserts
+	for negative and unrepresentable values.
+	* testsuite/23_containers/mdspan/layouts/stride_neg.cc: New test.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+Signed-off-by: Tomasz Kamiński <tkaminsk@redhat.com>
+(cherry picked from commit 0bcb57a2294fbadfa8388bdc3a5be356ad3cf91c)
+
+Include __index_type_cast from 0bcb57a2294 with its first caller.
+This branch lacks the other layout helpers.
+
+The helper in the stride validation change includes the forwarding
+correction from b2d37021acb. Preserve cv-ref categories for class types
+and strip them only when testing the integral traits.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+0bcb57a2294fbadfa8388bdc3a5be356ad3cf91c libstdc++: Validate user-provided stride values for layout_stride.
+b2d37021acbb29f8baa0a1b0dcad762396c76992 libstdc++: Properly handle forwarding references in __mdspan::__index_type_cast.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 8fa64ee25..baa82cf85 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -51,6 +51,39 @@ namespace std _GLIBCXX_VISIBILITY(default)
+ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+   namespace __mdspan
+   {
++
++    template<typename _IndexType, typename _OIndexTypeRef>
++      constexpr _IndexType
++      __index_type_cast(_OIndexTypeRef&& __other)
++      {
++	// _GLIBCXX_RESOLVE_LIB_DEFECTS
++	// 4020. extents::index-cast weirdness
++	using _OIndexType = std::remove_cvref_t<_OIndexTypeRef>;
++	if constexpr (std::is_integral_v<_OIndexType>)
++	  {
++	    constexpr _IndexType __index_type_max
++	      = __gnu_cxx::__int_traits<_IndexType>::__max;
++	    constexpr _OIndexType __oindex_type_max
++	      = __gnu_cxx::__int_traits<_OIndexType>::__max;
++
++	    if constexpr (__index_type_max < __oindex_type_max)
++	      __glibcxx_assert(cmp_less_equal(__other, __index_type_max));
++
++	    if constexpr (std::is_signed_v<_OIndexType>)
++	      __glibcxx_assert(__other >= 0);
++	    return static_cast<_IndexType>(__other);
++	  }
++	else
++	  {
++	    // _GLIBCXX_RESOLVE_LIB_DEFECTS
++	    // 4314. Missing move in mdspan layout mapping::operator()
++	    auto __ret = static_cast<_IndexType>(std::forward<_OIndexTypeRef>(__other));
++	    if constexpr (std::is_signed_v<_IndexType>)
++	      __glibcxx_assert(__ret >= 0);
++	    return __ret;
++	  }
++      }
++
+     template<typename _IndexType, array _Extents>
+       class _ExtentsStorage
+       {
+@@ -891,7 +924,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	: _M_extents(__exts)
+ 	{
+ 	  for (size_t __i = 0; __i < extents_type::rank(); ++__i)
+-	    _M_strides[__i] = index_type(as_const(__strides[__i]));
++	    _M_strides[__i] =
++	      __mdspan::__index_type_cast<index_type>(as_const(__strides[__i]));
+ 	}
+ 
+       template<__mdspan::__valid_index_type<index_type> _OIndexType>
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/forward-index.cc b/libstdc++-v3/testsuite/23_containers/mdspan/forward-index.cc
+new file mode 100644
+index 000000000..bd18f670b
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/forward-index.cc
+@@ -0,0 +1,11 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>
++struct Index
++{
++  constexpr operator int() const & noexcept { return 3; }
++  operator int() const && = delete;
++};
++constexpr Index i{};
++static_assert(std::__mdspan::__index_type_cast<int>(i) == 3);
++static_assert(std::__mdspan::__index_type_cast<int>(4u) == 4);
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride_neg.cc b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride_neg.cc
+new file mode 100644
+index 000000000..153560bc8
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/layouts/stride_neg.cc
+@@ -0,0 +1,31 @@
++// { dg-do compile { target c++23 } }
++#include <mdspan>
++
++#include "../layout_traits.h"
++#include <cstdint>
++
++constexpr size_t dyn = std::dynamic_extent;
++
++constexpr bool
++test_stride_overflow()
++{
++  auto exts = std::extents<uint8_t, dyn, dyn>(1, 3);
++  auto n = size_t(1) << 9;
++  auto m = std::layout_stride::mapping(exts, std::array{n, 1zu}); // { dg-error "expansion of" }
++  (void) m;
++  return true;
++}
++static_assert(test_stride_overflow()); // { dg-error "expansion of" }
++
++constexpr bool
++test_stride_negative()
++{
++  auto exts = std::extents<std::size_t, dyn, dyn>(1, 3);
++  auto m = std::layout_stride::mapping(exts, std::array{1, -4}); // { dg-error "expansion of" } 
++  (void) m;
++  return true;
++}
++static_assert(test_stride_negative()); // { dg-error "expansion of" } 
++
++// { dg-prune-output "non-constant condition for static assertion" }
++// { dg-prune-output "__glibcxx_assert_fail()" }

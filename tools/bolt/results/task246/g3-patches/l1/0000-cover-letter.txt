@@ -1,0 +1,56 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v3 00/21] libstdc++: Corrections to the C++23 container range backport
+
+Apply to 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4. This series
+repairs the range constructors, modifiers, deduction guides and
+supporting changes to raw storage, hash tables and diagnostics.
+Patch 0013 includes the size checks for both packed-vector constructor
+paths (CVE-2026-114691).
+
+Patch 0003 is the one prerequisite carried forward from older code.
+PR90389 also affects GCC 14.2. The single-pass deque range insertion
+already calls _M_emplace_aux and patch 0043 of the next layer changes
+that helper for allocator-aware construction. Without the rename, the
+call has no definition and that patch does not apply.
+
+Compatibility
+
+Patch 0004 also affects C++17 and C++20 iterator deduction. Supplying
+an allocator for the previous pair type may fail. A mapped reference
+now deduces a value, so writes may cease to alias the input. Specify
+the intended container type where that matters.
+
+Use the optional series for rvalue-only bit emplacement, missing
+allocator overloads for iterator pairs and initializer lists, and
+other independent maintenance fixes. The existing experimental socket
+acceptor close(error_code&) issue remains outside this series.
+
+Patches
+
+0001 libstdc++: Keep equivalent keys together on list assignment
+0002 libstdc++: Fix regression in std::uninitialized_fill for C++98 [PR120931]
+0003 libstdc++: Fix std::deque::emplace calling wrong _M_insert_aux [PR90389]
+0004 libstdc++: Support maps deduction from_range of tuples.
+0005 libstdc++: Preserve the including file's pedantic diagnostics
+0006 libstdc++: Exercise both deque range insertion paths
+0007 libstdc++: Guard reused nodes during unique-key list assignment
+0008 libstdc++: Balance diagnostic state in hashtable.h
+0009 libstdc++: Limit container header requests to intended features
+0010 libstdc++: Missing 'constexpr' in vector's from_range ctor [PR119282]
+0011 libstdc++: Fix vector(from_range_t, R&&) for exceptions [PR120367]
+0012 libstdc++: Include missing algorithm header in priority_queue tests.
+0013 libstdc++: Fix overflow in std::vector<bool> constructors (CVE-2026-114691)
+0014 libstdc++: Cast difference_type for insert_range unordered non-unique containers [PR119358]
+0015 libstdc++: Fix return value of vector::insert_range
+0016 libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]
+0017 libstdc++: Fix std::vector::append_range for overlapping ranges
+0018 libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
+0019 libstdc++: Add missing constraints to vector and deque deduction guides
+0020 libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
+0021 libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+
+Remaining verification
+
+Run full Base and Unified QB builds on all three target architectures,
+including llvm in each build. Run the complete libstdc++ make check
+suite with DejaGnu.

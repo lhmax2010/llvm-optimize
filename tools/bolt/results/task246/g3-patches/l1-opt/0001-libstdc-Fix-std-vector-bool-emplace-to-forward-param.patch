@@ -1,0 +1,73 @@
+From 2e8b0d4dfadce5a5647f6bdac84d0fd0378dfc48 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Sat, 26 Oct 2024 21:24:58 +0100
+Subject: [PATCH v3 1/8] libstdc++: Fix std::vector<bool>::emplace to forward
+ parameter
+
+Problem: Rvalue-only conversions to bool fail.
+
+Root cause: Named arguments are lvalues.
+
+Reproducer: emplace_rvalue.cc checks both insertion sites.
+
+Fix: Forward the arguments to the bool conversion.
+
+Upstream: f1c844be5202f4be446f165d9a7625eb7ec4c5b4
+
+Verification: Compile emplace_rvalue.cc in C++11 and C++23.
+
+Upstream titles
+f1c844be5202f4be446f165d9a7625eb7ec4c5b4 libstdc++: Fix std::vector<bool>::emplace to forward parameter
+
+diff --git a/libstdc++-v3/include/bits/stl_bvector.h b/libstdc++-v3/include/bits/stl_bvector.h
+index 93ee0a5fd..0a5ab0784 100644
+--- a/libstdc++-v3/include/bits/stl_bvector.h
++++ b/libstdc++-v3/include/bits/stl_bvector.h
+@@ -1486,7 +1486,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ #endif
+ 	emplace_back(_Args&&... __args)
+ 	{
+-	  push_back(bool(__args...));
++	  push_back(bool(std::forward<_Args>(__args)...));
+ #if __cplusplus > 201402L
+ 	  return back();
+ #endif
+@@ -1496,7 +1496,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+ 	_GLIBCXX20_CONSTEXPR
+ 	iterator
+ 	emplace(const_iterator __pos, _Args&&... __args)
+-	{ return insert(__pos, bool(__args...)); }
++	{ return insert(__pos, bool(std::forward<_Args>(__args)...)); }
+ #endif
+ 
+     protected:
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/bool/emplace_rvalue.cc b/libstdc++-v3/testsuite/23_containers/vector/bool/emplace_rvalue.cc
+new file mode 100644
+index 000000000..5dea2426d
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/vector/bool/emplace_rvalue.cc
+@@ -0,0 +1,24 @@
++// { dg-do compile { target c++11 } }
++
++#include <vector>
++
++struct S
++{
++  explicit operator bool() &&;
++};
++
++void
++test_emplace_back()
++{
++  S s;
++  std::vector<bool> v;
++  v.emplace_back(std::move(s));
++}
++
++void
++test_emplace()
++{
++  S s;
++  std::vector<bool> v;
++  v.emplace(v.begin(), std::move(s));
++}

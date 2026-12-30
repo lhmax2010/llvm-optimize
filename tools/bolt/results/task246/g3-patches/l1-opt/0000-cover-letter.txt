@@ -1,0 +1,49 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v3 00/08] libstdc++: Optional maintenance on top of the container range fixes
+
+Apply after L1 v3 and before L2 v3 if these fixes are wanted. L2 also
+applies directly to L1 v3. The numbers in parentheses refer to v2.
+These changes address independent GCC 14.2 issues or performance.
+They can be evaluated separately from the range backport.
+
+0001 (0015) forwards vector<bool> emplacement arguments. The old
+emplace and emplace_back overloads already reject conversions that
+require an rvalue. The range insertion return fix is independent.
+
+0002 (0021) skips empty deque iterator pairs to prevent self-assignment.
+The new middle insert_range path already checks for an empty input.
+
+0003 (0023) completes LWG 2713 for iterator pairs and initializer lists
+with an allocator. The range constructors already accept an allocator.
+This changes overload availability for existing source code.
+
+0004 (0024) restores block transfers for segmented deque iterators and
+removes an unused variable. The generic copy is correct but slower.
+
+0005 (0025) checks assignment to an lvalue in forward_list::assign.
+The existing overload can select a deleted operator independently of
+the new range modifiers.
+
+0006 (0026) initializes bucket state in both kinds of local iterator.
+Copying singular iterators exposed the problem in the original library.
+
+0007 (0027) handles cached hashes correctly when comparing tables
+with distinct stateful hashers. The old equality path was already
+affected and does not depend on range insertion.
+
+0008 (0029) stores the string terminator before the length to improve
+optimization. This changes machine code for inlined std::string
+operations. Packages relying on BOLT profiles, including llvm, can
+lose profile matches. Reassess profile reuse before enabling this
+optimization and regenerate profiles where necessary.
+
+Patches
+
+0001 libstdc++: Fix std::vector<bool>::emplace to forward parameter
+0002 libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]
+0003 libstdc++: Implement missing allocator-aware constructors for unordered containers.
+0004 libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]
+0005 libstdc++: Fix std::forward_list::assign assignable check [PR122661]
+0006 libstdc++: Initialize all members of hashtable local iterators
+0007 libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor
+0008 libstdc++: store the length after the store of the null character

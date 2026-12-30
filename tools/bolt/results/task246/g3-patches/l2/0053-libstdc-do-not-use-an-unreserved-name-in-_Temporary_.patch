@@ -1,0 +1,110 @@
+From 5815622e73aad86be8d28b8937d47b622b816e13 Mon Sep 17 00:00:00 2001
+From: Giuseppe D'Angelo <giuseppe.dangelo@kdab.com>
+Date: Thu, 5 Jun 2025 16:50:35 +0200
+Subject: [PATCH v3 53/77] libstdc++: do not use an unreserved name in
+ _Temporary_buffer [PR119496]
+
+Problem: A user macro can break temporary buffer queries.
+
+Root cause: The helper exposes an unreserved name in standard headers.
+
+Reproducer: 17_intro/names.cc, 25_algorithms/stable_partition/buffer-name.cc
+
+Fix: do not use an unreserved name in _Temporary_buffer [PR119496]. Update bits/stl_algo.h, bits/stl_tempbuf.h.
+
+Upstream: c9a6c1b5a763d0d3f7a369ed281f9009f270939a
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+As the PR observes, _Temporary_buffer was using an unreserved name for a
+member function that can therefore clash with macros defined by the
+user. Avoid that by renaming the member function.
+
+	PR libstdc++/119496
+
+libstdc++-v3/ChangeLog:
+
+	* include/bits/stl_algo.h: Adjust calls to requested_size.
+	* include/bits/stl_tempbuf.h (requested_size): Rename with
+	an _M_ prefix.
+	* testsuite/17_intro/names.cc: Add a #define for
+	requested_size.
+
+Signed-off-by: Giuseppe D'Angelo <giuseppe.dangelo@kdab.com>
+(cherry picked from commit c9a6c1b5a763d0d3f7a369ed281f9009f270939a)
+
+Update the remaining stable_partition caller in the same change.
+The GCC 14 implementation still uses the old name there.
+
+Upstream titles
+c9a6c1b5a763d0d3f7a369ed281f9009f270939a libstdc++: do not use an unreserved name in _Temporary_buffer [PR119496]
+
+diff --git a/libstdc++-v3/include/bits/stl_algo.h b/libstdc++-v3/include/bits/stl_algo.h
+index 1a996aa61..bd32f21d4 100644
+--- a/libstdc++-v3/include/bits/stl_algo.h
++++ b/libstdc++-v3/include/bits/stl_algo.h
+@@ -1541,7 +1541,7 @@ _GLIBCXX_END_INLINE_ABI_NAMESPACE(_V2)
+ 	__buf(__first, std::distance(__first, __last));
+       return
+ 	std::__stable_partition_adaptive(__first, __last, __pred,
+-					 _DistanceType(__buf.requested_size()),
++					 _DistanceType(__buf._M_requested_size()),
+ 					 __buf.begin(),
+ 					 _DistanceType(__buf.size()));
+     }
+@@ -2503,7 +2503,7 @@ _GLIBCXX_END_INLINE_ABI_NAMESPACE(_V2)
+       // [first,middle) and [middle,last).
+       _TmpBuf __buf(__first, std::min(__len1, __len2));
+ 
+-      if (__builtin_expect(__buf.size() == __buf.requested_size(), true))
++      if (__builtin_expect(__buf.size() == __buf._M_requested_size(), true))
+ 	std::__merge_adaptive
+ 	  (__first, __middle, __last, __len1, __len2, __buf.begin(), __comp);
+       else if (__builtin_expect(__buf.begin() == 0, false))
+@@ -4947,7 +4947,7 @@ _GLIBCXX_BEGIN_NAMESPACE_ALGO
+       // so the buffer only needs to fit half the range at once.
+       _TmpBuf __buf(__first, (__last - __first + 1) / 2);
+ 
+-      if (__builtin_expect(__buf.requested_size() == __buf.size(), true))
++      if (__builtin_expect(__buf._M_requested_size() == __buf.size(), true))
+ 	std::__stable_sort_adaptive(__first,
+ 				    __first + _DistanceType(__buf.size()),
+ 				    __last, __buf.begin(), __comp);
+diff --git a/libstdc++-v3/include/bits/stl_tempbuf.h b/libstdc++-v3/include/bits/stl_tempbuf.h
+index 77b121460..c629dcdb6 100644
+--- a/libstdc++-v3/include/bits/stl_tempbuf.h
++++ b/libstdc++-v3/include/bits/stl_tempbuf.h
+@@ -161,7 +161,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+       /// Returns the size requested by the constructor; may be >size().
+       size_type
+-      requested_size() const
++      _M_requested_size() const
+       { return _M_original_len; }
+ 
+       /// As per Table mumble.
+diff --git a/libstdc++-v3/testsuite/17_intro/names.cc b/libstdc++-v3/testsuite/17_intro/names.cc
+index 9b0ffcb50..5dfd53579 100644
+--- a/libstdc++-v3/testsuite/17_intro/names.cc
++++ b/libstdc++-v3/testsuite/17_intro/names.cc
+@@ -375,4 +375,8 @@
+ #undef y
+ #endif
+ 
++// PR libstdc++/119496
++// _Temporary_buffer used to have a member with this name
++#define requested_size 1
++
+ #include <bits/stdc++.h>
+diff --git a/libstdc++-v3/testsuite/25_algorithms/stable_partition/buffer-name.cc b/libstdc++-v3/testsuite/25_algorithms/stable_partition/buffer-name.cc
+new file mode 100644
+index 000000000..c03788e8e
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/stable_partition/buffer-name.cc
+@@ -0,0 +1,4 @@
++// { dg-do run { target c++11 } }
++
++#include <algorithm>
++int main(){int v[4]{}; std::stable_partition(v,v+4,[](int x){return x>0;});}

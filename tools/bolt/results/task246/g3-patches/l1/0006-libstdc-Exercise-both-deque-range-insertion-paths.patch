@@ -1,0 +1,46 @@
+From 17cfaa6fec6e901844e309d1d537dbf8f44d7894 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:20 -0800
+Subject: [PATCH v3 06/21] libstdc++: Exercise both deque range insertion paths
+
+Problem: The emplace regression does not instantiate C++23 range insertion.
+
+Root cause: 90389.cc exercises individual elements.
+
+Reproducer: insert_range_overloads.cc inserts arrays and stream input into
+the middle.
+
+Fix: Check both return positions and sequences after the PR90389 fix.
+
+Upstream: Local correction for this branch.
+
+Verification: Compile and run the regression on both sides of this change.
+
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+new file mode 100644
+index 000000000..2ceee3368
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/insert_range_overloads.cc
+@@ -0,0 +1,22 @@
++// { dg-do run { target c++23 } }
++
++#include <deque>
++#include <ranges>
++#include <sstream>
++#include <testsuite_hooks.h>
++
++int main()
++{
++  std::deque<int> a{1, 4};
++  int values[] = {2, 3};
++  const auto i = a.insert_range(a.begin() + 1, values);
++  VERIFY( *i == 2 );
++  VERIFY( (a == std::deque<int>{1, 2, 3, 4}) );
++
++  std::istringstream stream("2 3");
++  auto input = std::views::istream<int>(stream);
++  std::deque<int> b{1, 4};
++  const auto j = b.insert_range(b.begin() + 1, input);
++  VERIFY( *j == 2 );
++  VERIFY( b == a );
++}

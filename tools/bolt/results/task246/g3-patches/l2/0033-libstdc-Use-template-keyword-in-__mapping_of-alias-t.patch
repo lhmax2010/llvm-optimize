@@ -1,0 +1,61 @@
+From 288fb70ba00244daa28712ea70d47d6a270d2cfe Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Mon, 7 Jul 2025 11:32:48 +0100
+Subject: [PATCH v3 33/77] libstdc++: Use template keyword in __mapping_of
+ alias template
+
+Problem: A dependent alias fails to parse on some compilers.
+
+Root cause: The mapping name lacks the template disambiguator.
+
+Reproducer: 23_containers/mdspan/headers-33.cc
+
+Fix: Use template keyword in __mapping_of alias template. Update std/mdspan.
+
+Upstream: 9450fb705caca3df0f968e66768eec6e38458a9f
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+This is needed to fix an error with Clang 19:
+
+include/c++/16.0.0/mdspan:512:30: error: use 'template' keyword to treat 'mapping' as a dependent template name
+ 512 |         is_same_v<typename _Layout::mapping<typename _Mapping::extents_type>,
+     |                                     ^
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/mdspan (__mapping_of): Add template keyword.
+
+(cherry picked from commit 9450fb705caca3df0f968e66768eec6e38458a9f)
+
+Upstream titles
+9450fb705caca3df0f968e66768eec6e38458a9f libstdc++: Use template keyword in __mapping_of alias template
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 4a7c78b11..fbc97e158 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -511,7 +511,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+     template<typename _Layout, typename _Mapping>
+       concept __mapping_of =
+-	is_same_v<typename _Layout::mapping<typename _Mapping::extents_type>,
++	is_same_v<typename _Layout::template mapping<typename _Mapping::extents_type>,
+ 		  _Mapping>;
+ 
+     template<typename _Mapping>
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/headers-33.cc b/libstdc++-v3/testsuite/23_containers/mdspan/headers-33.cc
+new file mode 100644
+index 000000000..b01a686d9
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/headers-33.cc
+@@ -0,0 +1,7 @@
++// { dg-do compile { target c++23 } }
++
++#include <mdspan>
++#ifdef __glibcxx_mdspan
++using M = std::layout_left::mapping<std::extents<int,4>>;
++static_assert(M::is_always_unique());
++#endif

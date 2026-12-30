@@ -1,0 +1,76 @@
+From 3fe945a53d22b93d7ff42527df5b576b2a127740 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Tue, 1 Jul 2025 13:43:12 -0400
+Subject: [PATCH v3 62/77] libstdc++: Use ranges::iter_move in
+ ranges::remove_if [PR120789]
+
+Problem: Removing elements via a proxy can reject move-only values.
+
+Root cause: The compaction loop moves the reference object.
+
+Reproducer: The remove_if regression uses a zipped range.
+
+Fix: Use the iterator customization point.
+
+Upstream: 17e9ae215f991f2f94fe480aee2404c508388b7c
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+17e9ae215f991f2f94fe480aee2404c508388b7c libstdc++: Use ranges::iter_move in ranges::remove_if [PR120789]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index 122851fd7..4a74c9d29 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -981,7 +981,7 @@ namespace ranges
+ 	for (; __first != __last; ++__first)
+ 	  if (!std::__invoke(__pred, std::__invoke(__proj, *__first)))
+ 	    {
+-	      *__result = std::move(*__first);
++	      *__result = ranges::iter_move(__first);
+ 	      ++__result;
+ 	    }
+ 
+diff --git a/libstdc++-v3/testsuite/25_algorithms/remove_if/120789.cc b/libstdc++-v3/testsuite/25_algorithms/remove_if/120789.cc
+new file mode 100644
+index 000000000..c1f4eeb9b
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/remove_if/120789.cc
+@@ -0,0 +1,36 @@
++// PR libstdc++/120789 - ranges::remove_if should use ranges::iter_move
++// { dg-do compile { target c++20 } }
++
++#include <algorithm>
++
++struct A
++{
++  bool operator==(const A&) const;
++};
++
++struct B
++{
++  B(B&&) = delete;
++  B& operator=(const A&) const;
++
++  operator A() const;
++  bool operator==(const B&) const;
++};
++
++struct I
++{
++  using value_type = A;
++  using difference_type = int;
++  B operator*() const;
++  I& operator++();
++  I operator++(int);
++  bool operator==(const I&) const;
++  friend A iter_move(const I&);
++};
++
++void
++test01()
++{
++  std::ranges::subrange<I, I> r;
++  auto [begin, end] = std::ranges::remove_if(r, [](auto&&) { return true; });
++}

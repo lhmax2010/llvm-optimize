@@ -1,0 +1,55 @@
+From d2b1f0813985b3e068ebd0e83be08b6925e580cd Mon Sep 17 00:00:00 2001
+From: Andrew Pinski <andrew.pinski@oss.qualcomm.com>
+Date: Tue, 18 Nov 2025 12:57:24 -0800
+Subject: [PATCH v3 8/8] libstdc++: store the length after the store of the
+ null character
+
+Problem: String length updates precede the final character store.
+
+Root cause: The terminator store can inhibit optimization of the length.
+
+Reproducer: length-store.cc checks the terminator across resizing and
+appending.
+
+Fix: Store the null character before publishing the new length.
+
+Upstream: 47ebad54abc
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+47ebad54abc127934693e7ace75a3cb08d6bc36c libstdc++: store the length after the store of the null character
+
+diff --git a/libstdc++-v3/include/bits/basic_string.h b/libstdc++-v3/include/bits/basic_string.h
+index 37be55f6c..a03458f7c 100644
+--- a/libstdc++-v3/include/bits/basic_string.h
++++ b/libstdc++-v3/include/bits/basic_string.h
+@@ -263,8 +263,8 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
+       void
+       _M_set_length(size_type __n)
+       {
+-	_M_length(__n);
+ 	traits_type::assign(_M_data()[__n], _CharT());
++	_M_length(__n);
+       }
+ 
+       _GLIBCXX20_CONSTEXPR
+diff --git a/libstdc++-v3/testsuite/21_strings/basic_string/modifiers/length-store.cc b/libstdc++-v3/testsuite/21_strings/basic_string/modifiers/length-store.cc
+new file mode 100644
+index 000000000..cbe5422e3
+--- /dev/null
++++ b/libstdc++-v3/testsuite/21_strings/basic_string/modifiers/length-store.cc
+@@ -0,0 +1,12 @@
++// { dg-do run { target c++23 } }
++
++#include <string>
++#include <testsuite_hooks.h>
++int main()
++{
++  std::string s(80, 'a');
++  s.resize(5);
++  VERIFY( s.size() == 5 && s.data()[5] == 0 );
++  s.append_range("xyz");
++  VERIFY( s.size() == 9 && s.data()[9] == 0 );
++}
