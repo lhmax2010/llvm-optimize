@@ -166,7 +166,7 @@ def snapshot_inputs(workspace, project, snapshot, metadata_only):
         required={
             'armv7l':('libstdc++-devel','libstdc++','libgcc','glibc-devel','glibc'),
             'aarch64':('libstdc++-devel','libstdc++','libgcc','glibc-devel','glibc'),
-            'x86_64':('clang',),
+            'x86_64':('clang', 'libstdc++-devel'),
         }
         downloads=root/'rpms'
         downloads.mkdir(exist_ok=True)

@@ -236,7 +236,7 @@ class Host:
                    (('build', 'build.conf.gz'), ('primary', 'primary.xml.gz'))]
         packages = receipt['packages']
         expected = {(arch, name) for arch in ('armv7l', 'aarch64') for name in
-                    ('libstdc++-devel', 'libstdc++', 'libgcc', 'glibc-devel', 'glibc')} | {('x86_64', 'clang')}
+                    ('libstdc++-devel', 'libstdc++', 'libgcc', 'glibc-devel', 'glibc')} | {('x86_64', 'clang'), ('x86_64', 'libstdc++-devel')}
         if len(packages) != len(expected) or {(row['arch'], row['name']) for row in packages} != expected:
             raise ValueError(f'Incomplete cached sysroot package receipts: {root}')
         records += [(row, root / 'rpms' / Path(urlsplit(row['url']).path).name) for row in packages]
@@ -252,6 +252,11 @@ class Host:
                 if not any(p.is_file() and p.resolve().is_relative_to(tree) for p in tree.rglob(pattern)):
                     raise ValueError(f'Extracted sysroot lacks {pattern}: {tree}')
         tree = self.path(root/'sysroots/x86_64')
+        headers = list(tree.glob('usr/lib*/gcc/*/*/include/c++'))
+        if len(headers) != 1 or not all((headers[0]/name).is_file() and
+                                       (headers[0]/name).resolve().is_relative_to(tree)
+                                       for name in ('vector', 'bits/stl_vector.h')):
+            raise ValueError(f'Extracted libstdc++ headers missing or ambiguous: {tree}')
         if not any(p.is_file() and p.resolve().is_relative_to(tree) for p in tree.glob('usr/lib*/clang/*/include/stddef.h')):
             raise ValueError(f'Extracted Clang resource headers are missing: {tree}')
         return f'{"SKIPPED; " if existing else ""}{snapshot}, build.conf {receipt["build_conf_sha256"]}'

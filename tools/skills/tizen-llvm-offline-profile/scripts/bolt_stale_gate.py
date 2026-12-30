@@ -20,6 +20,15 @@ def require(condition, message):
 def match_counts(text, argv, successful, trusted_tool):
     require(successful and trusted_tool, 'untrusted tool or incomplete/failed rewrite log')
     require(not any('infer-stale' in str(x) for x in argv), 'infer-stale forbidden')
+    counters = parse_counters(text)
+    s, n, u = counters['S'], counters['N'], counters['U']
+    require(100 * (s + u) <= 5 * (n + u), 'profile R actual=%s expected=<=0.05; remedy: verify input identity, then retrain the profile or disable BOLT; never raise the threshold' % counters['R'])
+    require(100 * s <= 5 * n, 'profile S/N actual=%s expected=<=0.05; remedy: verify input identity, then retrain the profile or disable BOLT; never raise the threshold' % counters['S_over_N'])
+    return counters
+
+
+def parse_counters(text):
+    """Read diagnostic counters. Only match_counts can qualify a rewrite."""
     nrows = re.findall(r'^BOLT-INFO: (\d+) out of (\d+) functions in the binary .*have non-empty execution profile$', text, re.M)
     srows = re.findall(r'^BOLT-(?:WARNING|ERROR): (\d+) \([^\n]*\) functions? have invalid \(possibly stale\) profile\.', text, re.M)
     urows = re.findall(r'^BOLT-INFO: profile for (\d+) objects was ignored$', text, re.M)
@@ -32,11 +41,52 @@ def match_counts(text, argv, successful, trusted_tool):
     n, m = map(int, nrows[0]); s = int(srows[0]) if srows else 0
     u = int(urows[0]) if urows else 0; q = int(qrows[0]) if qrows else 0
     require(n > 0 and m >= n and s <= n, 'invalid N/M/S')
-    # Absent optional zero-counter lines are allowed only for this authenticated success format.
-    require(100 * (s + u) <= 5 * (n + u), 'profile R actual=%s expected=<=0.05; remedy: verify input identity, then retrain the profile or disable BOLT; never raise the threshold' % ((s+u)/(n+u)))
-    require(100 * s <= 5 * n, 'profile S/N actual=%s expected=<=0.05; remedy: verify input identity, then retrain the profile or disable BOLT; never raise the threshold' % (s/n))
     return {'N': n, 'M': m, 'S': s, 'U': u, 'Q': q,
             'R': (s + u) / (n + u), 'S_over_N': s / n}
+
+
+STALE_HEADER = 'BOLT-INFO: Functions with stale profile:'
+
+
+def limit_report(path):
+    """Preserve counter lines and cap BOLT's indented function list."""
+    text = path.read_text(encoding='utf-8', errors='surrogateescape')
+    lines, active, seen = [], False, 0
+    for line in text.splitlines(keepends=True):
+        if line.rstrip() == STALE_HEADER:
+            active = True
+        elif active and line.startswith('  '):
+            seen += 1
+            if seen > 200:
+                continue
+        else:
+            active = False
+        lines.append(line)
+    if seen > 200:
+        path.write_text(''.join(lines), encoding='utf-8', errors='surrogateescape')
+
+
+def failure_report(path):
+    """Explain a failed rewrite without ever treating it as qualified."""
+    text = path.read_text(encoding='utf-8', errors='replace')
+    try:
+        c = parse_counters(text)
+        summary = "N={N} S={S} U={U} R={R:.9g} S/N={S_over_N:.9g}".format(**c)
+    except (GateError, ValueError):
+        summary = 'N=UNKNOWN S=UNKNOWN R=UNKNOWN S/N=UNKNOWN (incomplete counters)'
+    names = []
+    active = False
+    for line in text.splitlines():
+        if line == STALE_HEADER:
+            active = True
+        elif active and line.startswith('  '):
+            names.append(line)
+            if len(names) == 200:
+                break
+        else:
+            active = False
+    return '\n'.join(['BOLT gate FAILED ' + summary,
+                       '-report-stale (first 200):', *(names or ['  <none reported>'])])
 
 
 def audit_log(path, argv, successful, trusted_tool):

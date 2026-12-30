@@ -21,6 +21,7 @@ import check_helper_argv
 import build_jobs
 from build_cleanup import remove_tree
 import manifest
+from libstdcxx_headers import header_identity
 import pgo_pair
 import profile_flags
 import qualification_export
@@ -43,7 +44,7 @@ GIT, SYSTEMD, CTL = '/usr/bin/git', '/usr/bin/systemd-run', '/usr/bin/systemctl'
 REGEN_KEYS = ('llvm_version', 'source_tree', 'recipe_sha256', 'build_conf_sha256',
               'snapshot', 'compiler_flags', 'training_sha256', 'toolchain_identity')
 PACKAGE_NS = '{http://linux.duke.edu/metadata/common}'
-TOOLCHAIN_PACKAGES = {'clang', 'llvm', 'gcc', 'gcc-c++', 'binutils', 'lld'}
+TOOLCHAIN_PACKAGES = {'clang', 'llvm', 'gcc', 'gcc-c++', 'binutils', 'lld', 'libstdc++-devel'}
 
 
 def admission(stage, available, disk, page=4096, *, memory_ceiling_gib=20):
@@ -126,9 +127,19 @@ def snapshot_toolchain(directory, project, snapshot):
                 version = package.find(PACKAGE_NS + 'version')
                 packages.append((name, version.attrib['epoch'], version.attrib['ver'], version.attrib['rel']))
     names = {row[0] for row in packages}
+    cxx = [r for r in packages if r[0] == 'libstdc++-devel']
+    if cxx:
+        if len(cxx) != 1:
+            raise ValueError('Ambiguous libstdc++-devel.x86_64 in pinned metadata')
+        name, _, version, release = cxx[0]
+        identity['libstdc++-devel'] = {
+            'nvr': f'{name}-{version}-{release}',
+            **header_identity(directory/'sysroots/x86_64'),
+        }
     if 'binutils' in names and names.intersection({'clang', 'gcc'}):
-        return {'snapshot': snapshot, 'source': 'snapshot-rpm-evr',
-                'packages': [list(row) for row in sorted(set(packages))]}
+        identity.pop('primary_lock', None)
+        identity.update(source='snapshot-rpm-evr',
+                        packages=[list(row) for row in sorted(set(packages))])
     return identity
 
 

@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-from bolt_stale_gate import GateError, audit_log
+from bolt_stale_gate import GateError, audit_log, failure_report, limit_report
 from build_cleanup import remove_tree
 from stage_resources import WATCHDOG_DISK, WATCHDOG_MEMORY, admission as stage_admission, parallelism
 from manifest import file_identity, generate, version_value
@@ -336,7 +336,7 @@ class Pipeline:
 
     def rewrite(self):
         return self.action(self.tool("llvm_bolt", self.bolt_input, "-data=" + str(self.fdata),
-                                     *BOLT_OPTIONS, "-o", self.root / "clang-bolt-qualified"))
+                                     *BOLT_OPTIONS, "-report-stale", "-o", self.root / "clang-bolt-qualified"))
 
     def plan(self):
         raw_paths = [str(self.root / "ir" / f"{i:02d}" / "*.profraw") for i in range(23)]
@@ -524,6 +524,8 @@ class Pipeline:
             receipt = {"argv": argv, "cwd": action["cwd"], "exit_code": code,
                        "seconds": round(time.monotonic() - started, 3), "log": str(log)}
             if action.get("trusted_tool") is True:
+                if label == "rewrite":
+                    limit_report(log)
                 receipt.update(trusted_tool=True, log_identity=file_identity(log))
             save(attempt / (label + ".json"), receipt)
         if code:
@@ -681,9 +683,18 @@ class Pipeline:
             if not trusted:
                 raise RuntimeError("BOLT executable identity changed")
             action["trusted_tool"] = trusted
-            log = self.run(attempt, "rewrite", action)
             gate = self.root / "bolt-match.json"
-            save(gate, audit_log(log, action["argv"], True, trusted))
+            try:
+                log = self.run(attempt, "rewrite", action)
+                counts = audit_log(log, action["argv"], True, trusted)
+            except (RuntimeError, GateError, ValueError, OSError):
+                log = attempt / "rewrite.txt"
+                if log.is_file():
+                    report = failure_report(log)
+                    (attempt / "bolt-failure.log").write_text(report + "\n")
+                    print(report, flush=True)
+                raise
+            save(gate, counts)
             return [product, log, gate]
         warnings = self.warnings()
         provenance = {"source_identity": read(self.root / "source-identity.json"), "training": self.rows,

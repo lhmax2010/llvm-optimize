@@ -19,3 +19,7 @@ metadata cannot enter the package schema. Preserve generation details,
 training warnings, gate results and qualification in the separate
 `provenance.json` receipt and maintainer report. The non-PGO path skips
 manifest selection and validation.
+
+## Refresh input identity
+
+The refresh state stores `toolchain_identity["libstdc++-devel"]` with nvr, headers_sha256 and header_count when the pinned x86_64 package is present. Each sorted relative UTF-8 path contributes its eight-byte big-endian byte length, its bytes and the binary SHA-256 of the file to the tree SHA-256. Timestamps and extraction prefixes do not affect the result. This checkpoint identity leaves the release pair manifest format unchanged.

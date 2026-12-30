@@ -12,6 +12,7 @@ SKILL = Path(__file__).resolve().parents[1]
 REPO = SKILL.parents[2]
 sys.path.insert(0, str(SKILL/'scripts'))
 import g5_native
+import header_precheck
 import host_verify
 import manifest
 import pgo_match
@@ -20,7 +21,8 @@ import refresh
 
 DOCS = [SKILL/'SKILL.md', *sorted((SKILL/'references').glob('*.md')),
         REPO/'docs/workflow/llvm-pgo-bolt-refresh.md']
-PARSERS = {'refresh.py': refresh.argument_parser, 'prepare_host.py': prepare_host.argument_parser,
+PARSERS = {'header_precheck.py': header_precheck.argument_parser,
+           'refresh.py': refresh.argument_parser, 'prepare_host.py': prepare_host.argument_parser,
            'pgo_match.py': pgo_match.argument_parser}
 LINK = re.compile(r'!?\[[^\]]+\]\(([^)]+)\)')
 COMMAND = re.compile(r'^\s*python3 -B "\$SKILL/scripts/([a-z_]+\.py)" (.+)$', re.M)

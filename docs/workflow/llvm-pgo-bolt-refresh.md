@@ -115,3 +115,21 @@ readelf -hW accel-smoke.o
 Record the two checks for each architecture in the release record. Investigate
 any PHDR failure, nonzero wrapper exit, or wrong object target before promoting
 the Base snapshots to Unified.
+
+## Before QB after GCC or libstdc++ changes
+
+For each pinned snapshot, check the x86_64 libstdc++-devel NVR and extracted header digest alongside the compiler and binutils identities. Run the [60-source precheck](../../tools/skills/tizen-llvm-offline-profile/references/header-precheck.md) before QB with a candidate include directory, staged sysroot or verified local RPM.
+
+```sh
+python3 -B "$SKILL/scripts/header_precheck.py" --task246 "$TASK246" --headers "$NEW_HEADERS" --output "$WORKSPACE/header-impact.json" --log-dir "$WORKSPACE/header-logs"
+```
+
+A change above 5% of comparable D branch weight recommends refreshing the pair. Review the full-D fraction and distinct PGO mismatches as well. Identity changes still require a refresh. Keep the actual BOLT limits unchanged. On G7 failure the build log prints N, S, R, S/N and up to 200 function names from the same rewrite.
+
+## Pending candidate (January)
+
+Freeze the current Batch 2 release defaults, including the ordered 23 training rows and existing BOLT optimization options. Keep T and D separate. The following changes require a new release decision.
+
+- Compare the 38-row experimental E3 workload with E6 additions weighted by QB workload, preserving independent holdouts. Use the same ordered plan for IR and BOLT. The 245 plan assigns 8, 8, 7 and 7 inputs to fluoride, grpc, coreclr and emulator-kernel respectively. Confirm the actual counts and results in the task247 candidate report before adoption.
+- Compare E's `-icf=safe` with B's `-icf=1` and the current baseline. Retain ext-tsp, cdsort, splitting, single-threaded BOLT and use-old-text. Exclude use-gnu-stack. Use the task245 evidence and the paired task247 E/L6 Chromium and Tizen measurements, including noise and binary size.
+- Require both Ninja PGO checks, R and S/N at most 5%, strip load equivalence, runtime audit, one RW PT_GNU_STACK and correct PHDR mappings. Regenerate T and D on Native Server, run Base, Unified and ARM accelerator QB, compare package builds and prepare a new LLVM change. Refresh again with the new libstdc++ headers after the GCC from_range integration.

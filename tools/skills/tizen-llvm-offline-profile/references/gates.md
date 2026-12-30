@@ -26,3 +26,7 @@ instrumentation and profile use. Missing edges, missing snapshot target options
 and other flag differences stop G2. Keep `g1-g4-compile-flags.json` with G1.
 
 Record the count and original static-counter warnings in the G1 receipt and continue. Inspect the combined output of each G2 compiler process, including the smoke compile. Stop at the first `Running out of static counters` warning, preserve the input number, original line and hashes of available products, and withhold the G2 success receipt so G3 cannot start. Increase `-vp-counters-per-site` for the instrumentation build, then repeat training with a fresh output directory. The Ninja gate verifies effective profile use and the benchmark measures the resulting compiler performance.
+
+## Failure diagnostics
+
+The G7 qualification invocation adds the diagnostic option `-report-stale`. Its rewrite log retains at most the first 200 listed functions. On a nonzero BOLT exit or a rejected successful run the driver prints a summary and the bounded list to the build log and writes bolt-failure.log. N counts profiled functions, S stale functions and U ignored objects. R is (S + U) / (N + U). Both R and S/N must be at most 5%. Missing or contradictory counters produce UNKNOWN diagnostics. A failed rewrite never qualifies, even if its partial counters look acceptable.

@@ -37,3 +37,13 @@ release record. Verify that the Base snapshots and their Unified consumers
 carry the fixes before merging. After publication, audit both clang-accel
 program-header mappings and smoke-test the compiler wrapper in both ARM build
 roots. See the [release and ARM checks](../../../docs/workflow/llvm-pgo-bolt-refresh.md#declare-external-fixes-before-release).
+
+## Before QB after GCC or libstdc++ changes
+
+Record the x86_64 libstdc++-devel NVR and the digest of the extracted C++ include tree for each snapshot. Run the [header precheck](references/header-precheck.md) against the frozen task246 panel before QB. Supply a new output path and either the include directory or a verified local devel RPM.
+
+```sh
+python3 -B "$SKILL/scripts/header_precheck.py" --task246 "$TASK246" --headers "$NEW_HEADERS" --output "$WORKSPACE/header-impact.json" --log-dir "$WORKSPACE/header-logs"
+```
+
+Refresh if more than 5% of comparable D branch weight changes. Always honor identity changes and the full release gates. A failed G7 prints counters and up to 200 stale function names in the build log. See the attempt's bolt-failure.log and rewrite.txt.

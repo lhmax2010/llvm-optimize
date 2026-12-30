@@ -169,3 +169,7 @@ python3 -B "$SKILL/scripts/refresh.py" --config "$REFRESH_CONFIG" generate --pro
 ```
 
 Continue with the [maintainer workflow](../../../../docs/workflow/llvm-pgo-bolt-refresh.md) and return the [report template](report-template.md). Preserve the host's receipts even when a stage is skipped or fails.
+
+## C++ header identity
+
+Stage libstdc++-devel.x86_64 alongside clang.x86_64 in each project's sysroots/x86_64. A cached setup from before this requirement needs a fresh snapshot directory. For metadata-only preparation, supply the extracted C++ headers at the same location. The refresh driver records the NVR from verified primary metadata and recomputes the header digest. See [the precheck](header-precheck.md).
