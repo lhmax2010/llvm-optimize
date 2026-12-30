@@ -1,0 +1,25 @@
+set -eu
+cd "$T"
+execute(){
+ phase=$1;shift
+ while true;do
+ log="$L/$phase-$(date +%s).log"
+ code=0
+ python3 -B local/admit.py "$phase" "$@" >"$log" 2>&1 || code=$?
+ printf '%s %s exit=%s %s\n' "$(date --iso-8601=seconds)" "$phase" "$code" "$log"
+ if [ "$code" -ne 75 ];then return "$code";fi
+ sleep 900
+ done
+}
+for phase in "$@";do
+ case "$phase" in
+ g2-g3|g4-g5|g6-g7)
+  execute "$phase" train_e6.py "$phase" E @jobs || exit $?
+  ;;
+ chromium) execute chromium timed247.py 244 chromium G E L6 || echo "chromium exit $?" ;;
+ tizen177) execute tizen177 timed247.py 244 tizen177 L0 E L6 || echo "tizen177 exit $?" ;;
+ diag) execute diag timed247.py 243 tizen177 L3 A D || echo "diag exit $?" ;;
+ full) execute full timed247.py full G clean247-G @jobs || echo "full exit $?" ;;
+ settle) sleep 180;;
+ esac
+done
