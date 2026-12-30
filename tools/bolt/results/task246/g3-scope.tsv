@@ -21,10 +21,10 @@ v2_no	class	series	v3_no	primary	subject	evidence
 0020	A	l1	0019	4598d7fcbde6dd87274a91a247134ba3c12be0cd	libstdc++: Add missing constraints to vector and deque deduction guides	a9e35e4a3 与 6a021d117 新增范围推导指引漏约束分配器，R 无对应指引。
 0021	B	l1-opt	0002	b273e25e11c842a5729d0e03c85088cf5ba8e06c	libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]	R 的 deque::_M_range_insert_aux 已将零距离迭代器对交给中间插入。S0 的 insert_range 前向分支明确判断 __n != 0，单遍分支只循环非空输入。
 0022	A	l1	0020	3af71d4ac80751afc2f0ef7efdeb07dc18155689	libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]	cddd91bb3 引入的 _UninitDestroyGuard 在 C++17 不能销毁数组，R 没有该守卫。
-0023	B	l1-opt	0003	1ecd95ea1e0b36e289061262639460d6dc5fd209	libstdc++: Implement missing allocator-aware constructors for unordered containers.	R 缺迭代器对或初始化列表加分配器的构造。c8bebd614 只增 from_range 重载，本补丁完成 LWG2713 的另一部分，没有修改回移的重载。
-0024	C	l1-opt	0004	36d81ec717cbcf42fa06b4daa3f3f5f40174316f	libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]	fba5a5e88 重构后恢复 deque 分段复制快路径并清理未用变量，改善性能，无正确性修复。
-0025	B	l1-opt	0005	9332dfd4523ddb100668a7c11a144a2bd676da7e	libstdc++: Fix std::forward_list::assign assignable check [PR122661]	R 的 forward_list::assign 已用右值目标判断可赋值性，旧代码也会误选已删除的左值赋值操作。
-0026	B	l1-opt	0006	f1309dbc7c281dc9fd70db8ec6e8cb804b2089fc	libstdc++: Initialize all members of hashtable local iterators	R 两种哈希缓存策略的默认局部迭代器已漏初始化桶成员，复制奇异迭代器会读取未初始化值。
-0027	B	l1-opt	0007	bcc8dea6a45b46febfa76df6f5e3e5b13f3b4a58	libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor	R 的表相等比较已经跨表使用缓存 hash code，带不同种子的哈希器可得错误结果。
-0028	A	l1	0021	f4409fd79463803267a2dfe28c1d9736241ab356	libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h	fba5a5e88 的原始内存算法增加触发 -Wclass-memaccess 的内建调用。局部屏蔽该回移引入的误诊，避免 -Werror 构建回退。
-0029	C	l1-opt	0008	47ebad54abc127934693e7ace75a3cb08d6bc36c	libstdc++: store the length after the store of the null character	R 的 basic_string::_M_set_length 也先写长度。交换长度与结尾字符的写入顺序只影响优化和机器码。
+0023	B	l1	0021	1ecd95ea1e0b36e289061262639460d6dc5fd209	libstdc++: Implement missing allocator-aware constructors for unordered containers.	R 缺迭代器对或初始化列表加分配器的构造。c8bebd614 只增 from_range 重载，本补丁完成 LWG2713 的另一部分，没有修改回移的重载。L2 0009 的两份 deduction.cc 直接构造 (first,last,alloc)，因此保留在 L1。
+0024	C	l1-opt	0003	36d81ec717cbcf42fa06b4daa3f3f5f40174316f	libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]	fba5a5e88 重构后恢复 deque 分段复制快路径并清理未用变量，改善性能，无正确性修复。
+0025	B	l1-opt	0004	9332dfd4523ddb100668a7c11a144a2bd676da7e	libstdc++: Fix std::forward_list::assign assignable check [PR122661]	R 的 forward_list::assign 已用右值目标判断可赋值性，旧代码也会误选已删除的左值赋值操作。
+0026	B	l1-opt	0005	f1309dbc7c281dc9fd70db8ec6e8cb804b2089fc	libstdc++: Initialize all members of hashtable local iterators	R 两种哈希缓存策略的默认局部迭代器已漏初始化桶成员，复制奇异迭代器会读取未初始化值。
+0027	B	l1-opt	0006	bcc8dea6a45b46febfa76df6f5e3e5b13f3b4a58	libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor	R 的表相等比较已经跨表使用缓存 hash code，带不同种子的哈希器可得错误结果。
+0028	A	l1	0022	f4409fd79463803267a2dfe28c1d9736241ab356	libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h	fba5a5e88 的原始内存算法增加触发 -Wclass-memaccess 的内建调用。局部屏蔽该回移引入的误诊，避免 -Werror 构建回退。
+0029	C	l1-opt	0007	47ebad54abc127934693e7ace75a3cb08d6bc36c	libstdc++: store the length after the store of the null character	R 的 basic_string::_M_set_length 也先写长度。交换长度与结尾字符的写入顺序只影响优化和机器码。

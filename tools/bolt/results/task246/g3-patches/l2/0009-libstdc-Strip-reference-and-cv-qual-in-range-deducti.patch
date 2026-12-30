@@ -1,4 +1,4 @@
-From b21cc98db568f92639408335c36a65dd4ed3a33b Mon Sep 17 00:00:00 2001
+From 8ea168a9d1dd9f83f78bbcd68f0555de0d47344e Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
 Date: Thu, 20 Mar 2025 09:02:03 +0100
 Subject: [PATCH v3 09/77] libstdc++: Strip reference and cv-qual in range
@@ -232,10 +232,10 @@ index f0699e2ee..de5e6acb4 100644
 +static_assert(test_lwg4223<int&&, float&&>());
 +static_assert(test_lwg4223<const int&, const float&>());
 diff --git a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
-index 8b69af896..bd0314023 100644
+index fa182f586..26013da15 100644
 --- a/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
 +++ b/libstdc++-v3/testsuite/23_containers/unordered_map/cons/deduction.cc
-@@ -162,3 +162,72 @@ test_p1518r2()
+@@ -190,3 +190,72 @@ test_p1518r2()
    std::unordered_map s2(std::move(m), p);
    check_type<UMap>(s2);
  }
@@ -309,10 +309,10 @@ index 8b69af896..bd0314023 100644
 +static_assert(test_lwg4223<int&&, float&&>());
 +static_assert(test_lwg4223<const int&, const float&>());
 diff --git a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
-index e7e535b52..707a8e176 100644
+index 4de23fe3e..1db58a04a 100644
 --- a/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
 +++ b/libstdc++-v3/testsuite/23_containers/unordered_multimap/cons/deduction.cc
-@@ -171,3 +171,72 @@ test_p1518r2()
+@@ -205,3 +205,72 @@ test_p1518r2()
    std::unordered_multimap s2(std::move(m), p);
    check_type<UMMap>(s2);
  }
