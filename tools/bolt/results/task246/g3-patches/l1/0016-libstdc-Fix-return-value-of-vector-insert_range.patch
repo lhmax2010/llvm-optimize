@@ -1,7 +1,7 @@
-From b179a077d9555c1771fc06c8a795ad65f398eadb Mon Sep 17 00:00:00 2001
+From 9a82d5d264ce4496b741dd367653cbc2b563ba7c Mon Sep 17 00:00:00 2001
 From: Patrick Palka <ppalka@redhat.com>
 Date: Fri, 31 Jan 2025 15:53:10 -0500
-Subject: [PATCH v3 15/22] libstdc++: Fix return value of vector::insert_range
+Subject: [PATCH v3 16/23] libstdc++: Fix return value of vector::insert_range
 
 Problem: Range insertion can return the end of the new elements.
 
@@ -25,7 +25,7 @@ ee797739606ce9b8cf6ebb0236977861e49aa0d1 libstdc++: Fix return value of vector::
 e320846fec00aaa3ca1f93790bc41dbc08503814 libstdc++: Fix tests for std::vector range operations
 
 diff --git a/libstdc++-v3/include/bits/stl_bvector.h b/libstdc++-v3/include/bits/stl_bvector.h
-index 0436b8a4d..5ecb69c05 100644
+index 7eaadd4ab..54dc8ce42 100644
 --- a/libstdc++-v3/include/bits/stl_bvector.h
 +++ b/libstdc++-v3/include/bits/stl_bvector.h
 @@ -1314,9 +1314,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER

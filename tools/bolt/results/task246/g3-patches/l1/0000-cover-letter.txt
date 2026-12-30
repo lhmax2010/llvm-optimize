@@ -1,5 +1,5 @@
 From: Hao Lin <hao.lin@samsung.com>
-Subject: [PATCH v3 00/22] libstdc++: Corrections to the C++23 container range backport
+Subject: [PATCH v3 00/23] libstdc++: Corrections to the C++23 container range backport
 
 Apply to 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4. This series
 repairs the range constructors, modifiers, deduction guides and
@@ -13,10 +13,15 @@ already calls _M_emplace_aux and patch 0043 of the next layer changes
 that helper for allocator-aware construction. Without the rename, the
 call has no definition and that patch does not apply.
 
-Patch 0021 completes the older allocator
-overloads from LWG 2713. The unordered map and multimap deduction
-tests in L2 patch 0009 construct containers with two iterators and
-an allocator and require those overloads.
+Patch 0015 fixes forwarding in the packed-vector emplacement functions.
+The single-pass range constructor calls emplace_back directly. Without
+this fix, insert_range rejects valid input with an rvalue-only
+conversion to bool, including the test shipped with the range code.
+
+Patch 0022 completes the older allocator overloads from LWG 2713.
+The unordered map and multimap deduction tests in L2 patch 0009
+construct containers with two iterators and an allocator and require
+those overloads.
 
 Compatibility
 
@@ -25,9 +30,9 @@ an allocator for the previous pair type may fail. A mapped reference
 now deduces a value, so writes may cease to alias the input. Specify
 the intended container type where that matters.
 
-Use the optional series for rvalue-only bit emplacement
-and other independent maintenance fixes. The existing experimental socket
-acceptor close(error_code&) issue remains outside this series.
+The optional series contains independent maintenance fixes.
+The existing experimental socket acceptor close(error_code&) issue
+remains outside this series.
 
 Patches
 
@@ -45,14 +50,15 @@ Patches
 0012 libstdc++: Include missing algorithm header in priority_queue tests.
 0013 libstdc++: Fix overflow in std::vector<bool> constructors (CVE-2026-114691)
 0014 libstdc++: Cast difference_type for insert_range unordered non-unique containers [PR119358]
-0015 libstdc++: Fix return value of vector::insert_range
-0016 libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]
-0017 libstdc++: Fix std::vector::append_range for overlapping ranges
-0018 libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
-0019 libstdc++: Add missing constraints to vector and deque deduction guides
-0020 libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
-0021 libstdc++: Implement missing allocator-aware constructors for unordered containers.
-0022 libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+0015 libstdc++: Fix std::vector<bool>::emplace to forward parameter
+0016 libstdc++: Fix return value of vector::insert_range
+0017 libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]
+0018 libstdc++: Fix std::vector::append_range for overlapping ranges
+0019 libstdc++: Fix std::unordered_set::emplace optimization [PR117686]
+0020 libstdc++: Add missing constraints to vector and deque deduction guides
+0021 libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]
+0022 libstdc++: Implement missing allocator-aware constructors for unordered containers.
+0023 libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
 
 Remaining verification
 

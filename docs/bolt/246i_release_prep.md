@@ -2,7 +2,9 @@
 
 ## 结论
 
-主系列 22 个补丁，另有 7 个可选补丁，L2 共 77 个。两种叠加顺序的 git am 均通过。L1F3 真实构建的动态库导出、版本节点及 ABI 检查均与 R 一致。E3 仍为 UNVERIFIED。
+建议以 **L1 v3 的 23 个补丁**作为范围回移的修复集。21 个归 A，另有 2 个 B 类是必需依赖。L1-opt 的 6 个补丁包括 4 个既有缺陷修复和 2 个优化。L2 的 77 个补丁可以单独接在 L1 v3 之后，也可以接在可选层之后。两条路径均已用导出邮件从 S0 无冲突应用。
+
+L1F3 实际构建的 libstdc++.so 与 246h 的 R 导出、版本节点和 ABI 检查结果一致。修订后的 E3 为 UNVERIFIED。
 
 **llvm 样本。** L1F3 相对 S0 的可比机器码完全相同。直接比较有 0 个函数，变化分支权重 0，占可比权重 0.000000%、全 D 权重 0.000000%。PGO 失配唯一名从 70 变为 70。在 L1F3 上加入 L1-opt，直接比较有 304 个函数，变化分支权重 3,732,127,354，占可比权重 6.359999%、全 D 权重 4.067103%，失配名净变化 +1。以 S0 为固定基线，变化函数净增量为 +304，变化权重净增量为 +3,732,127,354。两种增量分别衡量两树之间的差异和相对同一基线的净变化。
 
@@ -10,7 +12,7 @@
 
 R 为 GCC 14.2 的 49c5060508c，S0 为 0d24f8c06f5。A 类修复回移实现或随附测试，B 类在 R 已有，C 类只涉及性能或清理。按问题来源分类，落在哪个系列另列。混合改动保留完整上游修复，例如 v2 0013 同时覆盖旧构造函数与 L1 的 from_range。特性宏和诊断状态回退按可观察的构建问题归 A。v2 0024 即使恢复了回移前的性能，也按纯优化归 C。
 
-两个 B 类依赖留在主线。试排时移除 0003，L2 0043 的 _M_emplace_aux 上下文无法应用。S0 的单遍 insert_range 也已使用这个名字。另一项在应用时没有冲突，但 L2 0009 的 unordered_map 与 unordered_multimap 推导测试实际需要 0023。用同一份 L2 测试源码对照初排的精简和完整头，C++17、20、23 共 6 项从 FAIL 转为 PASS。无序容器构造重载由 0023 提供，见 g3-dependency.tsv。因此把它从初排可选组调回主线，再从 S0 重新导出、应用并重放。其余 B、C 均在 L1-opt。
+两个 B 类依赖留在主线。试排时移除 0003，L2 0043 的 _M_emplace_aux 上下文无法应用。S0 的单遍 insert_range 也已使用这个名字。另一项在应用时没有冲突，但 L2 0009 的 unordered_map 与 unordered_multimap 推导测试实际需要 0023。用同一份 L2 测试源码对照初排的精简和完整头，C++17、20、23 共 6 项从 FAIL 转为 PASS。无序容器构造重载由 0023 提供，见 g3-dependency.tsv。因此把它从初排可选组调回主线，再从 S0 重新导出、应用并重放。另一次用例复核暴露了 v2 0015 的范围依赖。它也修复旧 emplace，但 L1 带入的单遍输入构造直接使用该路径，G12b 是随回移交付的用例。按新接口的正确性归 A，详见 g3-forwarding.tsv。调整后重新导出、应用，重跑受影响的 profile 和真实构建。其余 B、C 均在 L1-opt。
 
 | v2 | 类 | v3 | 依据 |
 | --- | --- | --- | --- |
@@ -28,21 +30,21 @@ R 为 GCC 14.2 的 49c5060508c，S0 为 0d24f8c06f5。A 类修复回移实现或
 | 0012 | A | l1 0012 | 9f9e549aa 随 range 接口带入的 priority_queue 测试漏含 algorithm，R 无对应测试。 |
 | 0013 | A | l1 0013 | R 的旧长度构造也受影响，a9e35e4a3 新增的 vector<bool>(from_range) 同样绕过检查。上游统一修正两个入口，保留完整提交。 |
 | 0014 | A | l1 0014 | 3714bd73e 和 68b43d9b5 新增多键 insert_range 的距离不能隐式转成 rehash 参数，R 无该入口。 |
-| 0015 | B | l1-opt 0001 | R 的 stl_bvector.h 已将 emplace 和 emplace_back 的具名参数当左值。与新增范围插入返回值无关。 |
-| 0016 | A | l1 0015 | a9e35e4a3 引入的 vector::insert_range 返回推进后的迭代器，R 无该接口。 |
-| 0017 | A | l1 0016 | L1 新增 vector 范围插入在长度为零时自移动，R 没有该范围接口。 |
-| 0018 | A | l1 0017 | L1 新增 append_range 扩容使重叠来源失效，R 没有该接口。调试迭代器失效检测随主修复调整。 |
-| 0019 | A | l1 0018 | e271088cb 引入 __is_key_type<pair<_Args...>> 快路径，R 无此优化。set 的 pair 键被误判。 |
-| 0020 | A | l1 0019 | a9e35e4a3 与 6a021d117 新增范围推导指引漏约束分配器，R 无对应指引。 |
-| 0021 | B | l1-opt 0002 | R 的 deque::_M_range_insert_aux 已将零距离迭代器对交给中间插入。S0 的 insert_range 前向分支明确判断 __n != 0，单遍分支只循环非空输入。 |
-| 0022 | A | l1 0020 | cddd91bb3 引入的 _UninitDestroyGuard 在 C++17 不能销毁数组，R 没有该守卫。 |
-| 0023 | B | l1 0021 | R 缺迭代器对或初始化列表加分配器的构造。c8bebd614 只增 from_range 重载，本补丁完成 LWG2713 的另一部分，没有修改回移的重载。L2 0009 的两份 deduction.cc 直接构造 (first,last,alloc)，因此保留在 L1。 |
-| 0024 | C | l1-opt 0003 | fba5a5e88 重构后恢复 deque 分段复制快路径并清理未用变量，改善性能，无正确性修复。 |
-| 0025 | B | l1-opt 0004 | R 的 forward_list::assign 已用右值目标判断可赋值性，旧代码也会误选已删除的左值赋值操作。 |
-| 0026 | B | l1-opt 0005 | R 两种哈希缓存策略的默认局部迭代器已漏初始化桶成员，复制奇异迭代器会读取未初始化值。 |
-| 0027 | B | l1-opt 0006 | R 的表相等比较已经跨表使用缓存 hash code，带不同种子的哈希器可得错误结果。 |
-| 0028 | A | l1 0022 | fba5a5e88 的原始内存算法增加触发 -Wclass-memaccess 的内建调用。局部屏蔽该回移引入的误诊，避免 -Werror 构建回退。 |
-| 0029 | C | l1-opt 0007 | R 的 basic_string::_M_set_length 也先写长度。交换长度与结尾字符的写入顺序只影响优化和机器码。 |
+| 0015 | A | l1 0015 | R 已有 emplace 转发缺陷，但 a9e35e4a3 的新单遍 insert_range 经 vector(from_range) 直接调用 emplace_back(*__first)。缺少此修复时 L1 和 L2 的随附测试 G12b 都失败，因此是 L1 范围实现的必要修复。 |
+| 0016 | A | l1 0016 | a9e35e4a3 引入的 vector::insert_range 返回推进后的迭代器，R 无该接口。 |
+| 0017 | A | l1 0017 | L1 新增 vector 范围插入在长度为零时自移动，R 没有该范围接口。 |
+| 0018 | A | l1 0018 | L1 新增 append_range 扩容使重叠来源失效，R 没有该接口。调试迭代器失效检测随主修复调整。 |
+| 0019 | A | l1 0019 | e271088cb 引入 __is_key_type<pair<_Args...>> 快路径，R 无此优化。set 的 pair 键被误判。 |
+| 0020 | A | l1 0020 | a9e35e4a3 与 6a021d117 新增范围推导指引漏约束分配器，R 无对应指引。 |
+| 0021 | B | l1-opt 0001 | R 的 deque::_M_range_insert_aux 已将零距离迭代器对交给中间插入。S0 的 insert_range 前向分支明确判断 __n != 0，单遍分支只循环非空输入。 |
+| 0022 | A | l1 0021 | cddd91bb3 引入的 _UninitDestroyGuard 在 C++17 不能销毁数组，R 没有该守卫。 |
+| 0023 | B | l1 0022 | R 缺迭代器对或初始化列表加分配器的构造。c8bebd614 只增 from_range 重载，本补丁完成 LWG2713 的另一部分，没有修改回移的重载。L2 0009 的两份 deduction.cc 直接构造 (first,last,alloc)，因此保留在 L1。 |
+| 0024 | C | l1-opt 0002 | fba5a5e88 重构后恢复 deque 分段复制快路径并清理未用变量，改善性能，无正确性修复。 |
+| 0025 | B | l1-opt 0003 | R 的 forward_list::assign 已用右值目标判断可赋值性，旧代码也会误选已删除的左值赋值操作。 |
+| 0026 | B | l1-opt 0004 | R 两种哈希缓存策略的默认局部迭代器已漏初始化桶成员，复制奇异迭代器会读取未初始化值。 |
+| 0027 | B | l1-opt 0005 | R 的表相等比较已经跨表使用缓存 hash code，带不同种子的哈希器可得错误结果。 |
+| 0028 | A | l1 0023 | fba5a5e88 的原始内存算法增加触发 -Wclass-memaccess 的内建调用。局部屏蔽该回移引入的误诊，避免 -Werror 构建回退。 |
+| 0029 | C | l1-opt 0006 | R 的 basic_string::_M_set_length 也先写长度。交换长度与结尾字符的写入顺序只影响优化和机器码。 |
 
 ## 应用与邮件核对
 
@@ -50,9 +52,9 @@ R 为 GCC 14.2 的 49c5060508c，S0 为 0d24f8c06f5。A 类修复回移实现或
 
 | 树 | 顺序 | 累计提交 | Git tree | 结果 |
 | --- | --- | --- | --- | --- |
-| L1F3 | l1 | 22 | `0e1737a5779d72733f12be37fb26abc181b14301` | PASS |
+| L1F3 | l1 | 23 | `63c3ac9a7c840f9a358baac5ed2d50af0b4daf9e` | PASS |
 | L1F3opt | l1 → l1-opt | 29 | `11a3fa5939acb891696744880923fc191f8bacca` | PASS |
-| L2F3 | l1 → l2 | 99 | `03fc6179c2c1899e881c6a7a2ea8a2ae9c82181e` | PASS |
+| L2F3 | l1 → l2 | 100 | `813e87d7c5505ea8641271033238a56df38afd61` | PASS |
 | L2F3opt | l1 → l1-opt → l2 | 106 | `47786af39e9a2308ec3152be258df387d35a1268` | PASS |
 
 补丁与英文说明位于 tools/bolt/results/task246/g3-patches/{l1,l1-opt,l2}/。每层按编号应用 *.patch，0000-cover-letter.txt 单独阅读。标题及来源见 g3-titles.tsv，邮件 SHA-256 与正文审计见 g3-audit.tsv。
@@ -77,7 +79,7 @@ R 为 GCC 14.2 的 49c5060508c，S0 为 0d24f8c06f5。A 类修复回移实现或
 | S0 | S0F | 22,013 | 0 | 0 | 58,681,259,965 | 0 | 0.000000% | 0.000000% | 70 |
 | L1F3 | L1F3opt | 22,013 | 304 | 0 | 58,681,259,965 | 3,732,127,354 | 6.359999% | 4.067103% | 71 |
 
-对照组 S0F 相对 S0 变化 0 个函数，变化分支权重 0，占可比权重 0.000000%、全 D 权重 0.000000%。以 R 为基线，L1F3 与 S0 的变化函数数之差为 +0，变化分支权重之差为 +0。以上统计反映抽样目标文件的变化。链接、最终地址布局及 BOLT stale 比例仍为 UNVERIFIED。L1-opt 含 v2 0029，交换 std::string 长度和终止符的写入顺序会改变内联机器码。七个补丁一起测量，不能把整组差异全部归因于 0029。对使用 BOLT profile 的 llvm，启用前应复核最终二进制的 profile 匹配情况。
+对照组 S0F 相对 S0 变化 0 个函数，变化分支权重 0，占可比权重 0.000000%、全 D 权重 0.000000%。以 R 为基线，L1F3 与 S0 的变化函数数之差为 +0，变化分支权重之差为 +0。以上统计反映抽样目标文件的变化。链接、最终地址布局及 BOLT stale 比例仍为 UNVERIFIED。L1-opt 含 v2 0029，交换 std::string 长度和终止符的写入顺序会改变内联机器码。六个补丁一起测量，不能把整组差异全部归因于 0029。对使用 BOLT profile 的 llvm，启用前应复核最终二进制的 profile 匹配情况。
 
 ## 真实构建与 ABI
 
@@ -112,21 +114,21 @@ readelf 读取已定义且可见的动态符号。裸名、含 @ 或 @@ 的条�
 | 0012 | `libstdc++: Include the algorithm declarations in the priority queue test` | l1 0012 | `libstdc++: Include missing algorithm header in priority_queue tests.` |
 | 0013 | `libstdc++: Check vector<bool> lengths before rounding to words` | l1 0013 | `libstdc++: Fix overflow in std::vector<bool> constructors (CVE-2026-114691)` |
 | 0014 | `libstdc++: Convert range distances for multi-key rehash [PR119358]` | l1 0014 | `libstdc++: Cast difference_type for insert_range unordered non-unique containers [PR119358]` |
-| 0015 | `libstdc++: Forward bit-vector emplacement arguments` | l1-opt 0001 | `libstdc++: Fix std::vector<bool>::emplace to forward parameter` |
-| 0016 | `libstdc++: Return the first inserted vector element` | l1 0015 | `libstdc++: Fix return value of vector::insert_range` |
-| 0017 | `libstdc++: Skip empty vector insertions [PR121313]` | l1 0016 | `libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]` |
-| 0018 | `libstdc++: Keep overlapping append sources valid until copied` | l1 0017 | `libstdc++: Fix std::vector::append_range for overlapping ranges` |
-| 0019 | `libstdc++: Restrict the pair optimization to map keys [PR117686]` | l1 0018 | `libstdc++: Fix std::unordered_set::emplace optimization [PR117686]` |
-| 0020 | `libstdc++: Constrain range deduction for vector and deque` | l1 0019 | `libstdc++: Add missing constraints to vector and deque deduction guides` |
-| 0021 | `libstdc++: Skip empty deque range insertion [PR118035]` | l1-opt 0002 | `libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]` |
-| 0022 | `libstdc++: Destroy uninitialized arrays correctly in C++17 [PR120397]` | l1 0020 | `libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]` |
-| 0023 | `libstdc++: Complete allocator-aware unordered constructors` | l1 0021 | `libstdc++: Implement missing allocator-aware constructors for unordered containers.` |
-| 0024 | `libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]` | l1-opt 0003 | `libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]` |
-| 0025 | `libstdc++: Fix std::forward_list::assign assignable check [PR122661]` | l1-opt 0004 | `libstdc++: Fix std::forward_list::assign assignable check [PR122661]` |
-| 0026 | `libstdc++: Initialize all members of hashtable local iterators` | l1-opt 0005 | `libstdc++: Initialize all members of hashtable local iterators` |
-| 0027 | `libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor` | l1-opt 0006 | `libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor` |
-| 0028 | `libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h` | l1 0022 | `libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h` |
-| 0029 | `libstdc++: store the length after the store of the null character` | l1-opt 0007 | `libstdc++: store the length after the store of the null character` |
+| 0015 | `libstdc++: Forward bit-vector emplacement arguments` | l1 0015 | `libstdc++: Fix std::vector<bool>::emplace to forward parameter` |
+| 0016 | `libstdc++: Return the first inserted vector element` | l1 0016 | `libstdc++: Fix return value of vector::insert_range` |
+| 0017 | `libstdc++: Skip empty vector insertions [PR121313]` | l1 0017 | `libstdc++: Fix-self element self-assigments when inserting an empty range [PR121313]` |
+| 0018 | `libstdc++: Keep overlapping append sources valid until copied` | l1 0018 | `libstdc++: Fix std::vector::append_range for overlapping ranges` |
+| 0019 | `libstdc++: Restrict the pair optimization to map keys [PR117686]` | l1 0019 | `libstdc++: Fix std::unordered_set::emplace optimization [PR117686]` |
+| 0020 | `libstdc++: Constrain range deduction for vector and deque` | l1 0020 | `libstdc++: Add missing constraints to vector and deque deduction guides` |
+| 0021 | `libstdc++: Skip empty deque range insertion [PR118035]` | l1-opt 0001 | `libstdc++: Fix std::deque::insert(pos, first, last) undefined behaviour [PR118035]` |
+| 0022 | `libstdc++: Destroy uninitialized arrays correctly in C++17 [PR120397]` | l1 0021 | `libstdc++: Fix std::uninitialized_value_construct for arrays [PR120397]` |
+| 0023 | `libstdc++: Complete allocator-aware unordered constructors` | l1 0022 | `libstdc++: Implement missing allocator-aware constructors for unordered containers.` |
+| 0024 | `libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]` | l1-opt 0002 | `libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]` |
+| 0025 | `libstdc++: Fix std::forward_list::assign assignable check [PR122661]` | l1-opt 0003 | `libstdc++: Fix std::forward_list::assign assignable check [PR122661]` |
+| 0026 | `libstdc++: Initialize all members of hashtable local iterators` | l1-opt 0004 | `libstdc++: Initialize all members of hashtable local iterators` |
+| 0027 | `libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor` | l1-opt 0005 | `libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor` |
+| 0028 | `libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h` | l1 0023 | `libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h` |
+| 0029 | `libstdc++: store the length after the store of the null character` | l1-opt 0006 | `libstdc++: store the length after the store of the null character` |
 
 ### L2
 

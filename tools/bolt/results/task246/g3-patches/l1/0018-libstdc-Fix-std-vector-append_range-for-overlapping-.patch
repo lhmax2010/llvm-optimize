@@ -1,7 +1,7 @@
-From 8c4f091b517d72c7d013977424c87cd306f865c5 Mon Sep 17 00:00:00 2001
+From f229c19008a1c613917c0e28957015b092873de1 Mon Sep 17 00:00:00 2001
 From: Jonathan Wakely <jwakely@redhat.com>
 Date: Fri, 21 Mar 2025 23:21:42 +0000
-Subject: [PATCH v3 17/22] libstdc++: Fix std::vector::append_range for
+Subject: [PATCH v3 18/23] libstdc++: Fix std::vector::append_range for
  overlapping ranges
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -32,7 +32,7 @@ d4f7d18b3ed83a8265be913bb230f6efa395e527 libstdc++: Fix std::vector::append_rang
 2848b8dabcaca05563b92528206345f8f845daff libstdc++: Adjust how __gnu_debug::vector detects invalidation
 
 diff --git a/libstdc++-v3/include/bits/stl_bvector.h b/libstdc++-v3/include/bits/stl_bvector.h
-index 5ecb69c05..93ee0a5fd 100644
+index 54dc8ce42..0a5ab0784 100644
 --- a/libstdc++-v3/include/bits/stl_bvector.h
 +++ b/libstdc++-v3/include/bits/stl_bvector.h
 @@ -1026,8 +1026,25 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
