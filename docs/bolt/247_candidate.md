@@ -73,3 +73,9 @@ L6 在本机按 D 工程做了完整的插桩、合并、PGO 构建、BOLT 插�
 ## 资源和复核
 
 见 [admissions.jsonl](../../tools/bolt/results/task247/admissions.jsonl) 和 [runs.jsonl](../../tools/bolt/results/task247/runs.jsonl)。构建、BOLT 和计时均先确认 246l 为 done 且一分钟负载低于 2。语料准备单独记录。依据 task240/resources.jsonl 的实测峰值留出 15% 和额外 4 GiB，单元限制 20 GiB 以内，禁止使用交换空间。G1 和 G4 采用 -j6，链接并发为 1。原始数据目录和运行脚本见 [runner](../../tools/bolt/results/task247/runner/README.md)。
+
+## 245 诊断队列
+
+原 `llvm-opt-task245-run-diag-ablation-tizen177-1798544183` 已标为 **INTERRUPTED**。在上一轮启动期间，用户管理器于 12 月 29 日 03:36:28 启动单元，03:37:42 在停止 default.target 的同时停止该单元。旧日志仅有校准成功，缺少轮次和 summary。当前 systemctl 查不到该临时单元。依据为 [status 与 journal](../../tools/bolt/results/task247/logs/readunit.log)、[旧日志](../../tools/bolt/results/task247/logs/diag245.log) 和 [原记录](../../tools/bolt/results/task245/state.json)。
+
+以原参数 `timing.py --defer-on-noise 243 tizen177 L3 A D` 重跑，[严格准入](../../tools/bolt/results/task247/logs/diag-original.log)因 governor 返回 75。另用与本轮 E/L6 相同的电源策略完成独立诊断。CPU 1–7，预热后 10 轮，A/L3 为 0.99945，D/L3 为 0.99868，D/A 为 1.00007，三个 95% 区间都包含 1。详见[诊断汇总](../../tools/bolt/results/task247/task243/epp-diagnostic/tizen177-L3-A-D/summary.json)。不把诊断结果记作旧单元成功。
