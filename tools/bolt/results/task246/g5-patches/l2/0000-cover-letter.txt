@@ -1,0 +1,107 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v5 00/77] libstdc++: Flat containers, mdspan and ranges algorithms
+
+Apply on L1 v5, with or without the optional maintenance series.
+The first 54 patches integrate the C++23 features and prerequisites.
+Patches 0004 and 0009 use the deduction changes in L1 patch 0004.
+Patch 0009 retains only the flat tests. The four non-flat deduction
+tests now ship in L1 patch 0004.
+Patch 0043 uses the deque helper introduced by L1 patch 0003.
+The remaining changes cover buffer allocation, proxy moves, sentinels,
+index conversions, exception guarantees and flat container fixes.
+The GNU temporary_buffer size query remains available.
+
+Known limitations
+
+Direct testing against the upstream releases/gcc-16 branch still has
+38 failures. They have not been individually attributed. The flat
+container feature-test macros report 202511L after P3567R2. Tests
+requiring 202207L exactly will reject those values. C++26 constexpr
+flat containers, padded layouts, submdspan and mdspan::at are outside
+this series. Some tests require newer support headers. Direct runs
+do not verify the complete DejaGnu diagnostic expectations.
+
+The L1 iterator deduction changes also apply here. Patch 0015 of L1
+provides the packed-vector forwarding needed by single-pass ranges.
+The pre-existing experimental socket acceptor close(error_code&)
+issue remains open.
+
+Patches
+
+0001 libstdc++: Implement C++23 <flat_map> (P0429R9)
+0002 libstdc++: Implement C++23 <flat_set> (P1222R4)
+0003 libstdc++: Fix flat_foo::insert_range for non-common ranges [PR118156]
+0004 libstdc++: Support maps deduction from_range of tuples.
+0005 libstdc++: Fix handling of common cpp20-only ranges for flat sets [PR119415]
+0006 libstdc++: Check presence of iterator_category for flat_sets insert_range [PR119415]
+0007 libstdc++: Avoid redundant value_type object in flat_set::emplace [PR119620]
+0008 libstdc++: Increase timeouts for format and flat_maps tests
+0009 libstdc++: Strip reference and cv-qual in range deduction guides for maps.
+0010 libstdc++: Fix availability of std::erase_if(std::flat_foo) [PR119427]
+0011 libstdc++: Fix tuple/pair confusion with std::erase_if(flat_map) [PR120465]
+0012 libstdc++: Compare keys and values separately in flat_map::operator==
+0013 libstdc++: Fix flat_map::operator[] for const lvalue keys [PR120432]
+0014 libstdc++: Inconsistent const in flat_map's value_type [PR122921]
+0015 libstdc++: Fix incorrect move in flat_map::_M_try_emplace [PR125374]
+0016 libstdc++: Fix suboptimal complexity of flat_map::_M_insert
+0017 libstdc++: Optimize flat_map range insertion for pair-like elements
+0018 libstdc++: Add header mdspan to the build-system.
+0019 libstdc++: Implement std::extents [PR107761].
+0020 libstdc++: Add tests for std::extents.
+0021 libstdc++: Fix class mandate for extents.
+0022 libstdc++: Fix bug in default ctor of extents.
+0023 libstdc++: Improve naming, whitespace and silence warnings for extents.
+0024 libstdc++: Implement layout_left from mdspan.
+0025 libstdc++: Add tests for layout_left.
+0026 libstdc++: Implement layout_right from mdspan.
+0027 libstdc++: Add tests for layout_right.
+0028 libstdc++: Implement layout_stride from mdspan.
+0029 libstdc++: Add tests for layout_stride.
+0030 libstdc++: Make layout_left(layout_stride) noexcept.
+0031 libstdc++: Uglify __mapping_alike template parameter and fix test and typo in comment.
+0032 libstdc++: Implement default_accessor from mdspan.
+0033 libstdc++: Use template keyword in __mapping_of alias template
+0034 libstdc++: Check prerequisites of layout_*::operator().
+0035 libstdc++: Check prerequisite of extents::extents.
+0036 libstdc++: Restructure mdspan tests to reuse IntLike.
+0037 libstdc++: Implement __mdspan::__size.
+0038 libstdc++: Implement mdspan and tests [PR107761].
+0039 libstdc++: Set feature test macro for complete C++23 mdspan [PR107761].
+0040 libstdc++: Validate user-provided stride values for layout_stride.
+0041 libstdc++: Assert that produced layout_stride::mapping is unique.
+0042 libstdc++: Correct implementation of uniqueness check for layout_stride::mapping.
+0043 libstdc++: fix element construction in std::deque::emplace [PR118087]
+0044 libstdc++: Directly implement ranges::heap algos [PR100795]
+0045 libstdc++: Make __max_size_type and __max_diff_type structural
+0046 libstdc++: Directly implement ranges::sort [PR100795]
+0047 libstdc++: Directly implement ranges::inplace_merge [PR100795]
+0048 libstdc++: Directly implement ranges::stable_sort [PR100795]
+0049 libstdc++: Directly implement ranges::stable_partition [PR100795]
+0050 libstdc++: Directly implement ranges::nth_element [PR100795]
+0051 libstdc++: Directly implement ranges::sample [PR100795]
+0052 libstdc++: Directly implement ranges::shuffle [PR100795]
+0053 libstdc++: do not use an unreserved name in _Temporary_buffer [PR119496]
+0054 libstdc++: Simplify nullary _Flat_set_impl::_M_try_emplace overload
+0055 libstdc++: Retain the GNU temporary_buffer size query
+0056 libstdc++: Fix algorithms to use iterators' difference_type for arithmetic [PR121890]
+0057 libstdc++: Fix ranges::stable_sort handling of null buffer [PR123180]
+0058 libstdc++: Fix ranges::shuffle for non-sized range [PR121917]
+0059 libstdc++: Do not assume URBG::result_type exists [PR121919]
+0060 libstdc++: Fix ranges::move and ranges::move_backward to use iter_move [PR105609]
+0061 libstdc++: Seed temporary storage from move-only proxy ranges
+0062 libstdc++: Use ranges::iter_move in ranges::remove_if [PR120789]
+0063 libstdc++: ranges::rotate should use ranges::iter_move [PR121913]
+0064 libstdc++: Fix constraint for custom integer types in mdspan [PR121061]
+0065 libstdc++: Allow character stride types in layout_stride
+0066 libstdc++: Strengthen exception guarantee for mdspan methods.
+0067 libstdc++: Accept data_handle_type by value in mdspan deduction guide.
+0068 libstdc++: Convertibility of rank == 0 layouts, LWG4272.
+0069 libstdc++: Implement P3567R2 flat_meow fixes
+0070 libstdc++: fix a dangling reference crash in ranges::is_permutation [PR118160]
+0071 libstdc++: Fix concept checks for std::unique_copy [PR120384]
+0072 libstdc++: Implement LWG 2439 for std::unique_copy [PR120386]
+0073 libstdc++/ranges: Fix more wrong value type init from reference type [PR111861]
+0074 libstdc++: Don't dereference past-the-end iterator with overloaded operator&& [PR125981]
+0075 libstdc++: Better CTAD for span and mdspan [PR120914].
+0076 libstdc++: Add more template keywords to <mdspan> for Clang
+0077 libstdc++: Silence warning in mdspan.

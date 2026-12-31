@@ -1,0 +1,36 @@
+set -eu
+source scripts/m-env
+P=$O/g5-patches
+test "$(git -C data/gcc rev-parse S0)" = 0d24f8c06f5fdd7a6b87b832dc3afacf07328fb4
+fresh(){
+ w=$D/$1
+ git -C data/gcc worktree add --no-checkout -q --detach "$w" "$2"
+ info=$(git -C "$w" rev-parse --git-dir)/info
+ mkdir -p "$info"
+ printf '/*\n!/*/\n/libstdc++-v3/\n' >"$info/sparse-checkout"
+ git -C "$w" -c core.sparseCheckout=true -c core.sparseCheckoutCone=true -c index.sparse=true read-tree -mu HEAD
+}
+layer(){
+ echo "am $w $1 $(date -Is)"
+ git -C "$w" -c core.sparseCheckout=true -c core.sparseCheckoutCone=true -c index.sparse=true -c am.threeWay=false -c gc.auto=0 am --whitespace=nowarn "$P/$1/"*.patch
+ git -C "$w" update-ref refs/verify/g5-$2 HEAD
+ if [ -n "$3" ];then test "$(git -C "$w" rev-parse HEAD^{tree})" = "$(git -C data/gcc rev-parse "$3^{tree}")";fi
+}
+for t in L2F5opt L2F5;do
+ fresh "$t" S0
+ layer l1 l1 refs/g5/l1
+ if [ "$t" = L2F5opt ];then
+  if git -C "$w" rev-parse --verify --quiet refs/verify/g5-first;then git -C "$w" diff --exit-code refs/verify/g5-first HEAD -- libstdc++-v3/include;fi
+  git -C "$w" update-ref refs/verify/g5-first HEAD
+  touch "$D/final-first"
+ fi
+ if [ "$t" = L2F5opt ];then
+  layer l1-opt opt refs/g5/l1-opt
+  layer l2 l2opt ''
+ else
+  layer l2 l2 refs/g5/l2
+ fi
+done
+for pair in L1F5:l1 L1F5opt:opt;do fresh "${pair%:*}" "refs/verify/g5-${pair#*:}";done
+python3 scripts/m-verify.py
+touch "$D/final-verified"

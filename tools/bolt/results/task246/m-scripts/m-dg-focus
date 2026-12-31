@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+source scripts/m-h-env
+export PATH="$D/dg/usr/bin:$PATH" LD_LIBRARY_PATH="$D/dg/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+export DEJAGNULIBS="$D/dg/usr/share/dejagnu" EXPECT="$D/dg/usr/bin/expect"
+export HOME="$D/dg" TMPDIR="$D/host/tmp"
+cd "$B/L1F5/obj/$T/libstdc++-v3/testsuite"
+export GLIBCXX_TESTSUITE_STDS=23
+rc=0
+runtest --tool libstdc++ 'conformance.exp=*asan-append.cc *zero-fill.cc *range-invalidation.cc *derived-range.cc *rvalue-range.cc *119748.cc *diagnostic-scope-2.cc *range-macros.cc' || rc=$?
+cp libstdc++.sum "$O/m-dejagnu-focus.sum"
+cp libstdc++.log "$L/dejagnu-focus.log"
+exit "$rc"

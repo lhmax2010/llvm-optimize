@@ -1,0 +1,16 @@
+set -eu
+source scripts/m-env
+if [ "$1" = exports ];then rc=0; scripts/g2-nice python3 scripts/m-intermediate.py >"$L/intermediate.log" 2>&1 || rc=$?; echo "intermediate $rc" >>"$D/status";fi
+until test -f data/m/final-verified; do sleep 10;done
+if [[ "$1" = "cases before "* ]] && ! test -e "$D/retried";then scripts/g2-nice bash scripts/m-fresh-focus >"$L/retry.log" 2>&1 && touch "$D/retried";fi
+for step in "$@";do
+ set -- $step
+ export RUNID=$(echo "$step"|tr ' /' '__')
+ file=$L/$RUNID.log
+ name=$1;shift
+ rc=0
+ scripts/g2-nice python3 scripts/m-$name.py "$@" >"$file" 2>&1 || rc=$?
+ echo "$RUNID $rc" >>$D/status
+ echo "$rc"
+ if [ "$name" = apply ] && [ "$rc" != 0 ];then exit "$rc";fi
+done

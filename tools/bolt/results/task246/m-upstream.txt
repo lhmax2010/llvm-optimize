@@ -1,0 +1,159 @@
+39b57fab59d3e1803a6fb136bd93888a7ca06fca	refs/heads/master
+3c465e4e45485ba5a1d42210bdc6f7926fa7b7eb	refs/heads/releases/gcc-15
+c918cc469e1695c74286ed4eddae2a8362e1e242	refs/heads/releases/gcc-16
+https://raw.githubusercontent.com/gcc-mirror/gcc/<commit>/libstdc++-v3/include/{debug/vector,bits/deque.tcc}
+5e52d80a5a8d0e9d72120314809d6262e1da63af5811903e772dac0d67451768  gcc-15/deque.tcc
+2d968a5b54215eb30d92243490bc4e1e14ed1f483b97861cf0307054e8b7bb00  gcc-15/vector
+90b7af3b0fde4177bc80ea4b1da6e9f54b30e290decf08d3d802dadbfd44726a  gcc-16/deque.tcc
+d809dbe269fe7b2c10b286f0c3abc116b8329be0e22c6d2c0f426deb213ad385  gcc-16/vector
+0eb5eb73b68951d7000ddcc4651dc646117fae66ee1c979d3f090593211f30a1  master/deque.tcc
+4e6b92da7370592ee3c547330497069b1abea8e7a0921c25ab6437d45e002b05  master/vector
+debug/vector gcc-15
+	insert_range(const_iterator __pos, _Rg&& __rg)
+	{
+	  auto __old_capacity = _Base::capacity();
+	  auto __res = _Base::insert_range(__pos.base(), __rg);
+	  if (!std::__is_constant_evaluated())
+	    {
+	      if (_Base::capacity() != __old_capacity)
+		this->_M_invalidate_all();
+	      this->_M_update_guaranteed_capacity();
+	    }
+	  return iterator(__res, this);
+	}
+
+      template<__detail::__container_compatible_range<_Tp> _Rg>
+	constexpr void
+	append_range(_Rg&& __rg)
+909:	append_range(_Rg&& __rg)
+910-	{
+911-	  auto __old_capacity = _Base::capacity();
+912-	  _Base::append_range(__rg);
+913-	  if (!std::__is_constant_evaluated())
+914-	    {
+915-	      if (_Base::capacity() != __old_capacity)
+916-		this->_M_invalidate_all();
+917-	      this->_M_update_guaranteed_capacity();
+918-	    }
+919-	}
+920-#endif
+debug/vector gcc-16
+	insert_range(const_iterator __pos, _Rg&& __rg)
+	{
+	  auto __old_capacity = _Base::capacity();
+	  auto __res = _Base::insert_range(__pos.base(), __rg);
+	  if (!std::__is_constant_evaluated())
+	    {
+	      if (_Base::capacity() != __old_capacity)
+		this->_M_invalidate_all();
+	      this->_M_update_guaranteed_capacity();
+	    }
+	  return iterator(__res, this);
+	}
+
+      template<__detail::__container_compatible_range<_Tp> _Rg>
+	constexpr void
+	append_range(_Rg&& __rg)
+909:	append_range(_Rg&& __rg)
+910-	{
+911-	  auto __old_capacity = _Base::capacity();
+912-	  _Base::append_range(__rg);
+913-	  if (!std::__is_constant_evaluated())
+914-	    {
+915-	      if (_Base::capacity() != __old_capacity)
+916-		this->_M_invalidate_all();
+917-	      this->_M_update_guaranteed_capacity();
+918-	    }
+919-	}
+920-#endif
+debug/vector master
+	insert_range(const_iterator __pos, _Rg&& __rg)
+	{
+	  auto __old_capacity = _Base::capacity();
+	  auto __res = _Base::insert_range(__pos.base(), __rg);
+	  if (!std::__is_constant_evaluated())
+	    {
+	      if (_Base::capacity() != __old_capacity)
+		this->_M_invalidate_all();
+	      this->_M_update_guaranteed_capacity();
+	    }
+	  return iterator(__res, this);
+	}
+
+      template<__detail::__container_compatible_range<_Tp> _Rg>
+	constexpr void
+	append_range(_Rg&& __rg)
+909:	append_range(_Rg&& __rg)
+910-	{
+911-	  auto __old_capacity = _Base::capacity();
+912-	  _Base::append_range(__rg);
+913-	  if (!std::__is_constant_evaluated())
+914-	    {
+915-	      if (_Base::capacity() != __old_capacity)
+916-		this->_M_invalidate_all();
+917-	      this->_M_update_guaranteed_capacity();
+918-	    }
+919-	}
+920-#endif
+master bits/deque.tcc
+315:    _M_fill_insert(iterator __pos, size_type __n, const value_type& __x)
+316-    {
+317-      if (__pos._M_cur == this->_M_impl._M_start._M_cur)
+318-	{
+319-	  iterator __new_start = _M_reserve_elements_at_front(__n);
+320-	  __try
+321-	    {
+322-	      std::__uninitialized_fill_a(__new_start, this->_M_impl._M_start,
+323-					  __x, _M_get_Tp_allocator());
+324-	      this->_M_impl._M_start = __new_start;
+325-	    }
+326-	  __catch(...)
+327-	    {
+328-	      _M_destroy_nodes(__new_start._M_node,
+329-			       this->_M_impl._M_start._M_node);
+330-	      __throw_exception_again;
+331-	    }
+332-	}
+333-      else if (__pos._M_cur == this->_M_impl._M_finish._M_cur)
+334-	{
+335-	  iterator __new_finish = _M_reserve_elements_at_back(__n);
+336-	  __try
+337-	    {
+338-	      std::__uninitialized_fill_a(this->_M_impl._M_finish,
+339-					  __new_finish, __x,
+GCC 15 include/std headers, GCC 16 testsuite/23_containers/*/cons/from_range.cc
+vector 82:#define __glibcxx_want_allocator_traits_is_always_equal
+string 60:#define __glibcxx_want_allocator_traits_is_always_equal
+scoped_allocator 48:#define __glibcxx_want_allocator_traits_is_always_equal
+map { return lhs.state == rhs.state; }
+set { return lhs.state == rhs.state; }
+multimap { return lhs.state == rhs.state; }
+multiset { return lhs.state == rhs.state; }
+unordered_map { return lhs.state == rhs.state; }
+unordered_map { return lhs.state == rhs.state; }
+unordered_set { return lhs.state == rhs.state; }
+unordered_set { return lhs.state == rhs.state; }
+unordered_multimap { return lhs.state == rhs.state; }
+unordered_multimap { return lhs.state == rhs.state; }
+unordered_multiset { return lhs.state == rhs.state; }
+unordered_multiset { return lhs.state == rhs.state; }
+GCC 14.2 libstdc++-v3/include/bits/version.def
+81-ftms = {
+82:  name = allocator_traits_is_always_equal;
+83-  values = {
+84-    v = 201411;
+85-    cxxmin = 11;
+86-  };
+87-};
+88-
+Test harness import
+66:load_gcc_lib target-supports.exp
+13163:proc check_effective_target_no_fsanitize_address {} {
+13164-    if ![check_no_compiler_messages fsanitize_address executable {
+13165-	int main (void) { return 0; }
+13166-    } "-fsanitize=address" ] {
+13167-	return 1;
+13168-    }
+13169-
+13170-    return 0;
+13171-}

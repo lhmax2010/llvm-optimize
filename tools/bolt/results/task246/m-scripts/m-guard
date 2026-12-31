@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+source scripts/m-env
+source scripts/m-timing
+if [[ "$*" = 'bash scripts/m-am' ]];then
+ setsid nice -n 19 "$@" &
+else
+ setsid scripts/g2-nice "$@" &
+fi
+pid=$!
+trap 'kill -CONT -- -"$pid" || :; kill -TERM -- -"$pid" || :' TERM INT
+while kill -0 "$pid" 2>/dev/null;do
+ sleep 5
+ if timing_active;then
+  kill -STOP -- -"$pid" || break
+  bash scripts/m-timing
+  kill -CONT -- -"$pid" || break
+ fi
+done
+wait "$pid"

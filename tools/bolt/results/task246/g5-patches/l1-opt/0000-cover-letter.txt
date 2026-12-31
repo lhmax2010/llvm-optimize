@@ -1,0 +1,34 @@
+From: Hao Lin <hao.lin@samsung.com>
+Subject: [PATCH v5 00/05] libstdc++: Optional maintenance on top of the container range fixes
+
+Apply after L1 v5 and before L2 v5 if needed. L2 also applies
+directly to L1 v5. PR118035 is now part of L1. The numbers in
+parentheses below identify the corresponding v3 optional patches.
+
+0001 (0002) restores block transfers for segmented deque iterators and
+removes an unused variable. The generic copy is correct but slower.
+
+0002 (0003) checks assignment to an lvalue in forward_list::assign.
+The existing overload can select a deleted operator independently of
+the new range modifiers.
+
+0003 (0004) initializes bucket state in both kinds of local iterator.
+Copying singular iterators exposed the problem in the original library.
+
+0004 (0005) handles cached hashes correctly when comparing tables
+with distinct stateful hashers. The old equality path was already
+affected and does not depend on range insertion.
+
+0005 (0006, originally 0029) stores the string terminator before the
+length to improve optimization. This changes machine code for inlined
+std::string operations. Packages relying on BOLT profiles, including
+llvm, can lose profile matches. Reassess profile reuse before enabling
+the optimization and regenerate profiles where necessary.
+
+Patches
+
+0001 libstdc++: Optimize __uninitialized_copy_a for std::deque iterators [PR124463]
+0002 libstdc++: Fix std::forward_list::assign assignable check [PR122661]
+0003 libstdc++: Initialize all members of hashtable local iterators
+0004 libstdc++: [_Hashtable] Fix hash code cache usage when stateful hash functor
+0005 libstdc++: store the length after the store of the null character

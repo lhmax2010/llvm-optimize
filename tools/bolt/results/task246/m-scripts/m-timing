@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+base=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+timing_active(){
+ for flag in "$base"/{report,../,../task248/report,../task248,../../llvm-optimize-bolt,../../llvm-optimize-bolt/task248/report,../*/report}/tools/bolt/results/task248/TIMING_ACTIVE;do
+  if test -e "$flag";then echo "$flag";return 0;fi
+ done
+ return 1
+}
+while timing_active;do
+ echo "WAIT $(date --iso-8601=seconds)"
+ sleep 900
+done
+echo "CLEAR $(date --iso-8601=seconds)"

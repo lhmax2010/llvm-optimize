@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+source scripts/m-h-env
+export PATH="$D/dg/usr/bin:$PATH" LD_LIBRARY_PATH="$D/dg/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+export DEJAGNULIBS="$D/dg/usr/share/dejagnu" EXPECT="$D/dg/usr/bin/expect"
+export HOME="$D/dg" TMPDIR="$D/host/tmp"
+mkdir -p "$D/dg/asan"
+for name in libasan_preinit.o libasan.so;do
+ p=$(gcc -print-file-name="$name")
+ test -f "$p"
+ ln -sfn "$p" "$D/dg/asan/$name"
+ sha256sum "$p"
+done
+export LIBRARY_PATH="$D/dg/asan:$LIBRARY_PATH"
+cd "$B/L1F5/obj/$T/libstdc++-v3/testsuite"
+export GLIBCXX_TESTSUITE_STDS=23
+rc=0
+runtest --tool libstdc++ --target_board=unix/-no-pie 'conformance.exp=*asan-append.cc' || rc=$?
+cp libstdc++.sum "$O/m-dejagnu-asan.sum"
+cp libstdc++.log "$L/dejagnu-asan.log"
+grep -E '^Executing on host: .*asan-append.cc .*\-fsanitize=address' libstdc++.log
+grep 'PASS: .*asan-append.cc .*execution test' libstdc++.sum
+exit "$rc"

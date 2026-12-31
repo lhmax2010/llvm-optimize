@@ -1,0 +1,51 @@
+set -euo pipefail
+until test -f data/m/final-first; do sleep 10;done
+source scripts/m-h-env
+tag=$1
+test "$tag" = L1F5
+ref=refs/verify/g5-first
+export H=$B/$tag
+mkdir -p "$H"
+export CCACHE_BASEDIR=$H
+src=$H/src
+obj=$H/obj
+mkdir -p "$src" "$obj"
+note(){ echo "$tag $1 $(date -u +%FT%TZ)" >>"$D/build-status"; }
+trap 'note "exit-$?"' EXIT
+note prepare
+if [ ! -f "$src/.ready" ];then
+ git -C data/gcc archive "$ref" |tar -xf - -C "$src"
+ for name in gmp-6.2.1 mpfr-4.1.0 mpc-1.2.1 isl-0.24;do
+  tar -xf "$src"/packaging/"$name".tar.* -C "$src"
+  ln -sfn "$name" "$src/${name%-*}"
+ done
+ touch "$src/.ready"
+fi
+git -C data/gcc rev-parse "$ref" >"$O/m-h-$tag.revision"
+cd "$obj"
+export CC=gcc CXX=g++
+if [ -x "$U/bin/ccache" ];then export CC="ccache gcc" CXX="ccache g++";fi
+export CFLAGS="-O2 -D__USE_FORTIFY_LEVEL=0 -DSANITIZER_TIZEN=1" CXXFLAGS="-O2 -D__USE_FORTIFY_LEVEL=0 -DSANITIZER_TIZEN=1"
+export XCFLAGS="$CFLAGS" TCFLAGS="$CFLAGS" GCJFLAGS="$CFLAGS"
+if [ ! -f Makefile ];then
+ note configure
+ args=("--prefix=$B/prefix" --infodir=/usr/share/info --mandir=/usr/share/man --libdir=/usr/lib64 --libexecdir=/usr/lib64 --enable-languages=c,c++ --enable-checking=release --disable-libssp --disable-bootstrap --disable-libvtv --enable-plugin --disable-libgcj --with-slibdir=/usr/lib64 --with-system-zlib --with-sysroot=/ --enable-__cxa_atexit --enable-libstdcxx-allocator=new --enable-version-specific-runtime-libs --enable-linker-build-id --without-system-libunwind --enable-threads=posix --disable-multilib --disable-cet --enable-lto --enable-libcc1 --enable-libgfortran --with-tune=generic --disable-libmpx --with-bugurl=http://bugs.tizen.org/ "--with-pkgversion=Tizen GCC 14.2.0 $(cat ../src/gcc/DATESTAMP) 0" --target=$T --host=$T --build=$T)
+ printf '%q ' ../src/configure "${args[@]}" > "$O/m-h-$tag.configure"
+ echo >> "$O/m-h-$tag.configure"
+ ../src/configure "${args[@]}"
+fi
+note make
+make -j4 MAKEINFO=true SHELL="$W/scripts/m-shell" all-gcc all-target-libstdc++-v3
+note built
+lib=$obj/$T/libstdc++-v3
+cp -L "$lib/src/.libs/libstdc++.so" "$H/libstdc++.so"
+cp "$obj/config.log" "$H/config.log"
+cp "$lib/config.log" "$H/libstdc++.config.log"
+set +e
+make -C "$lib/testsuite" -j4 check-abi
+echo $? >"$O/m-h-$tag.check-abi.rc"
+set -e
+note abi
+cd "$W"
+python3 scripts/m-h-check.py "$tag"
+note tested

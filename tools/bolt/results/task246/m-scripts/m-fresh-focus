@@ -1,0 +1,9 @@
+set -eu
+source scripts/m-env
+rc=0; bash scripts/m-dg >"$L/dg.log" 2>&1 || rc=$?; echo "dejagnu $rc" >> "$D/status"
+if [ -f "$O/m-focus.tsv" ] && ! [ -e "$L/focus-draft" ];then
+ mv "$L/focus" "$L/focus-draft"
+ cp "$O/m-focus.tsv" "$L/focus-draft/first.tsv"
+fi
+python3 scripts/m-focus.py
+python3 scripts/m-retry.py

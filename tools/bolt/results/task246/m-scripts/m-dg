@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+source scripts/m-h-env
+export PATH="$D/dg/usr/bin:$PATH" LD_LIBRARY_PATH="$D/dg/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+export DEJAGNULIBS="$D/dg/usr/share/dejagnu" EXPECT="$D/dg/usr/bin/expect"
+export HOME="$D/dg" TMPDIR="$D/host/tmp"
+runtest --version
+lib="$B/L1F5/obj/$T/libstdc++-v3"
+cd "$lib/testsuite"
+make -j1 check-abi
+cp libstdc++.sum "$O/m-dejagnu-abi.sum"
+cp libstdc++.log "$L/dejagnu-abi.log"
+grep -q '^PASS: libstdc++-abi/abi_check' libstdc++.sum
+! grep -E '^(FAIL|UNRESOLVED|ERROR):' libstdc++.sum
+cd "$B/L1F5/work"
+"$lib/scripts/extract_symvers" "$B/R/libstdc++.so" reference.txt
+export LD_LIBRARY_PATH="$lib/src/.libs:$B/L1F5/obj/$T/libgcc:$LD_LIBRARY_PATH"
+baseline="$B/L1F5/src/libstdc++-v3/config/abi/post/x86_64-linux-gnu/baseline_symbols.txt"
+for pair in R:reference L1F5:current;do
+ ./abi_check --check-verbose "${pair#*:}.txt" "$baseline" > "$L/dg-${pair%:*}.log" 2>&1
+ grep '^# of ' "$L/dg-${pair%:*}.log" > "$O/m-dg-${pair%:*}.txt"
+done
+diff -u "$O/m-dg-R.txt" "$O/m-dg-L1F5.txt"
+diff -u <(sort reference.txt) <(sort current.txt)
+echo PASS
