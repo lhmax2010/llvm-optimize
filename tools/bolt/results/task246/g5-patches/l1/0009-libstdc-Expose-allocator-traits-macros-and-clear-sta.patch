@@ -1,0 +1,201 @@
+From 051c68e3e3163a64734fa9e379f85eb6b7e719a8 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:21 -0800
+Subject: [PATCH v5 09/27] libstdc++: Expose allocator traits macros and clear
+ stale feature requests
+
+Problem: The allocator traits feature macro is missing from vector,
+string and scoped_allocator. Some headers leak a feature request.
+
+Root cause: The range update requested an unsupported algorithm macro.
+The three headers also lack the allocator traits request.
+
+Reproducer: range-macros.cc checks the required public macro and
+rejects a residual __glibcxx_want_algorithm_default_value_type.
+
+Fix: Keep the existing requests and add the missing three. Remove only
+the unconsumed algorithm request.
+
+Upstream: Local adaptation. GCC version.def specifies 201411L from
+C++11 and GCC 15 requests it in these headers. The visibility change
+in C++11 through C++20 thus matches GCC 15.
+
+Verification: Check each header independently in C++11 and later.
+Clear the default precompiled header flags in the combined test so
+that each include processes its own feature requests.
+
+diff --git a/libstdc++-v3/include/std/deque b/libstdc++-v3/include/std/deque
+index 5d59915a3..36413e88d 100644
+--- a/libstdc++-v3/include/std/deque
++++ b/libstdc++-v3/include/std/deque
+@@ -68,7 +68,6 @@
+ #include <bits/range_access.h>
+ #include <bits/deque.tcc>
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+ #define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+diff --git a/libstdc++-v3/include/std/forward_list b/libstdc++-v3/include/std/forward_list
+index f3b90681d..dbd15fdf3 100644
+--- a/libstdc++-v3/include/std/forward_list
++++ b/libstdc++-v3/include/std/forward_list
+@@ -45,7 +45,6 @@
+ # include <debug/forward_list>
+ #endif
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+ #define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+diff --git a/libstdc++-v3/include/std/list b/libstdc++-v3/include/std/list
+index 37cc3c83f..7ee8c3069 100644
+--- a/libstdc++-v3/include/std/list
++++ b/libstdc++-v3/include/std/list
+@@ -69,7 +69,6 @@
+ # include <debug/list>
+ #endif
+ 
+-#define __glibcxx_want_algorithm_default_value_type
+ #define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+diff --git a/libstdc++-v3/include/std/scoped_allocator b/libstdc++-v3/include/std/scoped_allocator
+index dbe7bf3cb..2bb430b40 100644
+--- a/libstdc++-v3/include/std/scoped_allocator
++++ b/libstdc++-v3/include/std/scoped_allocator
+@@ -35,6 +35,9 @@
+ # include <bits/c++0x_warning.h>
+ #else
+ 
++#define __glibcxx_want_allocator_traits_is_always_equal
++#include <bits/version.h>
++
+ #include <tuple>
+ #include <bits/alloc_traits.h>
+ #include <bits/stl_pair.h>
+diff --git a/libstdc++-v3/include/std/string b/libstdc++-v3/include/std/string
+index 9e4103413..c176dc5ff 100644
+--- a/libstdc++-v3/include/std/string
++++ b/libstdc++-v3/include/std/string
+@@ -54,6 +54,7 @@
+ #include <bits/basic_string.h>
+ #include <bits/basic_string.tcc>
+ 
++#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_constexpr_char_traits
+ #define __glibcxx_want_constexpr_string
+ #define __glibcxx_want_containers_ranges
+diff --git a/libstdc++-v3/include/std/vector b/libstdc++-v3/include/std/vector
+index f475d8735..32ba349d6 100644
+--- a/libstdc++-v3/include/std/vector
++++ b/libstdc++-v3/include/std/vector
+@@ -76,6 +76,7 @@
+ # include <debug/vector>
+ #endif
+ 
++#define __glibcxx_want_allocator_traits_is_always_equal
+ #define __glibcxx_want_constexpr_vector
+ #define __glibcxx_want_containers_ranges
+ #define __glibcxx_want_erase_if
+diff --git a/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc b/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc
+new file mode 100644
+index 000000000..b4d27ea63
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/headers/range-macros.cc
+@@ -0,0 +1,95 @@
++// { dg-do run { target c++11 } }
++// { dg-options "" }
++// Include each header here without the precompiled bits/stdc++.h.
++
++#include <deque>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <deque>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <deque>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <forward_list>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <forward_list>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <forward_list>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <list>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <list>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <list>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <map>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <map>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <map>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <set>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <set>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <set>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <unordered_map>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <unordered_map>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <unordered_map>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <unordered_set>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <unordered_set>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <unordered_set>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <vector>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <vector>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <vector>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <string>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <string>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <string>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++#include <scoped_allocator>
++#if !defined __cpp_lib_allocator_traits_is_always_equal || __cpp_lib_allocator_traits_is_always_equal != 201411L
++# error "missing allocator traits feature in <scoped_allocator>"
++#endif
++#ifdef __glibcxx_want_algorithm_default_value_type
++# error "unconsumed feature request in <scoped_allocator>"
++#endif
++#undef __cpp_lib_allocator_traits_is_always_equal
++
++int main() { }

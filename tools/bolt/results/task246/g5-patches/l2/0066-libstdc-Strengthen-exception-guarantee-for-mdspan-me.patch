@@ -1,0 +1,353 @@
+From 0e23c934a956ef8cce85029c7fdc5747c93c22b0 Mon Sep 17 00:00:00 2001
+From: Luc Grosheintz <luc.grosheintz@gmail.com>
+Date: Mon, 21 Jul 2025 13:07:36 +0200
+Subject: [PATCH v5 66/77] libstdc++: Strengthen exception guarantee for mdspan
+ methods.
+
+Problem: A nonthrowing default constructor and mapping operations can
+appear potentially throwing.
+
+Root cause: The manual constructor and forwarding members omit exception
+specifications.
+
+Reproducer: mdspan.cc tests throwing and nonthrowing component types.
+
+Fix: Use default member initializers and a defaulted constructor, and
+propagate the mapping guarantees.
+
+Upstream: 03437196942b03eee4f3f3edfaf201f5bdc37d9e,
+dfab6593b05a65b5a475e0572e101bd56e3a2282
+
+Verification: Compile and run the regression on both sides of this change.
+
+Combined and adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+03437196942b03eee4f3f3edfaf201f5bdc37d9e libstdc++: Strengthen exception guarantee for mdspan methods.
+dfab6593b05a65b5a475e0572e101bd56e3a2282 libstdc++: Make the default ctor of mdspan conditionally noexcept.
+
+diff --git a/libstdc++-v3/include/std/mdspan b/libstdc++-v3/include/std/mdspan
+index 773625558..763664a34 100644
+--- a/libstdc++-v3/include/std/mdspan
++++ b/libstdc++-v3/include/std/mdspan
+@@ -1246,11 +1246,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       constexpr
+       mdspan()
+       requires (rank_dynamic() > 0)
+-          && is_default_constructible_v<data_handle_type>
++	  && is_default_constructible_v<data_handle_type>
+ 	  && is_default_constructible_v<mapping_type>
+-	  && is_default_constructible_v<accessor_type>
+-      : _M_accessor(), _M_mapping(), _M_handle()
+-      { }
++	  && is_default_constructible_v<accessor_type> = default;
+ 
+       constexpr
+       mdspan(const mdspan& __other) = default;
+@@ -1407,31 +1405,41 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       constexpr const accessor_type&
+       accessor() const noexcept { return _M_accessor; }
+ 
++      // Strengthened noexcept for all `is_*` methods.
++
+       static constexpr bool
+-      is_always_unique() { return mapping_type::is_always_unique(); }
++      is_always_unique() noexcept(noexcept(mapping_type::is_always_unique()))
++      { return mapping_type::is_always_unique(); }
+ 
+       static constexpr bool
+-      is_always_exhaustive() { return mapping_type::is_always_exhaustive(); }
++      is_always_exhaustive()
++      noexcept(noexcept(mapping_type::is_always_exhaustive()))
++      { return mapping_type::is_always_exhaustive(); }
+ 
+       static constexpr bool
+-      is_always_strided() { return mapping_type::is_always_strided(); }
++      is_always_strided()
++      noexcept(noexcept(mapping_type::is_always_strided()))
++      { return mapping_type::is_always_strided(); }
+ 
+       constexpr bool
+-      is_unique() const { return _M_mapping.is_unique(); }
++      is_unique() const noexcept(noexcept(_M_mapping.is_unique()))
++      { return _M_mapping.is_unique(); }
+ 
+       constexpr bool
+-      is_exhaustive() const { return _M_mapping.is_exhaustive(); }
++      is_exhaustive() const noexcept(noexcept(_M_mapping.is_exhaustive()))
++      { return _M_mapping.is_exhaustive(); }
+ 
+       constexpr bool
+-      is_strided() const { return _M_mapping. is_strided(); }
++      is_strided() const noexcept(noexcept(_M_mapping.is_strided()))
++      { return _M_mapping. is_strided(); }
+ 
+       constexpr index_type
+       stride(rank_type __r) const { return _M_mapping.stride(__r); }
+ 
+     private:
+-      [[no_unique_address]] accessor_type _M_accessor;
+-      [[no_unique_address]] mapping_type _M_mapping;
+-      [[no_unique_address]] data_handle_type _M_handle;
++      [[no_unique_address]] accessor_type _M_accessor = accessor_type();
++      [[no_unique_address]] mapping_type _M_mapping = mapping_type();
++      [[no_unique_address]] data_handle_type _M_handle = data_handle_type();
+     };
+ 
+   template<typename _CArray>
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/layout_like.h b/libstdc++-v3/testsuite/23_containers/mdspan/layout_like.h
+index 6a0f8cafa..ded6e9d0c 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/layout_like.h
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/layout_like.h
+@@ -1,83 +1,87 @@
+ #ifndef TEST_MDSPAN_LAYOUT_LIKE_H
+ #define TEST_MDSPAN_LAYOUT_LIKE_H 1
+ 
+-struct LayoutLike
+-{
+-  template<typename Extents>
+-    class mapping
+-    {
+-    public:
+-      using extents_type = Extents;
+-      using index_type = typename extents_type::index_type;
+-      using size_type = typename extents_type::size_type;
+-      using rank_type = typename extents_type::rank_type;
+-      using layout_type = LayoutLike;
+-
+-      constexpr
+-      mapping() noexcept = default;
+-
+-      constexpr
+-      mapping(Extents exts)
+-      : m_exts(exts)
+-      { }
+-
+-      constexpr const extents_type&
+-      extents() const noexcept { return m_exts; }
+-
+-      constexpr index_type
+-      required_span_size() const noexcept
++template<bool Noexcept>
++  struct CustomLayout
++  {
++    template<typename Extents>
++      class mapping
+       {
+-	for (size_t i = 0; i < extents_type::rank(); ++i)
+-	  if (m_exts.extent(i) == 0)
+-	    return 0;
+-	return 1;
+-      }
+-
+-      template<typename... Indices>
+-	requires (sizeof...(Indices) == extents_type::rank())
++      public:
++	using extents_type = Extents;
++	using index_type = typename extents_type::index_type;
++	using size_type = typename extents_type::size_type;
++	using rank_type = typename extents_type::rank_type;
++	using layout_type = CustomLayout;
++
++	constexpr
++	mapping() noexcept = default;
++
++	constexpr
++	mapping(Extents exts)
++	: m_exts(exts)
++	{ }
++
++	constexpr const extents_type&
++	extents() const noexcept(Noexcept) { return m_exts; }
++
+ 	constexpr index_type
+-	operator()(Indices...) const noexcept
++	required_span_size() const noexcept(Noexcept)
++	{
++	  for (size_t i = 0; i < extents_type::rank(); ++i)
++	    if (m_exts.extent(i) == 0)
++	      return 0;
++	  return 1;
++	}
++
++	template<typename... Indices>
++	  requires (sizeof...(Indices) == extents_type::rank())
++	  constexpr index_type
++	  operator()(Indices...) const noexcept(Noexcept)
++	  { return 0; }
++
++	static constexpr index_type
++	stride(rank_type) noexcept(Noexcept)
+ 	{ return 0; }
+ 
+-      static constexpr index_type
+-      stride(rank_type) noexcept
+-      { return 0; }
++	static constexpr bool
++	is_always_unique() noexcept(Noexcept)
++	{ return false; }
+ 
+-      static constexpr bool
+-      is_always_unique() noexcept
+-      { return false; }
++	static constexpr bool
++	is_always_exhaustive() noexcept(Noexcept)
++	{ return true; }
+ 
+-      static constexpr bool
+-      is_always_exhaustive() noexcept
+-      { return true; }
++	static constexpr bool
++	is_always_strided() noexcept(Noexcept)
++	{ return true; }
+ 
+-      static constexpr bool
+-      is_always_strided() noexcept
+-      { return true; }
++	constexpr bool
++	is_unique() const noexcept(Noexcept)
++	{
++	  if (required_span_size() == 0)
++	    return true;
+ 
+-      constexpr bool
+-      is_unique() noexcept
+-      {
+-	if (required_span_size() == 0)
++	  for (size_t i = 0; i < extents_type::rank(); ++i)
++	    if (m_exts.extent(i) > 1)
++	      return false;
+ 	  return true;
++	}
+ 
+-	for (size_t i = 0; i < extents_type::rank(); ++i)
+-	  if (m_exts.extent(i) > 1)
+-	    return false;
+-	return true;
+-      }
++	static constexpr bool
++	is_exhaustive() noexcept(Noexcept)
++	{ return true; }
+ 
+-      static constexpr bool
+-      is_exhaustive() noexcept
+-      { return true; }
++	static constexpr bool
++	is_strided() noexcept(Noexcept)
++	{ return true; }
+ 
+-      static constexpr bool
+-      is_strided() noexcept
+-      { return true; }
++      private:
++	Extents m_exts;
++      };
++  };
+ 
+-    private:
+-      Extents m_exts;
+-    };
+-};
++using LayoutLike = CustomLayout<true>;
++using ThrowingLayout = CustomLayout<false>;
+ 
+ #endif
+diff --git a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+index f62466a7d..787758139 100644
+--- a/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
++++ b/libstdc++-v3/testsuite/23_containers/mdspan/mdspan.cc
+@@ -4,6 +4,7 @@
+ #include <testsuite_hooks.h>
+ #include "int_like.h"
+ #include "layout_like.h"
++#include <stdexcept>
+ 
+ constexpr auto dyn = std::dynamic_extent;
+ 
+@@ -114,6 +115,27 @@ test_class_properties_all()
+   return true;
+ }
+ 
++template<typename T>
++  class ThrowingDefaultAccessor
++  {
++  public:
++    using element_type = T;
++    using reference = element_type&;
++    using data_handle_type = element_type*;
++    using offset_policy = ThrowingDefaultAccessor;
++
++    ThrowingDefaultAccessor() noexcept(false)
++    { }
++
++    reference
++    access(data_handle_type p, size_t i) const
++    { return p[i]; }
++
++    typename offset_policy::data_handle_type
++    offset(data_handle_type p, size_t i) const
++    { return p + i; }
++  };
++
+ constexpr bool
+ test_default_ctor()
+ {
+@@ -130,6 +152,18 @@ test_default_ctor()
+   return true;
+ }
+ 
++template<template<typename T> typename Accessor, bool Expected>
++  constexpr void
++  test_nothrow_default_ctor()
++  {
++    using Extents = std::extents<int, dyn>;
++    using Layout = std::layout_left;
++    using MDSpan = std::mdspan<double, Extents, Layout, Accessor<double>>;
++
++    static_assert(std::is_default_constructible_v<MDSpan>);
++    static_assert(std::is_nothrow_default_constructible_v<MDSpan> == Expected);
++  }
++
+ constexpr bool
+ test_from_other()
+ {
+@@ -628,6 +662,21 @@ test_nothrow_movable_all()
+   test_nothrow_movable<false, false>();
+ }
+ 
++template<typename Layout, bool Expected>
++  constexpr void
++  test_nothrow_is_methods()
++  {
++    using Extents = std::extents<int, dyn>;
++    using MDSpan = std::mdspan<double, Extents, Layout>;
++    static_assert(noexcept(MDSpan::is_always_unique()) == Expected);
++    static_assert(noexcept(MDSpan::is_always_exhaustive()) == Expected);
++    static_assert(noexcept(MDSpan::is_always_strided()) == Expected);
++
++    static_assert(noexcept(std::declval<MDSpan>().is_unique()) == Expected);
++    static_assert(noexcept(std::declval<MDSpan>().is_exhaustive()) == Expected);
++    static_assert(noexcept(std::declval<MDSpan>().is_strided()) == Expected);
++  }
++
+ int
+ main()
+ {
+@@ -646,6 +695,9 @@ main()
+   test_default_ctor();
+   static_assert(test_default_ctor());
+ 
++  test_nothrow_default_ctor<std::default_accessor, true>();
++  test_nothrow_default_ctor<ThrowingDefaultAccessor, false>();
++
+   test_from_other();
+   static_assert(test_from_other());
+ 
+@@ -688,5 +740,7 @@ main()
+   test_swap_adl();
+ 
+   test_nothrow_movable_all();
++  test_nothrow_is_methods<std::layout_right, true>();
++  test_nothrow_is_methods<ThrowingLayout, false>();
+   return 0;
+ }

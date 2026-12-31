@@ -1,0 +1,32 @@
+From 0a5e1a4844ad3510714fb80dfdcf7440c783b6b5 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tomasz=20Kami=C5=84ski?= <tkaminsk@redhat.com>
+Date: Fri, 14 Mar 2025 12:42:17 +0100
+Subject: [PATCH v5 12/27] libstdc++: Include missing algorithm header in
+ priority_queue tests.
+
+Problem: The range test fails to compile in isolation.
+
+Root cause: It relies on a transitive include.
+
+Reproducer: Compile push_range.cc directly.
+
+Fix: Use the GCC 15 test with an explicit algorithm include.
+
+Upstream: 62dc2d24f1ee9fd81b85937b0f1b7d51818fb0d4
+
+Verification: Compile and run the regression on both sides of this change.
+
+Upstream titles
+62dc2d24f1ee9fd81b85937b0f1b7d51818fb0d4 libstdc++: Include missing algorithm header in priority_queue tests.
+
+diff --git a/libstdc++-v3/testsuite/23_containers/priority_queue/members/push_range.cc b/libstdc++-v3/testsuite/23_containers/priority_queue/members/push_range.cc
+index 7ab7ad199..2f7765231 100644
+--- a/libstdc++-v3/testsuite/23_containers/priority_queue/members/push_range.cc
++++ b/libstdc++-v3/testsuite/23_containers/priority_queue/members/push_range.cc
+@@ -1,5 +1,6 @@
+ // { dg-do run { target c++23 } }
+ 
++#include <algorithm>
+ #include <queue>
+ #include <ranges>
+ #include <span>

@@ -1,0 +1,67 @@
+From feeb7430ef2e00a2996a4afa9b7e385765911dd3 Mon Sep 17 00:00:00 2001
+From: Patrick Palka <ppalka@redhat.com>
+Date: Wed, 15 Jul 2026 09:49:00 -0400
+Subject: [PATCH v5 54/77] libstdc++: Simplify nullary
+ _Flat_set_impl::_M_try_emplace overload
+
+Problem: Nullary flat set emplacement has an unnecessary template.
+
+Root cause: The overload declares an unused parameter pack.
+
+Reproducer: 23_containers/flat_set/operations-54.cc
+
+Fix: Simplify nullary _Flat_set_impl::_M_try_emplace overload. Update std/flat_set.
+
+Upstream: 11de186f02445023bb7d6e9e001087a6e07fc0b2
+
+Verification: Compile the affected headers in five language modes. Check the accompanying tests with the completed series.
+
+Original change and adaptation notes
+
+Remove the unused template parameter pack _Args (which always gets
+deduced to an empty pack).
+
+libstdc++-v3/ChangeLog:
+
+	* include/std/flat_set (_Flat_set_impl::_M_try_emplace):
+	Turn nullary overload into a non-template.
+
+Reviewed-by: Jonathan Wakely <jwakely@redhat.com>
+(cherry picked from commit 11de186f02445023bb7d6e9e001087a6e07fc0b2)
+
+Upstream titles
+11de186f02445023bb7d6e9e001087a6e07fc0b2 libstdc++: Simplify nullary _Flat_set_impl::_M_try_emplace overload
+
+diff --git a/libstdc++-v3/include/std/flat_set b/libstdc++-v3/include/std/flat_set
+index c48340d79..7efbd7da5 100644
+--- a/libstdc++-v3/include/std/flat_set
++++ b/libstdc++-v3/include/std/flat_set
+@@ -409,10 +409,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  return {__it, true};
+ 	}
+ 
+-      template<typename... _Args>
+-	pair<iterator, bool>
+-	_M_try_emplace(optional<const_iterator> __hint)
+-	{ return _M_try_emplace(__hint, value_type()); }
++      pair<iterator, bool>
++      _M_try_emplace(optional<const_iterator> __hint)
++      { return _M_try_emplace(__hint, value_type()); }
+ 
+       template<typename... _Args>
+ 	requires is_constructible_v<value_type, _Args...>
+diff --git a/libstdc++-v3/testsuite/23_containers/flat_set/operations-54.cc b/libstdc++-v3/testsuite/23_containers/flat_set/operations-54.cc
+new file mode 100644
+index 000000000..1e01b24eb
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/flat_set/operations-54.cc
+@@ -0,0 +1,9 @@
++// { dg-do run { target c++23 } }
++
++#include <flat_set>
++int main()
++{
++  std::flat_set<int> s;
++  s.emplace();
++  return s.size()!=1 || *s.begin()!=0;
++}

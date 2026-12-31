@@ -1,0 +1,94 @@
+From 4121a8cc49370d9875ed2ba2961df509be508c43 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Wed, 30 Dec 2026 22:58:51 -0800
+Subject: [PATCH v5 27/27] libstdc++: Invalidate debug vector iterators after
+ range insertion
+
+Problem: Debug iterators at and after the insertion point remain valid
+after nonempty insertion without reallocation. Append misses the old end.
+
+Root cause: Both wrappers only check whether capacity changed.
+
+Reproducer: range-invalidation.cc inspects iterator metadata without
+dereferencing invalidated iterators.
+
+Fix: Record size and insertion offset before modifying the vector.
+Invalidate all on reallocation and otherwise invalidate the suffix
+only if size grows. For append the suffix starts at the old size.
+
+Upstream: Not fixed upstream as of 39b57fab59d3e1803a6fb136bd93888a7ca06fca.
+The GCC 15 and GCC 16 release branches also check only capacity.
+
+Verification: Run C++23 debug iterator checks for empty ranges,
+insertion and append within capacity, and growth beyond capacity.
+
+diff --git a/libstdc++-v3/include/debug/vector b/libstdc++-v3/include/debug/vector
+index 71a0e75b9..16f94813f 100644
+--- a/libstdc++-v3/include/debug/vector
++++ b/libstdc++-v3/include/debug/vector
+@@ -891,12 +891,16 @@ namespace __debug
+ 	constexpr iterator
+ 	insert_range(const_iterator __pos, _Rg&& __rg)
+ 	{
++	  auto __old_size = _Base::size();
++	  difference_type __offset = __pos.base() - _Base::cbegin();
+ 	  auto __old_capacity = _Base::capacity();
+ 	  auto __res = _Base::insert_range(__pos.base(), __rg);
+ 	  if (!std::__is_constant_evaluated())
+ 	    {
+ 	      if (_Base::capacity() != __old_capacity)
+ 		this->_M_invalidate_all();
++	      else if (_Base::size() > __old_size)
++		this->_M_invalidate_after_nth(__offset);
+ 	      this->_M_update_guaranteed_capacity();
+ 	    }
+ 	  return iterator(__res, this);
+@@ -906,12 +910,15 @@ namespace __debug
+ 	constexpr void
+ 	append_range(_Rg&& __rg)
+ 	{
++	  auto __old_size = _Base::size();
+ 	  auto __old_capacity = _Base::capacity();
+ 	  _Base::append_range(__rg);
+ 	  if (!std::__is_constant_evaluated())
+ 	    {
+ 	      if (_Base::capacity() != __old_capacity)
+ 		this->_M_invalidate_all();
++	      else if (_Base::size() > __old_size)
++		this->_M_invalidate_after_nth(__old_size);
+ 	      this->_M_update_guaranteed_capacity();
+ 	    }
+ 	}
+diff --git a/libstdc++-v3/testsuite/23_containers/vector/modifiers/range-invalidation.cc b/libstdc++-v3/testsuite/23_containers/vector/modifiers/range-invalidation.cc
+new file mode 100644
+index 000000000..0f27e2dac
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/vector/modifiers/range-invalidation.cc
+@@ -0,0 +1,27 @@
++// { dg-do run { target c++23 } }
++#include <debug/vector>
++#include <span>
++#include <testsuite_hooks.h>
++
++int main()
++{
++  __gnu_debug::vector<int> v{1, 2, 3, 4};
++  v.reserve(16);
++  auto before = v.begin(), at = before + 2, after = at + 1, last = v.end();
++  int a[] = { 8, 9 };
++  std::span<int> empty;
++  v.insert_range(at, empty);
++  v.append_range(empty);
++  VERIFY( !at._M_singular() && !last._M_singular() );
++
++  auto res = v.insert_range(at, a);
++  VERIFY( !before._M_singular() && !res._M_singular() );
++  VERIFY( at._M_singular() && after._M_singular() && last._M_singular() );
++
++  auto old_end = v.end();
++  v.append_range(a);
++  VERIFY( old_end._M_singular() && !res._M_singular() );
++  std::vector<int> large(v.capacity() + 1);
++  v.append_range(large);
++  VERIFY( before._M_singular() && res._M_singular() );
++}

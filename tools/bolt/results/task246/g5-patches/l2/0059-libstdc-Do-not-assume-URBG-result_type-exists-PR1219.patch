@@ -1,0 +1,131 @@
+From b7127a034f96dbeddef571a3084f9479716e7960 Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Thu, 30 Apr 2026 13:27:48 +0100
+Subject: [PATCH v5 59/77] libstdc++: Do not assume URBG::result_type exists
+ [PR121919]
+
+Problem: Valid generators fail with sample and shuffle.
+
+Root cause: The concept does not require a result_type member.
+
+Reproducer: The two 121919.cc tests use a generator with no nested types.
+
+Fix: Use the call expression type for the algorithms and their
+distribution.
+
+Upstream: 0a19c6cbabd60737967df931f9455c800630faff
+
+Verification: Compile both tests with C++20 and C++23.
+
+Upstream titles
+0a19c6cbabd60737967df931f9455c800630faff libstdc++: Do not assume URBG::result_type exists [PR121919]
+
+diff --git a/libstdc++-v3/include/bits/ranges_algo.h b/libstdc++-v3/include/bits/ranges_algo.h
+index c6cbf842b..d33fea85b 100644
+--- a/libstdc++-v3/include/bits/ranges_algo.h
++++ b/libstdc++-v3/include/bits/ranges_algo.h
+@@ -1529,7 +1529,7 @@ namespace ranges
+ 	    using __param_type = typename __distrib_type::param_type;
+ 	    using _USize = __detail::__make_unsigned_like_t<_Size>;
+ 	    using __uc_type
+-	      = common_type_t<typename remove_reference_t<_Gen>::result_type, _USize>;
++	      = common_type_t<decltype(__g()), _USize>;
+ 
+ 	    if (__first == __last)
+ 	      return __out;
+@@ -1644,7 +1644,7 @@ namespace ranges
+ 	using __p_type = typename __distr_type::param_type;
+ 
+ 	using __uc_type
+-	  = common_type_t<typename remove_reference_t<_Gen>::result_type, __ud_type>;
++	  = common_type_t<decltype(__g()), __ud_type>;
+ 
+ 	if constexpr (sized_sentinel_for<_Sent, _Iter>)
+ 	  {
+diff --git a/libstdc++-v3/include/bits/uniform_int_dist.h b/libstdc++-v3/include/bits/uniform_int_dist.h
+index f19b9c1c0..22255c3f4 100644
+--- a/libstdc++-v3/include/bits/uniform_int_dist.h
++++ b/libstdc++-v3/include/bits/uniform_int_dist.h
+@@ -288,7 +288,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+       operator()(_UniformRandomBitGenerator& __urng,
+ 		 const param_type& __param)
+       {
+-	typedef typename _UniformRandomBitGenerator::result_type _Gresult_type;
++	typedef decltype(__urng()) _Gresult_type;
+ 	typedef typename make_unsigned<result_type>::type __utype;
+ 	typedef typename common_type<_Gresult_type, __utype>::type __uctype;
+ 
+@@ -383,7 +383,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 		      const param_type& __param)
+       {
+ 	__glibcxx_function_requires(_ForwardIteratorConcept<_ForwardIterator>)
+-	typedef typename _UniformRandomBitGenerator::result_type _Gresult_type;
++	typedef decltype(__urng()) _Gresult_type;
+ 	typedef typename make_unsigned<result_type>::type __utype;
+ 	typedef typename common_type<_Gresult_type, __utype>::type __uctype;
+ 
+diff --git a/libstdc++-v3/testsuite/25_algorithms/sample/121919.cc b/libstdc++-v3/testsuite/25_algorithms/sample/121919.cc
+new file mode 100644
+index 000000000..9fdfbf560
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/sample/121919.cc
+@@ -0,0 +1,28 @@
++// { dg-do compile { target c++20 } }
++
++// Bug 121919 ranges::sample assumes a uniform_random_bit_generator
++// provides result_type
++
++#include <algorithm>
++#include <testsuite_iterators.h>
++
++struct G
++{
++  constexpr static unsigned min() { return 0;  }
++  constexpr static unsigned max() { return 10; }
++  unsigned operator()() const;
++};
++
++static_assert(std::uniform_random_bit_generator<G>);
++
++void
++test_pr121919()
++{
++  int i2[2]{ 1, 2 };
++  __gnu_test::test_random_access_range from(i2);
++  int i1[1];
++  __gnu_test::test_random_access_range to(i1);
++  std::ranges::sample(from, std::ranges::begin(to), 1, G{});
++  std::ranges::sample(std::ranges::begin(from), std::ranges::end(to),
++		      std::ranges::begin(to), 1, G{});
++}
+diff --git a/libstdc++-v3/testsuite/25_algorithms/shuffle/121919.cc b/libstdc++-v3/testsuite/25_algorithms/shuffle/121919.cc
+new file mode 100644
+index 000000000..9425394c5
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/shuffle/121919.cc
+@@ -0,0 +1,25 @@
++// { dg-do compile { target c++20 } }
++
++// Bug 121919 ranges::shuffle assumes a uniform_random_bit_generator
++// provides result_type
++
++#include <algorithm>
++#include <testsuite_iterators.h>
++
++struct G
++{
++  constexpr static unsigned min() { return 0;  }
++  constexpr static unsigned max() { return 10; }
++  unsigned operator()() const;
++};
++
++static_assert(std::uniform_random_bit_generator<G>);
++
++void
++test_pr121919()
++{
++  int arr[2]{ 1, 2 };
++  __gnu_test::test_random_access_range r(arr);
++  std::ranges::shuffle(r, G{});
++  std::ranges::shuffle(std::ranges::begin(r), std::ranges::end(r), G{});
++}

@@ -1,0 +1,142 @@
+From a28f4d4dd37472fb811be7194757688e738d7b3e Mon Sep 17 00:00:00 2001
+From: Yan Churkin <yanchurkin@gmail.com>
+Date: Fri, 26 Jun 2026 22:45:31 +0300
+Subject: [PATCH v5 74/77] libstdc++: Don't dereference past-the-end iterator
+ with overloaded operator&& [PR125981]
+
+Problem: A comparator result with overloaded logical operators can bypass
+short-circuiting.
+
+Root cause: The upstream direct-call loops permit user-defined logical
+operators.
+
+Reproducer: Exercise the upstream overloaded logical operator regressions
+and the heap boundary.
+
+Fix: Carry only the upstream regression tests. Both the classic and
+projected adapters already return bool on this branch.
+
+Upstream: 8618618b466
+
+Verification: Compile and run the named test on the parent and the corrected
+tree.
+
+Upstream titles
+8618618b466b819d27930bdb6cf1b765099a2c22 libstdc++: Don't dereference past-the-end iterator with overloaded operator&& [PR125981]
+
+diff --git a/libstdc++-v3/testsuite/25_algorithms/find_if/overloaded_logical_ops.cc b/libstdc++-v3/testsuite/25_algorithms/find_if/overloaded_logical_ops.cc
+new file mode 100644
+index 000000000..a26f4d557
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/find_if/overloaded_logical_ops.cc
+@@ -0,0 +1,50 @@
++// The predicate's result type does not model boolean-testable (it has an
++// ADL-reachable operator&& and operator!), so this is undefined behaviour.
++// libstdc++ supports it as a QoI extension: std::find_if does not evaluate
++// the predicate on, or dereference, the past-the-end iterator.
++
++#include <algorithm>
++#include <testsuite_hooks.h>
++#include <testsuite_iterators.h>
++
++using __gnu_test::test_container;
++using __gnu_test::forward_iterator_wrapper;
++
++int truth = 0;
++
++struct Logic
++{
++  Logic operator!() const { return Logic(); }
++  operator bool() const { return truth != 0; }
++};
++
++struct Value
++{
++  Logic operator>(Value) const { return Logic(); }
++};
++
++bool operator&&(bool, Logic) { return false; }
++
++struct Pred
++{
++  Logic operator()(Value v) const { return v > v; }
++};
++
++void
++test01()
++{
++  Value arr[1] = { };
++
++  test_container<Value, forward_iterator_wrapper> empty(arr, arr);
++  VERIFY( std::find_if(empty.begin(), empty.end(), Pred()).ptr == arr );
++
++  test_container<Value, forward_iterator_wrapper> con(arr, arr + 1);
++  VERIFY( std::find_if(con.begin(), con.end(), Pred()).ptr == arr + 1 );
++}
++
++int
++main()
++{
++  test01();
++  return 0;
++}
+diff --git a/libstdc++-v3/testsuite/25_algorithms/mismatch/overloaded_logical_ops.cc b/libstdc++-v3/testsuite/25_algorithms/mismatch/overloaded_logical_ops.cc
+new file mode 100644
+index 000000000..02bc86bfc
+--- /dev/null
++++ b/libstdc++-v3/testsuite/25_algorithms/mismatch/overloaded_logical_ops.cc
+@@ -0,0 +1,54 @@
++// The predicate's result type does not model boolean-testable (it has an
++// ADL-reachable operator&& and operator!), so this is undefined behaviour.
++// libstdc++ supports it as a QoI extension: std::mismatch does not evaluate
++// the predicate on, or dereference, the past-the-end iterator.
++
++#include <algorithm>
++#include <testsuite_hooks.h>
++#include <testsuite_iterators.h>
++
++using __gnu_test::test_container;
++using __gnu_test::forward_iterator_wrapper;
++
++int truth = 0;
++
++struct Logic
++{
++  Logic operator!() const { return Logic(); }
++  operator bool() const { return truth != 0; }
++};
++
++struct Value { };
++
++bool operator&&(bool, Logic) { return false; }
++
++struct Eq
++{
++  Logic operator()(Value, Value) const { return Logic(); }
++};
++
++void
++test01()
++{
++  Value arr[1] = { };
++
++  test_container<Value, forward_iterator_wrapper> empty(arr, arr);
++  test_container<Value, forward_iterator_wrapper> other(arr, arr + 1);
++  forward_iterator_wrapper<Value> r
++    = std::mismatch(empty.begin(), empty.end(), other.begin(), Eq()).first;
++  VERIFY( r.ptr == arr );
++
++#ifdef __cpp_lib_robust_nonmodifying_seq_ops  // C++ >= 14
++  test_container<Value, forward_iterator_wrapper> e2(arr, arr);
++  test_container<Value, forward_iterator_wrapper> o2(arr, arr + 1);
++  auto r2 = std::mismatch(e2.begin(), e2.end(), o2.begin(), o2.end(), Eq());
++  VERIFY( r2.first.ptr == arr );
++#endif
++}
++
++int
++main()
++{
++  test01();
++  return 0;
++}

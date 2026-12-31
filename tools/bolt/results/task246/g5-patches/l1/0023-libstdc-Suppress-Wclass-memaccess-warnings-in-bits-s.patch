@@ -1,0 +1,63 @@
+From 941068a92ba33a3556cbd1307b9e07c3aec0bc0c Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Tue, 30 Sep 2025 10:49:08 +0100
+Subject: [PATCH v5 23/27] libstdc++: Suppress -Wclass-memaccess warnings in
+ bits/stl_uninitialized.h
+
+Problem: Optimized raw construction can issue a class memory access warning.
+
+Root cause: The compiler diagnoses the implementation memcpy despite its
+type checks.
+
+Reproducer: raw-copy-diagnostic.cc uses a trivially copyable class with
+deleted assignment.
+
+Fix: Limit the diagnostic suppression to the three existing scopes.
+
+Upstream: f4409fd7946
+
+Verification: Compile with system warnings and -Werror=class-memaccess.
+
+Upstream titles
+f4409fd79463803267a2dfe28c1d9736241ab356 libstdc++: Suppress -Wclass-memaccess warnings in bits/stl_uninitialized.h
+
+diff --git a/libstdc++-v3/include/bits/stl_uninitialized.h b/libstdc++-v3/include/bits/stl_uninitialized.h
+index bfd6514be..8c6dd2511 100644
+--- a/libstdc++-v3/include/bits/stl_uninitialized.h
++++ b/libstdc++-v3/include/bits/stl_uninitialized.h
+@@ -238,6 +238,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wc++17-extensions"
++#pragma GCC diagnostic ignored "-Wclass-memaccess"
+   /**
+    *  @brief Copies the range [first,last) into result.
+    *  @param  __first  An input iterator.
+@@ -422,6 +423,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ #if __cplusplus >= 201103L
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wc++17-extensions"
++#pragma GCC diagnostic ignored "-Wclass-memaccess"
+       if constexpr (__is_byte<_ValueType>::__value)
+ 	if constexpr (is_same<_ValueType, _Tp>::value
+ 			|| is_integral<_Tp>::value)
+@@ -519,6 +521,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wc++17-extensions"
++#pragma GCC diagnostic ignored "-Wclass-memaccess"
+    // _GLIBCXX_RESOLVE_LIB_DEFECTS
+    // DR 1339. uninitialized_fill_n should return the end of its range
+   /**
+diff --git a/libstdc++-v3/testsuite/20_util/specialized_algorithms/raw-copy-diagnostic.cc b/libstdc++-v3/testsuite/20_util/specialized_algorithms/raw-copy-diagnostic.cc
+new file mode 100644
+index 000000000..06e27ab65
+--- /dev/null
++++ b/libstdc++-v3/testsuite/20_util/specialized_algorithms/raw-copy-diagnostic.cc
+@@ -0,0 +1,6 @@
++// { dg-do compile { target c++11 } }
++
++// { dg-options "-Wsystem-headers -Werror=class-memaccess" }
++#include <memory>
++struct X { int i; X& operator=(const X&) = delete; };
++void test(X* a, X* b) { std::uninitialized_copy(a, a + 1, b); }

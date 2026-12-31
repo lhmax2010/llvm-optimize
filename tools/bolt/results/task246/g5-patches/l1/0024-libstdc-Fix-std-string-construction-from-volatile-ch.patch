@@ -1,0 +1,238 @@
+From 6f0147c87e90554bbfcc6c716e961c89d0d6347c Mon Sep 17 00:00:00 2001
+From: Jonathan Wakely <jwakely@redhat.com>
+Date: Fri, 11 Apr 2025 22:13:14 +0100
+Subject: [PATCH v5 24/27] libstdc++: Fix std::string construction from
+ volatile char* [PR119748]
+
+Problem: Iterator construction rejects volatile characters and some
+range operations reject owning temporaries. A derived-element range
+can also silently produce the wrong characters.
+
+Root cause: Pointer conversion does not establish equal element
+stride. Range data may be unavailable on an rvalue, and the generic
+copy loops need to convert the source to the character type.
+
+Reproducer: 119748.cc, rvalue-range.cc and derived-range.cc exercise
+volatile inputs, temporary ranges and a span with larger elements.
+
+Fix: Keep the forwarded data and pointer checks and also require the
+exact character value type on both fast paths. Apply explicit casts
+in both generic iterator loops and the input iterator constructor.
+
+Upstream: 05d3aebe24be1177851574ab224f16492c5050fd (PR119748).
+GCC 14.2 lacks the contiguous iterator optimization from 648d5c26e25.
+Retain its existing overloads and add the local range stride guard.
+Pass iterator pairs to test_container in 119748.cc because the GCC
+14.2 C++98 test helper lacks the single-array constructor.
+
+Verification: Compile the char and wchar_t tests for both ABIs.
+Run the C++23 range tests with and without debug containers.
+
+Adapted by: Hao Lin <hao.lin@samsung.com>
+
+Upstream titles
+05d3aebe24be1177851574ab224f16492c5050fd libstdc++: Fix std::string construction from volatile char* [PR119748]
+
+diff --git a/libstdc++-v3/include/bits/basic_string.h b/libstdc++-v3/include/bits/basic_string.h
+index 37be55f6c..756937719 100644
+--- a/libstdc++-v3/include/bits/basic_string.h
++++ b/libstdc++-v3/include/bits/basic_string.h
+@@ -468,7 +468,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
+         _S_copy_chars(_CharT* __p, _Iterator __k1, _Iterator __k2)
+         {
+ 	  for (; __k1 != __k2; ++__k1, (void)++__p)
+-	    traits_type::assign(*__p, *__k1); // These types are off.
++	    traits_type::assign(*__p, static_cast<_CharT>(*__k1));
+ 	}
+ 
+       _GLIBCXX20_CONSTEXPR
+@@ -499,12 +499,20 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
+ 	static constexpr void
+ 	_S_copy_range(pointer __p, _Rg&& __rg, size_type __n)
+ 	{
+-	  if constexpr (ranges::contiguous_range<_Rg>
+-			  && is_same_v<ranges::range_value_t<_Rg>, _CharT>)
++	  if constexpr (requires {
++			  requires ranges::contiguous_range<_Rg>;
++			  requires is_same_v<ranges::range_value_t<_Rg>, _CharT>;
++			  { ranges::data(std::forward<_Rg>(__rg)) }
++			    -> convertible_to<const _CharT*>;
++			})
+ 	    _S_copy(__p, ranges::data(std::forward<_Rg>(__rg)), __n);
+ 	  else
+-	    for (auto&& __e : __rg)
+-	      traits_type::assign(*__p++, std::forward<decltype(__e)>(__e));
++	    {
++	      auto __first = ranges::begin(__rg);
++	      const auto __last = ranges::end(__rg);
++	      for (; __first != __last; ++__first)
++		traits_type::assign(*__p++, static_cast<_CharT>(*__first));
++	    }
+ 	}
+ #endif
+ 
+diff --git a/libstdc++-v3/include/bits/basic_string.tcc b/libstdc++-v3/include/bits/basic_string.tcc
+index e458c1880..d00292e54 100644
+--- a/libstdc++-v3/include/bits/basic_string.tcc
++++ b/libstdc++-v3/include/bits/basic_string.tcc
+@@ -205,7 +205,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 		_M_data(__another);
+ 		_M_capacity(__capacity);
+ 	      }
+-	    traits_type::assign(_M_data()[__len++], *__beg);
++	    traits_type::assign(_M_data()[__len++],
++				static_cast<_CharT>(*__beg));
+ 	    ++__beg;
+ 	  }
+ 
+diff --git a/libstdc++-v3/include/bits/cow_string.h b/libstdc++-v3/include/bits/cow_string.h
+index 6597b2d2c..404934f24 100644
+--- a/libstdc++-v3/include/bits/cow_string.h
++++ b/libstdc++-v3/include/bits/cow_string.h
+@@ -423,7 +423,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	_S_copy_chars(_CharT* __p, _Iterator __k1, _Iterator __k2)
+ 	{
+ 	  for (; __k1 != __k2; ++__k1, (void)++__p)
+-	    traits_type::assign(*__p, *__k1); // These types are off.
++	    traits_type::assign(*__p, static_cast<_CharT>(*__k1));
+ 	}
+ 
+       static void
+@@ -651,12 +651,20 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+ 	      reserve(__n);
+ 	      pointer __p = _M_data();
+-	      if constexpr (ranges::contiguous_range<_Rg>
+-			      && is_same_v<ranges::range_value_t<_Rg>, _CharT>)
++	      if constexpr (requires {
++			      requires ranges::contiguous_range<_Rg>;
++			      requires is_same_v<ranges::range_value_t<_Rg>, _CharT>;
++			      { ranges::data(std::forward<_Rg>(__rg)) }
++				-> convertible_to<const _CharT*>;
++			    })
+ 		_M_copy(__p, ranges::data(std::forward<_Rg>(__rg)), __n);
+ 	      else
+-		for (auto&& __e : __rg)
+-		  traits_type::assign(*__p++, std::forward<decltype(__e)>(__e));
++		{
++		  auto __first = ranges::begin(__rg);
++		  const auto __last = ranges::end(__rg);
++		  for (; __first != __last; ++__first)
++		    traits_type::assign(*__p++, static_cast<_CharT>(*__first));
++		}
+ 	      _M_rep()->_M_set_length_and_sharable(__n);
+ 	    }
+ 	  else
+diff --git a/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/119748.cc b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/119748.cc
+new file mode 100644
+index 000000000..fdebfacd3
+--- /dev/null
++++ b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/119748.cc
+@@ -0,0 +1,35 @@
++// { dg-do compile }
++
++// Bug 119748
++// string(InputIterator, InputIterator) rejects volatile charT* as iterator
++
++#ifndef TEST_CHAR_TYPE
++#define TEST_CHAR_TYPE char
++#endif
++
++#include <string>
++#include <testsuite_iterators.h>
++
++typedef TEST_CHAR_TYPE C;
++
++volatile C vs[42] = {};
++std::basic_string<C> s(vs+0, vs+42);
++#ifdef __cpp_lib_containers_ranges
++std::basic_string<C> s2(std::from_range, vs);
++#endif
++
++using namespace __gnu_test;
++
++test_container<volatile C, input_iterator_wrapper> input_cont(vs, vs+42);
++std::basic_string<C> s3(input_cont.begin(), input_cont.end());
++
++test_container<volatile C, forward_iterator_wrapper> fwd_cont(vs, vs+42);
++std::basic_string<C> s4(fwd_cont.begin(), fwd_cont.end());
++
++#ifdef __cpp_lib_containers_ranges
++test_input_range<volatile C> input_range(vs);
++std::basic_string<C> s5(std::from_range, input_range);
++
++test_forward_range<volatile C> fwd_range(vs);
++std::basic_string<C> s6(std::from_range, fwd_range);
++#endif
+diff --git a/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/derived-range.cc b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/derived-range.cc
+new file mode 100644
+index 000000000..240f0916d
+--- /dev/null
++++ b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/derived-range.cc
+@@ -0,0 +1,27 @@
++// { dg-do run { target c++23 } }
++#include <string>
++#include <ranges>
++#include <span>
++#include <testsuite_hooks.h>
++
++struct unit
++{
++  unsigned value;
++  constexpr operator unsigned() const noexcept { return value; }
++};
++
++struct wide : unit { unsigned extra; };
++static_assert(std::is_trivial_v<unit> && std::is_standard_layout_v<unit>);
++static_assert(std::is_convertible_v<wide*, const unit*>);
++static_assert(sizeof(wide) > sizeof(unit));
++
++int main()
++{
++  wide a[] = { {{1}, 91}, {{2}, 92}, {{3}, 93} };
++  using S = std::basic_string<unit>;
++  S s(std::from_range, std::span(a));
++  VERIFY( s.size() == 3 );
++  VERIFY( s[0].value == 1 && s[1].value == 2 && s[2].value == 3 );
++  auto t = std::span(a) | std::ranges::to<S>();
++  VERIFY( t == s );
++}
+diff --git a/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/rvalue-range.cc b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/rvalue-range.cc
+new file mode 100644
+index 000000000..43efe4d5e
+--- /dev/null
++++ b/libstdc++-v3/testsuite/21_strings/basic_string/cons/char/rvalue-range.cc
+@@ -0,0 +1,20 @@
++// { dg-do run { target c++23 } }
++
++#include <ranges>
++#include <string>
++#include <vector>
++#include <testsuite_hooks.h>
++
++int main()
++{
++  std::string s = std::vector<char>{'a', 'b'} | std::ranges::to<std::string>();
++  VERIFY( s == "ab" );
++  s.append_range(std::string("x"));
++  VERIFY( s == "abx" );
++  s.insert_range(s.begin() + 1, std::vector<char>{'y'});
++  VERIFY( s == "aybx" );
++  s.assign_range(std::string("abc"));
++  VERIFY( s == "abc" );
++  s.replace_with_range(s.begin() + 1, s.begin() + 2, std::string("zz"));
++  VERIFY( s == "azzc" );
++}
+diff --git a/libstdc++-v3/testsuite/21_strings/basic_string/cons/wchar_t/119748.cc b/libstdc++-v3/testsuite/21_strings/basic_string/cons/wchar_t/119748.cc
+new file mode 100644
+index 000000000..7d3ba10d2
+--- /dev/null
++++ b/libstdc++-v3/testsuite/21_strings/basic_string/cons/wchar_t/119748.cc
+@@ -0,0 +1,7 @@
++// { dg-do compile }
++
++// Bug 119748
++// string(InputIterator, InputIterator) rejects volatile charT* as iterator
++
++#define TEST_CHAR_TYPE wchar_t
++#include "../char/119748.cc"

@@ -1,0 +1,79 @@
+From 4496c9824bd5e6222d1ebe581eb567c8d2318d34 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Wed, 30 Dec 2026 22:58:44 -0800
+Subject: [PATCH v5 26/27] libstdc++: Return early from deque::_M_fill_insert
+ for zero count
+
+Problem: Inserting zero copies in the middle of a deque can clear
+existing vector elements.
+
+Root cause: The middle insertion path still shifts a prefix or suffix
+by zero positions. Move assignment onto itself can discard the value.
+
+Reproducer: Insert zero copies into a deque of five nonempty vectors
+at each of the four interior positions in zero-fill.cc.
+
+Fix: Return before reserving storage or moving any elements.
+
+Upstream: Not fixed upstream as of 39b57fab59d3e1803a6fb136bd93888a7ca06fca.
+
+Verification: Run in C++98, C++11, C++17 and C++23 with and without
+debug containers. Count redundant copies as well as checking values.
+
+diff --git a/libstdc++-v3/include/bits/deque.tcc b/libstdc++-v3/include/bits/deque.tcc
+index 09431a7aa..e262860e9 100644
+--- a/libstdc++-v3/include/bits/deque.tcc
++++ b/libstdc++-v3/include/bits/deque.tcc
+@@ -307,6 +307,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
+     deque<_Tp, _Alloc>::
+     _M_fill_insert(iterator __pos, size_type __n, const value_type& __x)
+     {
++      if (__n == 0)
++	return;
++
+       if (__pos._M_cur == this->_M_impl._M_start._M_cur)
+ 	{
+ 	  iterator __new_start = _M_reserve_elements_at_front(__n);
+diff --git a/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/zero-fill.cc b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/zero-fill.cc
+new file mode 100644
+index 000000000..bff7cb9ae
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/deque/modifiers/insert/zero-fill.cc
+@@ -0,0 +1,37 @@
++// { dg-do run }
++#include <deque>
++#include <vector>
++#include <testsuite_hooks.h>
++
++struct counted
++{
++  static int copies;
++  counted() { }
++  counted(const counted&) { ++copies; }
++  counted& operator=(const counted&) { ++copies; return *this; }
++};
++
++int counted::copies;
++
++int main()
++{
++  typedef std::vector<int> V;
++  std::deque<V> original;
++  for (int n = 1; n <= 5; ++n)
++    original.push_back(V(n, n));
++
++  const V x(1, 9);
++  for (int pos = 1; pos <= 4; ++pos)
++    {
++      std::deque<V> d(original);
++      d.insert(d.begin() + pos, 0, x);
++      VERIFY( d == original );
++
++      // In C++98 self-copy can leave the values unchanged.
++      std::deque<counted> c(5);
++      const counted y;
++      counted::copies = 0;
++      c.insert(c.begin() + pos, 0, y);
++      VERIFY( counted::copies == 0 );
++    }
++}

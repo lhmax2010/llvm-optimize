@@ -1,0 +1,83 @@
+From 9a16635037bb3dc24bb678a6e473761d7df597fa Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Tue, 29 Dec 2026 08:59:21 -0800
+Subject: [PATCH v5 08/27] libstdc++: Balance diagnostic state in hashtable.h
+
+Problem: Including unordered_set re-enables a diagnostic disabled by its
+caller.
+
+Root cause: A premature pop after emplace_hint ends the insertion
+scope early. The intended pop before erase then consumes the caller's
+state. Initializer-list assignment also uses if constexpr without
+its own diagnostic guard.
+
+Reproducer: diagnostic-scope.cc disables deprecated declarations before
+including unordered_set.
+
+Fix: Remove the pop after emplace_hint, retain the pop before erase,
+and bracket initializer-list assignment separately.
+
+Upstream: Local correction following the scope boundaries of 0935d0d6e6c.
+
+The C++11 and C++14 checks use diagnostic-scope-2.cc with
+-Wsystem-headers -Werror=c++17-extensions. This catches a pop
+in the wrong place even when the push/pop counts balance.
+
+Verification: Compile the scoped diagnostic test in C++17 with deprecations
+treated as errors.
+
+diff --git a/libstdc++-v3/include/bits/hashtable.h b/libstdc++-v3/include/bits/hashtable.h
+index 3db8ba646..45733df7a 100644
+--- a/libstdc++-v3/include/bits/hashtable.h
++++ b/libstdc++-v3/include/bits/hashtable.h
+@@ -587,6 +587,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	return *this;
+       }
+ 
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wc++17-extensions" // if constexpr
+       _Hashtable&
+       operator=(initializer_list<value_type> __l)
+       {
+@@ -641,6 +643,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 
+ 	return *this;
+       }
++#pragma GCC diagnostic pop
+ 
+       ~_Hashtable() noexcept;
+ 
+@@ -982,7 +985,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
+ 	  else
+ 	    return _M_emplace_multi(__hint, std::forward<_Args>(__args)...);
+ 	}
+-#pragma GCC diagnostic pop
+ 
+       // Insert
+       __ireturn_type
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope-2.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope-2.cc
+new file mode 100644
+index 000000000..f87f264e5
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope-2.cc
+@@ -0,0 +1,5 @@
++// { dg-do compile }
++// { dg-options "-std=gnu++11 -Wsystem-headers -Werror=c++17-extensions" }
++// 0008: every if constexpr in hashtable.h must be inside a diagnostic push/pop region.
++#include <unordered_map>
++#include <unordered_set>
+diff --git a/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc
+new file mode 100644
+index 000000000..a8a29b525
+--- /dev/null
++++ b/libstdc++-v3/testsuite/23_containers/unordered_set/diagnostic-scope.cc
+@@ -0,0 +1,9 @@
++// { dg-do run { target c++17 } }
++// { dg-options "-Werror=deprecated-declarations" }
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
++#include <unordered_set>
++[[deprecated]] void retired() {}
++int main(){ retired(); }
++#pragma GCC diagnostic pop
